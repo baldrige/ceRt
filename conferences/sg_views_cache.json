@@ -80,6 +80,15 @@
     "source": "regex",
     "sg_v": 1
   },
+  "25-1002": {
+    "cvsg": "2026-06-22",
+    "filed": "2026-11-24",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-1002/433782/20261124144511501_Saadeh_final.pdf",
+    "rec": "gvr",
+    "quote": "This Court should grant the petition for a writ of certiorari, vacate the judgment below, and remand for further proceedings not inconsistent with its decision.",
+    "source": "regex",
+    "sg_v": 1
+  },
   "25-442": {
     "cvsg": "2026-06-30",
     "filed": "2026-09-25",
