@@ -5,8 +5,15 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-02T12:00:00-05:00</updated>
+  <updated>2026-12-03T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Docket for December 3, 2026</title>
+    <link href="https://supremecourt.report/dashboards/dash_2026-12-03.html"/>
+    <id>https://supremecourt.report/dashboards/dash_2026-12-03.html</id>
+    <updated>2026-12-03T12:00:00-05:00</updated>
+    <summary>Petitions and applications docketed on December 3, 2026.</summary>
+  </entry>
   <entry>
     <title>Docket for December 2, 2026</title>
     <link href="https://supremecourt.report/dashboards/dash_2026-12-02.html"/>
@@ -209,13 +216,6 @@
     <id>https://supremecourt.report/dashboards/dash_2026-11-05.html</id>
     <updated>2026-11-05T12:00:00-05:00</updated>
     <summary>Petitions and applications docketed on November 5, 2026.</summary>
-  </entry>
-  <entry>
-    <title>Docket for November 4, 2026</title>
-    <link href="https://supremecourt.report/dashboards/dash_2026-11-04.html"/>
-    <id>https://supremecourt.report/dashboards/dash_2026-11-04.html</id>
-    <updated>2026-11-04T12:00:00-05:00</updated>
-    <summary>Petitions and applications docketed on November 4, 2026.</summary>
   </entry>
   <entry>
     <title>Application decided: David M. Scanlan, Secretary of State of New Hampshire v. Coalition for Open Democracy (No. 26A512) (Granted)</title>
