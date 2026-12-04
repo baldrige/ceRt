@@ -31,19 +31,19 @@
     <loc>https://supremecourt.report/counsel/</loc>
   </url>
   <url>
-    <loc>https://supremecourt.report/funnel/</loc>
-  </url>
-  <url>
-    <loc>https://supremecourt.report/cases/</loc>
-  </url>
-  <url>
     <loc>https://supremecourt.report/orders/</loc>
+  </url>
+  <url>
+    <loc>https://supremecourt.report/opinions/</loc>
   </url>
   <url>
     <loc>https://supremecourt.report/questions/</loc>
   </url>
   <url>
-    <loc>https://supremecourt.report/opinions/</loc>
+    <loc>https://supremecourt.report/funnel/</loc>
+  </url>
+  <url>
+    <loc>https://supremecourt.report/cases/</loc>
   </url>
   <url>
     <loc>https://supremecourt.report/dashboards/dash_2026-07-01.html</loc>

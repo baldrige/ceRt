@@ -360,13 +360,10 @@
   letter-spacing:.005em;color:var(--ink,#1a1a1e);text-decoration:none;white-space:nowrap;flex:none}
 .smast-wm em{font-style:italic;font-weight:500;color:var(--accent,#9c0e3a)}
 .smast-wm:hover{color:var(--accent,#9c0e3a)}
-/* Row gap first, then column. At 1.35rem the six section links measured 596px
-   of max-content -- 4px wider than the 592px row the 40rem index container
-   leaves them -- so ABOUT alone wrapped to a third line under the wordmark, on
-   every page page_style.R writes. 1.05rem brings the row to 572px: 20px of
-   slack at 40rem, and 45px on the 54rem case pages, which were themselves only
-   21px from wrapping. The .4rem row gap is for the day a seventh section
-   overruns it anyway -- a nav that wraps should read as a stack, not an orphan. */
+/* Primary section row + zero-JS <details> More menu. Putting overflow-x:auto
+   on .snav (not on the enclosing <nav class='snav-wrap'>) on mobile keeps the
+   primary links scrollable while leaving the More dropdown unclipped. */
+.snav-wrap{display:flex;align-items:baseline;gap:.4rem 1.05rem}
 .snav{display:flex;gap:.4rem 1.05rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 .snav a{font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
   color:var(--ink-soft,var(--soft,#484850));text-decoration:none;display:inline-block;
@@ -374,6 +371,28 @@
 .snav a:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--rule,#dbd8d2)}
 .snav a[aria-current='page']{color:var(--accent,#9c0e3a);
   border-bottom-color:var(--accent,#9c0e3a)}
+.snav-more{position:relative;flex:none}
+.snav-more summary{list-style:none;cursor:pointer;
+  font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink-soft,var(--soft,#484850));padding:.5rem 0;
+  border-bottom:1.5px solid transparent;white-space:nowrap;user-select:none}
+.snav-more summary::-webkit-details-marker{display:none}
+.snav-more summary::after{content:' \25BE';font-size:.85em;vertical-align:0;opacity:.75}
+.snav-more[open] summary::after{content:' \25B4'}
+.snav-more summary:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--rule,#dbd8d2)}
+.snav-more[open] summary,.snav-more.has-active summary{color:var(--accent,#9c0e3a);
+  border-bottom-color:var(--accent,#9c0e3a)}
+.snav-more summary:focus-visible{outline:2px solid var(--accent,#9c0e3a);outline-offset:3px}
+.snav-drop{position:absolute;right:0;top:calc(100% + .35rem);z-index:15;min-width:11rem;
+  margin:0;padding:.35rem 0;list-style:none;
+  background:var(--panel,#ffffff);border:1px solid var(--rule,#dbd8d2);
+  box-shadow:0 6px 18px rgba(26,26,30,.08)}
+.snav-drop a{display:block;padding:.45rem .95rem;
+  font:500 .88rem/1.3 'Newsreader',Georgia,serif;letter-spacing:0;text-transform:none;
+  color:var(--ink,#1a1a1e);text-decoration:none;border:0;white-space:nowrap}
+.snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(156,14,58,.06);
+  color:var(--accent,#9c0e3a)}
+.snav-drop a[aria-current='page']{font-weight:600}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
@@ -424,12 +443,14 @@
 @media(max-width:640px){
   .smast-in{padding:.7rem 1.1rem .25rem;gap:.15rem}
   .smast-wm{font-size:.98rem}
-  .smast-in nav{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
-    mask-image:linear-gradient(90deg,#000 86%,transparent)}
-  .smast-in nav::-webkit-scrollbar{display:none}
-  .snav{flex-wrap:nowrap;gap:1.15rem;padding-right:2.4rem}
+  .smast-in nav.snav-wrap{width:100%;display:flex;align-items:baseline;gap:.65rem;overflow:visible}
+  .snav{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:1.15rem;padding-right:2rem;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);
+    mask-image:linear-gradient(90deg,#000 84%,transparent)}
+  .snav::-webkit-scrollbar{display:none}
   .snav a{padding:.7rem 0;white-space:nowrap}
+  .snav-more summary{padding:.7rem 0}
   .smast-rule-w{padding:0 1.1rem}
   .cfoot-nav{gap:.5rem 1rem}
   .cfoot-nav a{padding-bottom:.3rem}
@@ -524,7 +545,7 @@
 .sc .method p{margin:0 0 .7rem}
 .sc .foot{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-family:var(--ui);font-size:.78rem;color:var(--faint)}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://supremecourt.report/"},{"@type":"ListItem","position":2,"name":"Model","item":"https://supremecourt.report/methods.html"},{"@type":"ListItem","position":3,"name":"Scorecard"}]}</script></head>
-<body><a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html' aria-current='page'>Model</a></li><li><a href='/about.html'>About</a></li></ul></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header><main id='main' class='sc'><nav class='bcrumb' aria-label='Breadcrumb'><ol><li><a href='/'>Home</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><a href='/methods.html'>Model</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><span aria-current='page'>Scorecard</span></li></ol></nav>
+<body><a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more has-active'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html' aria-current='page'>Model</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header><main id='main' class='sc'><nav class='bcrumb' aria-label='Breadcrumb'><ol><li><a href='/'>Home</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><a href='/methods.html'>Model</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><span aria-current='page'>Scorecard</span></li></ol></nav>
   <header>
     <p class='kicker'>The forecast model</p>
     <h1>Forecast Scorecard</h1>
