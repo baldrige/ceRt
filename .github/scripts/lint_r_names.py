@@ -22,9 +22,6 @@ from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 R_DIR = ROOT / "R"
-# The pre-JSON HTML scraper. Nothing sources it (grep for the name finds only
-# this line), and its fetch helpers share names with scotus_dash_new.R's.
-IGNORE = {"scotus_docket.R"}
 
 # `name <- function(` or `name <- value` at column 0; backtick names allowed.
 DEF = re.compile(r"^(`[^`]+`|[A-Za-z.][A-Za-z0-9._]*)\s*(<-|=)\s*(.*)$")
@@ -41,8 +38,6 @@ def definitions(path):
 def main():
     seen = defaultdict(list)
     for path in sorted(R_DIR.glob("*.R")):
-        if path.name in IGNORE:
-            continue
         for name, head in definitions(path):
             seen[name].append((path.name, head))
     bad = []
