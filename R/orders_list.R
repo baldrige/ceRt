@@ -539,7 +539,7 @@ render_order_page <- function(site_dir, stem, meta, entries, caps, available) {
               description = paste0(kind_word, " of ", .ord_date(date, "%B %e, %Y"),
                                    if (nzchar(cl)) paste0(": ", cl) else "", "."),
               path = paste0("/", ORDERS_DIR, "/", meta$page)),
-    "<body>", site_masthead(),
+    "<body>", site_masthead(active = paste0("/", ORDERS_DIR, "/")),
     "<main class='wrap' id='main'>",
     site_breadcrumb(.ord_date(date, "%B %e, %Y"), crumb),
     "<p class='kicker'>", kind_word, "</p><h1>", .ord_esc(long_date), "</h1>",
@@ -607,6 +607,7 @@ render_orders <- function(site_dir) {
                 "own words: what it granted, what it sent back, what it turned away."),
     items = items, new_tab = FALSE,
     crumb = list(label = "Orders", section = NULL),
+    active = paste0("/", ORDERS_DIR, "/"),
     path = paste0("/", ORDERS_DIR, "/"))
   message("orders: ", n, " page(s) rendered / ", length(idx), " document(s)")
   invisible(n)

@@ -164,9 +164,15 @@ inventory.
   | nine, "Funnel" | ~798px | 60rem → 912px | ~115px |
   | ten, + "Interim" (2026-10-20) | 885px | 60rem → 912px | **~27px** |
 
-  The tenth link spent most of what was left. Measured in headless Chrome at
-  1440/1280/1024: one row at each. The next section needs a label that
-  replaces one, or a wider masthead — there is no room for an eleventh.
+  The tenth link spent most of what was left. Rather than widening the masthead
+  further, `SITE_SECTIONS` now splits into **7 primary top-row links** (`Docket`,
+  `Conferences`, `Relists`, `Interim`, `Arguments`, `Justices`, `Counsel`) plus
+  a **zero-JS `<details class='snav-more'>` "More" menu** (`Orders`, `Opinions`,
+  `Questions`, `Funnel`, `Model`, `About`). On mobile (`<= 640px`), `.snav`
+  handles the horizontal scroll strip while `.snav-more` sits outside it inside
+  `<nav class='snav-wrap'>` so the dropdown is never clipped by `overflow-x: auto`.
+  When the active page lives inside "More", both its link (`aria-current='page'`)
+  and the "More" summary (`.has-active`) carry the accent underline.
 
   Docket pages carry the masthead inline and pick the new label up on their next
   template bump; the width reaches them at once through `cases/style.css`.

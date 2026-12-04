@@ -394,7 +394,7 @@ write_qp_page <- function(site_dir, meta = NULL) {
     page_head("Questions presented — Supreme Court Report",
               site_breadcrumb_jsonld("Questions presented", CASES_CRUMB),
               extra_css = QP_PAGE_CSS, description = dek, path = paste0("/", QP_DIR, "/")),
-    "<body>", site_masthead(),
+    "<body>", site_masthead(active = paste0("/", QP_DIR, "/")),
     "<main class='wrap' id='main'>", site_breadcrumb("Questions presented", CASES_CRUMB),
     body, "</main></body>\n</html>\n")
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
