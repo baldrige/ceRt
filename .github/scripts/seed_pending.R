@@ -37,11 +37,6 @@
 # Env: SITE_DIR (gh-pages checkout, default "site"), MAX_FETCH (safety cap,
 #      default 400), DRY_RUN ("true" reports and writes nothing).
 
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-
 site <- Sys.getenv("SITE_DIR", unset = "site")
 # Sized to cover the whole archive candidate list (~710 as of 2026-08) rather
 # than truncate it: a truncated seed silently omits live cases, which is the
@@ -50,7 +45,7 @@ site <- Sys.getenv("SITE_DIR", unset = "site")
 max_fetch <- as.integer(Sys.getenv("MAX_FETCH", unset = "1200"))
 dry <- tolower(Sys.getenv("DRY_RUN", "")) %in% c("1", "true", "yes")
 
-source("R/scotus_dash_new.R")
+source("R/scotus_fetch.R")
 source("R/cert_funnel.R")
 source("R/pending_dockets.R")
 

@@ -54,6 +54,15 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 210
+    env:
+      R_PACKAGES: |
+        any::gt
+        any::gtExtras
+        any::tidyverse
+        any::httr2
+        any::jsonlite
+        any::pdftools
+        any::htmltools
     strategy:
       fail-fast: false
       matrix:
@@ -66,9 +75,9 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - name: System dependencies (poppler + tesseract for pdftools/OCR)
-        uses: ./.github/actions/system-deps
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
+        with:
+          system-deps: "true"
       - uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
         with:
@@ -81,14 +90,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -98,14 +100,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       # The script stops itself at BUDGET_MIN and writes what it has. Most
       # historical IFP petitions carry the Court's own text layer (~1 s each,
       # paced); the ~1 in 20 that is a bare scan is OCRed at ~20 s. The step
@@ -148,6 +143,8 @@ jobs:
     # timeout names it. 90 = 75 + a 15 min work allowance, ~5x the measured
     # maximum for any of these light jobs.
     timeout-minutes: 90
+    env:
+      R_PACKAGES: any::jsonlite
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v5
@@ -156,7 +153,7 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
       - uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
         with:
@@ -167,7 +164,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-          packages: any::jsonlite
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -177,7 +174,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          packages: any::jsonlite
+          packages: ${{ env.R_PACKAGES }}
       - name: Download per-term QP caches
         uses: actions/download-artifact@v4
         with:

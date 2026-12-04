@@ -4,16 +4,11 @@
 #
 # Env: TERM_YEAR (e.g. "25"), OUT_FILE (default "cases-<term>.rds").
 
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-
 term <- Sys.getenv("TERM_YEAR")
 if (term == "") stop("TERM_YEAR not set")
 out <- Sys.getenv("OUT_FILE", unset = paste0("cases-", term, ".rds"))
 
-source("R/scotus_dash_new.R")
+source("R/scotus_fetch.R")
 
 cat("Full-fetching OT", term, "term...\n")
 ot <- get_scotus_term(term)

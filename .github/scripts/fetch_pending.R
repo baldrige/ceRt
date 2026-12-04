@@ -17,16 +17,11 @@
 # Env: SITE_DIR (gh-pages checkout, default "site"), WINDOW_TERMS (comma-separated
 #      two-digit Terms being range-fetched), OUT_FILE.
 
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-
 site <- Sys.getenv("SITE_DIR", unset = "site")
 out <- Sys.getenv("OUT_FILE", unset = "cases-pending.rds")
 window <- Sys.getenv("WINDOW_TERMS", unset = "")
 
-source("R/scotus_dash_new.R")
+source("R/scotus_fetch.R")
 source("R/pending_dockets.R")
 
 wt <- trimws(unlist(strsplit(window, "[,[:space:]]+")))

@@ -18,11 +18,7 @@
 # Refuses to save a degraded fetch (>10% of dockets lost to throttling), and
 # keeps the previous refresh's copy of any docket this run failed to fetch, so a
 # re-dispatch only ever adds.
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-source("R/scotus_dash_new.R")   # fetch_cases, build_amici
+source("R/scotus_fetch.R")      # fetch_cases, build_amici
 source("R/amicus.R")            # amicus_input_paths, AMICUS_ENTRY_RX
 
 out <- AMICUS_REFRESH

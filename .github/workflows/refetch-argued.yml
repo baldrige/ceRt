@@ -20,11 +20,16 @@ jobs:
   refetch:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      # JSON fetch + R/cert_funnel.R classifier -- no gt, pdftools, or poppler/tesseract.
+      R_PACKAGES: |
+        any::tidyverse
+        any::httr2
+        any::jsonlite
+        any::htmltools
     steps:
       - uses: actions/checkout@v5
-      - name: System dependencies (poppler + tesseract for pdftools/OCR)
-        uses: ./.github/actions/system-deps
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
       - uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
         with:
@@ -37,14 +42,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -54,14 +52,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Refetch OT17-24 argued grants
         run: Rscript .github/scripts/refetch_argued.R
       - name: Commit refresh layer to main
