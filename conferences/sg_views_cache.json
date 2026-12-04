@@ -124,5 +124,23 @@
     "quote": "The petition for a writ of certiorari should be granted with respect to the first question presented, as reformulated at pp.",
     "source": "regex",
     "sg_v": 1
+  },
+  "25-962": {
+    "cvsg": "2026-06-29",
+    "filed": "2026-12-02",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-962/434428/20261202200237964_Eakin%20CVSG.pdf",
+    "rec": "grant",
+    "quote": "This Court should grant the petitions for writs of certiorari, but reformulate the questions presented as set forth in this brief.",
+    "source": "regex",
+    "sg_v": 1
+  },
+  "25-967": {
+    "cvsg": "2026-06-29",
+    "filed": "2026-12-02",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-967/434430/20261202201039101_Eakin%20CVSG.pdf",
+    "rec": "grant",
+    "quote": "This Court should grant the petitions for writs of certiorari, but reformulate the questions presented as set forth in this brief.",
+    "source": "regex",
+    "sg_v": 1
   }
 }
