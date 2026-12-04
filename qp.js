@@ -223,7 +223,7 @@
       moreBtn = document.getElementById('qpmore'), likeBox = document.getElementById('qplike'),
       selTerm = document.getElementById('qpterm'), selSubj = document.getElementById('qpsubj'),
       chkGr = document.getElementById('qpgr'), selSort = document.getElementById('qpsort');
-  var META = null, shards = {}, loading = {}, docs = [], byDocket = {}, shown = 30, timer, likeOf = null, PAGE = 30;
+  var META = null, shards = {}, loading = {}, docs = [], byDocket = {}, shown = 30, timer, likeOf = null, PAGE = 30, gen = 0;
 
   function allTerms() { return META ? META.terms.map(function (t) { return ('0' + t.t).slice(-2); }) : []; }
   function wanted() { return selTerm.value ? [selTerm.value] : allTerms(); }
@@ -240,9 +240,14 @@
   // Newest first, one at a time: the Terms a reader most likely wants are
   // searchable after the first few hundred kilobytes, and each arrival re-runs
   // the query so the list fills in rather than waiting on the oldest Term.
+  // Already-loaded Terms are skipped so a keystroke does not re-run `each` once
+  // per cached shard.
   function ensure(list, each) {
     var chain = Promise.resolve();
-    list.forEach(function (tt) { chain = chain.then(function () { return loadShard(tt); }).then(each); });
+    list.forEach(function (tt) {
+      if (shards[tt]) return;
+      chain = chain.then(function () { return loadShard(tt); }).then(each);
+    });
     return chain;
   }
   function start() {
@@ -308,7 +313,15 @@
     moreBtn.hidden = n <= shown;
     if (!moreBtn.hidden) moreBtn.textContent = 'Show ' + Math.min(PAGE, n - shown) + ' more';
   }
-  function go() { shown = PAGE; start().then(function () { run(); return ensure(wanted(), run); }); }
+  function go() {
+    var g = ++gen;
+    shown = PAGE;
+    start().then(function () {
+      if (g !== gen) return;
+      run();
+      return ensure(wanted(), function () { if (g === gen) run(); });
+    });
+  }
 
   // "Questions similar to No. X": the stored neighbours of one petition. Only
   // the Terms those neighbours sit in are loaded.
