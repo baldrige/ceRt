@@ -5,8 +5,22 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-03T12:00:00-05:00</updated>
+  <updated>2026-12-04T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Docket for December 4, 2026</title>
+    <link href="https://supremecourt.report/dashboards/dash_2026-12-04.html"/>
+    <id>https://supremecourt.report/dashboards/dash_2026-12-04.html</id>
+    <updated>2026-12-04T12:00:00-05:00</updated>
+    <summary>Petitions and applications docketed on December 4, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Conference of December 4, 2026</title>
+    <link href="https://supremecourt.report/conferences/conf_2026-12-04.html"/>
+    <id>https://supremecourt.report/conferences/conf_2026-12-04.html</id>
+    <updated>2026-12-04T12:00:00-05:00</updated>
+    <summary>Petitions distributed for the Conference of December 4, 2026, ranked by relists.</summary>
+  </entry>
   <entry>
     <title>Docket for December 3, 2026</title>
     <link href="https://supremecourt.report/dashboards/dash_2026-12-03.html"/>
@@ -211,13 +225,6 @@
     <summary>Petition GRANTED.</summary>
   </entry>
   <entry>
-    <title>Docket for November 5, 2026</title>
-    <link href="https://supremecourt.report/dashboards/dash_2026-11-05.html"/>
-    <id>https://supremecourt.report/dashboards/dash_2026-11-05.html</id>
-    <updated>2026-11-05T12:00:00-05:00</updated>
-    <summary>Petitions and applications docketed on November 5, 2026.</summary>
-  </entry>
-  <entry>
     <title>Application decided: David M. Scanlan, Secretary of State of New Hampshire v. Coalition for Open Democracy (No. 26A512) (Granted)</title>
     <link href="https://supremecourt.report/cases/26A512.html"/>
     <id>https://supremecourt.report/cases/26A512.html#decision</id>
@@ -347,13 +354,6 @@
     <id>https://supremecourt.report/orders/2026-09-29-misc2.html</id>
     <updated>2026-09-29T12:00:00-04:00</updated>
     <summary>1 granted. Granted: Department of Homeland Security, et al. v. D. V. D., et al.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Department of Homeland Security, v. D.V.D. (No. 26-426)</title>
-    <link href="https://supremecourt.report/cases/26-426.html"/>
-    <id>https://supremecourt.report/cases/26-426.html</id>
-    <updated>2026-09-29T12:00:00-04:00</updated>
-    <summary>Petition GRANTED.</summary>
   </entry>
 </feed>
 
