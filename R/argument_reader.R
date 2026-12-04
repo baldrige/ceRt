@@ -412,7 +412,14 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
   for (k in keys) {
     e <- idx[[k]]
     # A judgment cached under older reading rules is read again (JUDGMENT_RULES).
-    if (!is.null(e$judgment) && identical(e$judgment_v, JUDGMENT_RULES)) next
+    # So is a cached one-party dismissal: 25-238's "Case dismissed under Rule
+    # 46.2 only as to petitioner ..." was cached as its judgment before
+    # PARTIAL_DISMISSAL_RX could cross "46.2". Targeted rather than a
+    # JUDGMENT_RULES bump, which would drop every cached judgment and leave the
+    # archive's arguments "awaiting decision" until the by-name fetches (capped
+    # a run) caught up.
+    if (!is.null(e$judgment) && identical(e$judgment_v, JUDGMENT_RULES) &&
+        !str_detect(e$judgment, PARTIAL_DISMISSAL_RX)) next
     i <- by_dkt[[e$dkt]][1]
     j <- if (!is.na(i %||% NA)) judgment_of(cases$events[[i]], application = is_application_docket(e$dkt)) else NA_character_
     if (is.na(j) && fetched < fetch_max) { j <- fetch_judgment(e$dkt); fetched <- fetched + 1L }
