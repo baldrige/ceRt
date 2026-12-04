@@ -14,7 +14,7 @@ TV=$(grep '^PAGE_TEMPLATE_VERSION <- ' R/docket_page.R | sed 's/.*"\(v[0-9]*\)".
 MAST="<span class='smast-wm'>SCR</span>"
 FEEDS='<link rel="alternate" type="application/atom+xml" title="Supreme Court Report" href="/feed.xml"><link rel="alternate" type="application/atom+xml" title="Certiorari grants" href="/grants.xml">'
 
-mkdir -p "$S"/{cases,dashboards,conferences,arguments,funnel,relists}
+mkdir -p "$S"/{cases,dashboards,conferences,arguments,funnel,relists,applications,justices,counsel,orders,scorecard,opinions}
 
 # Docket pages: tv stamp + the three nav markers the sampled check wants.
 for d in 25-1 25-2 26-1; do
@@ -24,14 +24,20 @@ done
 echo '{"25-1":"A v B","25-2":"C v D","26-1":"E v F"}' > "$S/cases/search.json"
 for f in index ot25 ot26; do echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/cases/$f.html"; done
 
-for p in index about methods; do
+for p in index about methods 404; do
   echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/$p.html"
 done
 # methods.html is hand-authored: no generated head, so no feed links.
 echo "<html><body>$MAST</body></html>" > "$S/methods.html"
-for d in dashboards conferences arguments funnel relists; do
+for d in dashboards conferences arguments funnel relists applications justices orders scorecard opinions; do
   echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/$d/index.html"
 done
+echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/justices/opinion-watch.html"
+# Counsel & amicus pages carry board-population checks in audit_site.R.
+CTABS=$(printf "<table class='ctab'></table>%.0s" {1..8})
+CROWS=$(printf "<tr><td class='rk'>1</td></tr>%.0s" {1..20})
+echo "<html><head>$FEEDS</head><body>$MAST$CTABS$CROWS</body></html>" > "$S/counsel/index.html"
+echo "<html><head>$FEEDS</head><body>$MAST$CTABS$CROWS</body></html>" > "$S/counsel/amicus.html"
 # Dated leaves need a prev/next slot and (now) autodiscovery.
 echo "<html><head>$FEEDS</head><body>$MAST<!--PNAV--></body></html>" > "$S/conferences/conf_2026-09-28.html"
 echo "<html><head>$FEEDS</head><body>$MAST<!--PNAV--></body></html>" > "$S/dashboards/dash_2026-08-10.html"
@@ -42,9 +48,9 @@ cat > "$S/feed.xml" <<'X'
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><subtitle>s</subtitle>
 <link rel="self" href="https://supremecourt.report/feed.xml"/>
-<id>https://supremecourt.report/feed.xml</id><updated>2026-08-10T00:00:00Z</updated>
+<id>https://supremecourt.report/feed.xml</id><updated>2026-09-28T00:00:00Z</updated>
 <entry><title>a</title><link href="https://supremecourt.report/cases/25-1.html"/>
-<id>https://supremecourt.report/cases/25-1.html</id><updated>2026-08-10T00:00:00Z</updated></entry>
+<id>https://supremecourt.report/cases/25-1.html</id><updated>2026-09-28T00:00:00Z</updated></entry>
 </feed>
 X
 sed 's|/feed.xml|/grants.xml|g' "$S/feed.xml" > "$S/grants.xml"

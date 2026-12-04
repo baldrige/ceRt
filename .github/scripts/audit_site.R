@@ -210,7 +210,10 @@ sample_files <- file.path(cases_dir, docket_files[
 others <- Filter(file.exists, file.path(site, c(
   "index.html", "about.html", "methods.html", "cases/index.html",
   "dashboards/index.html", "conferences/index.html", "arguments/index.html",
-  "funnel/index.html")))
+  "funnel/index.html", "relists/index.html", "applications/index.html",
+  "justices/index.html", "justices/opinion-watch.html",
+  "counsel/index.html", "counsel/amicus.html", "orders/index.html",
+  "scorecard/index.html", "opinions/index.html", "questions/index.html")))
 emitted <- setdiff(scan_hrefs(c(sample_files, others)), c("/favicon.svg", "/favicon.ico",
                                                           "/analytics.js"))
 dangling <- emitted[!vapply(emitted, resolve, logical(1))]
