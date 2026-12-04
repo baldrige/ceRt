@@ -39,12 +39,27 @@ test_that("site_breadcrumb_jsonld() escapes quotes, backslashes, control chars, 
   expect_equal(parsed_na$itemListElement[[2]]$name, "")
 })
 
-test_that("site_masthead() marks the active section and supports wordmark_only", {
+test_that("site_masthead() splits primary links and zero-JS More dropdown with active state", {
   full <- site_masthead(active = "/conferences/")
   expect_true(grepl("href='/conferences/' aria-current='page'", full, fixed = TRUE))
   expect_true(grepl("class='smast-wm'", full, fixed = TRUE))
+  expect_true(grepl("<details class='snav-more'>", full, fixed = TRUE))
+  expect_false(grepl("has-active", full, fixed = TRUE))
+  expect_true(grepl("<ul class='snav-drop'>.*href='/orders/'.*href='/opinions/'.*href='/questions/'", full))
+
+  # Active section inside More marks both the link and the <details> container
+  in_more <- site_masthead(active = "/opinions/")
+  expect_true(grepl("<details class='snav-more has-active'>", in_more, fixed = TRUE))
+  expect_true(grepl("href='/opinions/' aria-current='page'", in_more, fixed = TRUE))
 
   bare <- site_masthead(wordmark_only = TRUE)
   expect_true(grepl("class='smast-wm'", bare, fixed = TRUE))
   expect_false(grepl("<nav ", bare, fixed = TRUE))
+  expect_false(grepl("<details ", bare, fixed = TRUE))
+
+  # case_footer() still surfaces every SITE_SECTIONS destination
+  foot <- case_footer("https://www.supremecourt.gov/search.aspx", "2026-12-04")
+  for (s in SITE_SECTIONS) {
+    expect_true(grepl(paste0("href='", s$href, "'"), foot, fixed = TRUE))
+  }
 })

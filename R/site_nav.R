@@ -29,37 +29,28 @@
 #     hide five short words -- and would be the site's first render-blocking
 #     interactive element. See docs/navigation.md.
 
-# The five sections, in masthead order, defined once. `label` is the one-word
-# masthead form (the row must hold one line at 390px); `long` is the full name
-# used in the case footer, matching the landing page's own wording.
+# All published site sections, defined once. `label` is the one-word masthead
+# form; `long` is the full name used in the case footer and 404 page; `menu`
+# splits the masthead into the 7 primary top-row links (`"primary"`) and the
+# zero-JS `<details>` "More" dropdown (`"more"`), keeping the primary row
+# comfortably single-line on 60rem with room to grow.
 #
 # /cases/ is deliberately absent: it is reached from the breadcrumb and from the
-# landing page, and a sixth item would push the mobile strip past two visible
-# sections for a surface nobody navigates to by name.
+# landing page.
 SITE_SECTIONS <- list(
-  list(href = "/dashboards/",  label = "Docket",      long = "Daily petitions &amp; applications"),
-  list(href = "/conferences/", label = "Conferences", long = "Conference reports"),
-  list(href = "/relists/",     label = "Relists",     long = "Relist Tracker"),
-  # Tenth link. "Interim", not "Applications" or "Emergency": the Court's own
-  # word for the docket since 2025, and the shortest of the three -- the 60rem
-  # masthead had ~115px for one more label (docs/navigation.md).
-  list(href = "/applications/", label = "Interim",    long = "Emergency applications (the interim docket)"),
-  list(href = "/arguments/",   label = "Arguments",   long = "Oral arguments"),
-  # Ninth link, and the one that did not fit: measured on the live page at
-  # 1440px, nine labels needed 833px and the 54rem masthead offered 816px, so
-  # "About" wrapped everywhere. The first version of this comment claimed
-  # 120px of slack from the doc's 654px figure, which was measured before
-  # Model and About existed. Fixed by "Funnel" (was "The Funnel") and a 60rem
-  # masthead -- see SITE_NAV_MAX in palette.R and docs/navigation.md.
-  list(href = "/justices/",    label = "Justices",    long = "The Justices, by Term"),
-  list(href = "/counsel/",     label = "Counsel",     long = "The Counsel Table"),
-  list(href = "/funnel/",      label = "Funnel",      long = "The cert funnel"),
-  list(href = "/methods.html", label = "Model",       long = "The forecast model"),
-  # About carries the contact address. It is in the masthead and the case footer
-  # rather than only on the landing page because the error reports worth having
-  # come from readers who arrived at a CASE page from a search result -- 99.5% of
-  # the site -- and would otherwise have nowhere to send them.
-  list(href = "/about.html",   label = "About",       long = "About &amp; contact")
+  list(href = "/dashboards/",   label = "Docket",      long = "Daily petitions &amp; applications",          menu = "primary"),
+  list(href = "/conferences/",  label = "Conferences", long = "Conference reports",                          menu = "primary"),
+  list(href = "/relists/",      label = "Relists",     long = "Relist Tracker",                              menu = "primary"),
+  list(href = "/applications/", label = "Interim",     long = "Emergency applications (the interim docket)", menu = "primary"),
+  list(href = "/arguments/",    label = "Arguments",   long = "Oral arguments",                              menu = "primary"),
+  list(href = "/justices/",     label = "Justices",    long = "The Justices, by Term",                       menu = "primary"),
+  list(href = "/counsel/",      label = "Counsel",     long = "The Counsel Table",                           menu = "primary"),
+  list(href = "/orders/",       label = "Orders",      long = "Order lists",                                 menu = "more"),
+  list(href = "/opinions/",     label = "Opinions",    long = "Slip &amp; print opinions",                   menu = "more"),
+  list(href = "/questions/",    label = "Questions",   long = "Questions Presented search",                  menu = "more"),
+  list(href = "/funnel/",       label = "Funnel",      long = "The cert funnel",                             menu = "more"),
+  list(href = "/methods.html",  label = "Model",       long = "The forecast model",                          menu = "more"),
+  list(href = "/about.html",    label = "About",       long = "About &amp; contact",                         menu = "more")
 )
 
 # The middle crumb for a case page. Named rather than inlined because it points
@@ -78,13 +69,10 @@ NAV_CSS <- "
   letter-spacing:.005em;color:var(--ink,@ink@);text-decoration:none;white-space:nowrap;flex:none}
 .smast-wm em{font-style:italic;font-weight:500;color:var(--accent,@accent@)}
 .smast-wm:hover{color:var(--accent,@accent@)}
-/* Row gap first, then column. At 1.35rem the six section links measured 596px
-   of max-content -- 4px wider than the 592px row the 40rem index container
-   leaves them -- so ABOUT alone wrapped to a third line under the wordmark, on
-   every page page_style.R writes. 1.05rem brings the row to 572px: 20px of
-   slack at 40rem, and 45px on the 54rem case pages, which were themselves only
-   21px from wrapping. The .4rem row gap is for the day a seventh section
-   overruns it anyway -- a nav that wraps should read as a stack, not an orphan. */
+/* Primary section row + zero-JS <details> More menu. Putting overflow-x:auto
+   on .snav (not on the enclosing <nav class='snav-wrap'>) on mobile keeps the
+   primary links scrollable while leaving the More dropdown unclipped. */
+.snav-wrap{display:flex;align-items:baseline;gap:.4rem 1.05rem}
 .snav{display:flex;gap:.4rem 1.05rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 .snav a{font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
   color:var(--ink-soft,var(--soft,@ink-soft@));text-decoration:none;display:inline-block;
@@ -92,6 +80,28 @@ NAV_CSS <- "
 .snav a:hover{color:var(--accent,@accent@);border-bottom-color:var(--rule,@rule@)}
 .snav a[aria-current='page']{color:var(--accent,@accent@);
   border-bottom-color:var(--accent,@accent@)}
+.snav-more{position:relative;flex:none}
+.snav-more summary{list-style:none;cursor:pointer;
+  font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink-soft,var(--soft,@ink-soft@));padding:.5rem 0;
+  border-bottom:1.5px solid transparent;white-space:nowrap;user-select:none}
+.snav-more summary::-webkit-details-marker{display:none}
+.snav-more summary::after{content:' \\25BE';font-size:.85em;vertical-align:0;opacity:.75}
+.snav-more[open] summary::after{content:' \\25B4'}
+.snav-more summary:hover{color:var(--accent,@accent@);border-bottom-color:var(--rule,@rule@)}
+.snav-more[open] summary,.snav-more.has-active summary{color:var(--accent,@accent@);
+  border-bottom-color:var(--accent,@accent@)}
+.snav-more summary:focus-visible{outline:2px solid var(--accent,@accent@);outline-offset:3px}
+.snav-drop{position:absolute;right:0;top:calc(100% + .35rem);z-index:15;min-width:11rem;
+  margin:0;padding:.35rem 0;list-style:none;
+  background:var(--panel,@panel@);border:1px solid var(--rule,@rule@);
+  box-shadow:0 6px 18px rgba(@ink:rgb@,.08)}
+.snav-drop a{display:block;padding:.45rem .95rem;
+  font:500 .88rem/1.3 'Newsreader',Georgia,serif;letter-spacing:0;text-transform:none;
+  color:var(--ink,@ink@);text-decoration:none;border:0;white-space:nowrap}
+.snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(@accent:rgb@,.06);
+  color:var(--accent,@accent@)}
+.snav-drop a[aria-current='page']{font-weight:600}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,@ink@);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
@@ -142,12 +152,14 @@ NAV_CSS <- "
 @media(max-width:640px){
   .smast-in{padding:.7rem 1.1rem .25rem;gap:.15rem}
   .smast-wm{font-size:.98rem}
-  .smast-in nav{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
-    mask-image:linear-gradient(90deg,#000 86%,transparent)}
-  .smast-in nav::-webkit-scrollbar{display:none}
-  .snav{flex-wrap:nowrap;gap:1.15rem;padding-right:2.4rem}
+  .smast-in nav.snav-wrap{width:100%;display:flex;align-items:baseline;gap:.65rem;overflow:visible}
+  .snav{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:1.15rem;padding-right:2rem;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);
+    mask-image:linear-gradient(90deg,#000 84%,transparent)}
+  .snav::-webkit-scrollbar{display:none}
   .snav a{padding:.7rem 0;white-space:nowrap}
+  .snav-more summary{padding:.7rem 0}
   .smast-rule-w{padding:0 1.1rem}
   .cfoot-nav{gap:.5rem 1rem}
   .cfoot-nav a{padding-bottom:.3rem}
@@ -176,12 +188,24 @@ NAV_CSS <- "
 site_masthead <- function(active = NULL, wordmark_only = FALSE, search = NULL) {
   links <- ""
   if (!isTRUE(wordmark_only)) {
-    items <- vapply(SITE_SECTIONS, function(s) paste0(
+    link_li <- function(s) paste0(
       "<li><a href='", s$href, "'",
       if (!is.null(active) && identical(active, s$href)) " aria-current='page'" else "",
-      ">", s$label, "</a></li>"), character(1))
-    links <- paste0("<nav aria-label='Sections'><ul class='snav'>",
-                    paste(items, collapse = ""), "</ul></nav>")
+      ">", s$label, "</a></li>")
+    prim <- Filter(function(s) !identical(s$menu, "more"), SITE_SECTIONS)
+    more <- Filter(function(s)  identical(s$menu, "more"), SITE_SECTIONS)
+    prim_items <- vapply(prim, link_li, character(1))
+    more_html <- ""
+    if (length(more)) {
+      more_active <- !is.null(active) && any(vapply(more, function(s) identical(active, s$href), logical(1)))
+      more_items <- vapply(more, link_li, character(1))
+      more_html <- paste0(
+        "<details class='snav-more", if (more_active) " has-active", "'>",
+        "<summary>More</summary>",
+        "<ul class='snav-drop'>", paste(more_items, collapse = ""), "</ul></details>")
+    }
+    links <- paste0("<nav class='snav-wrap' aria-label='Sections'><ul class='snav'>",
+                    paste(prim_items, collapse = ""), "</ul>", more_html, "</nav>")
   }
   paste0(
     "<a class='skip' href='#main'>Skip to content</a>",

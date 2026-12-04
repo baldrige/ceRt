@@ -24,8 +24,8 @@ and served by GitHub Pages.
 | The Justices (opinions by kind, agreement, splits, per Term; Opinion Watch — the undecided argued cases and likely authors by sitting) | `justices/` | `conferences.yml` / `render-justices.yml` → `render_justices.R` → `R/justices.R` — see **[docs/justices.md](docs/justices.md)**. Each Term page from OT2018 carries the grant pace (grants by day against the other Terms; the current Term's projected to July), and the current Term's page is drawn before its first decision — `R/grant_pace.R`, **[docs/grant-pace.md](docs/grant-pace.md)** |
 | Argument pages (recording + transcript + the bench's post-argument lean) | `arguments/<yyyy>/<docket>.html` | `conferences.yml` → `render_arguments.R` → `R/argument_reader.R`; line times by `align-arguments.yml` — see **[docs/argument-transcripts.md](docs/argument-transcripts.md)** |
 | Live argument audio (landing-page panel, shown only while the Court streams) | `index.html` | `build_dashboards.R` → `live_argument_panel()` + `/live.js` — see **[docs/live-argument.md](docs/live-argument.md)** |
-| The Court's opinions as pages, with Markdown and EPUB of each | `opinions/` | `opinions.yml` → `build_opinions.R` → `R/opinion_page.R`, and two Python scripts in `.github/scripts/opinions/` that read the PDF — see **[docs/opinions.md](docs/opinions.md)**. No masthead link. `extract_opinion.py` is the only reader of the PDF: fix a fault in the text there, not in a renderer |
-| Question Presented search, and "Similar questions" on case pages | `questions/`, `/qp.js` | `R/qp_index.R`, from `daily.yml` and `conferences.yml` — see **[docs/qp-search.md](docs/qp-search.md)**. No masthead link. A case page's neighbours load at read time from `questions/near/`; never make them a page input |
+| The Court's opinions as pages, with Markdown and EPUB of each | `opinions/` | `opinions.yml` → `build_opinions.R` → `R/opinion_page.R`, and two Python scripts in `.github/scripts/opinions/` that read the PDF — see **[docs/opinions.md](docs/opinions.md)**. Linked under "More" in the masthead. `extract_opinion.py` is the only reader of the PDF: fix a fault in the text there, not in a renderer |
+| Question Presented search, and "Similar questions" on case pages | `questions/`, `/qp.js` | `R/qp_index.R`, from `daily.yml` and `conferences.yml` — see **[docs/qp-search.md](docs/qp-search.md)**. Linked under "More" in the masthead. A case page's neighbours load at read time from `questions/near/`; never make them a page input |
 | Subject-area labels (case pages, daily docket column) | `cases/subjects.json` | Python classifier (Jev) in `.github/scripts/subject_area/`, called from `R/subject_area.R`; bulk via `subject-areas.yml` — see **[docs/subject-areas.md](docs/subject-areas.md)** |
 
 Every section is built and published by a GitHub Actions workflow. For the full
@@ -148,15 +148,13 @@ block, every `gt` palette and every `var(--token, #fallback)` derives from it:
 
 - `palette_root(nav_max, extra)` emits a page's `:root{}`. `nav_max` now defaults
   to **`SITE_NAV_MAX` (60rem) for every page** and no caller passes anything else.
-  It used to track each page's own container so the masthead rule landed flush on
-  the text column; that worked with five section links and broke at seven —
-  measured, the nav needs 654px and a 40rem masthead offers 592px, so every index
-  page wrapped. It broke again at nine (the Justices link, 2026-09-14): 833px
-  needed against 816px inside a 54rem masthead. Now 60rem, and "Funnel" rather
-  than "The Funnel", which left ~115px; the tenth link ("Interim", 2026-10-20)
-  spent most of it — 885px of 912px, **no room for an eleventh**. The
+  The masthead carries 7 primary links (`Docket`, `Conferences`, `Relists`,
+  `Interim`, `Arguments`, `Justices`, `Counsel`) plus a zero-JS `<details>`
+  "More" dropdown (`Orders`, `Opinions`, `Questions`, `Funnel`, `Model`,
+  `About`) so the primary row stays comfortably single-line on 60rem with room
+  for future sections (see **[docs/navigation.md](docs/navigation.md)**). The
   masthead is deliberately wider than the 40rem index, 44rem funnel and 54rem
-  case columns (see **[docs/navigation.md](docs/navigation.md)**).
+  case columns.
 - `fill_palette()` substitutes `@token@` (hex) and `@token:rgb@` (a bare `r,g,b`
   triplet, for the few rules that need partial alpha) in a stylesheet template.
   `NAV_CSS` is built this way, so its fallbacks cannot disagree with the tokens
