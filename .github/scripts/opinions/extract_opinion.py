@@ -673,7 +673,7 @@ def curl(t):
         return t
     t = t.replace("``", "“").replace("`", "‘")
     t = re.sub(r"(?<![0-9'])''", "”", t)
-    return re.sub(r"(?<![0-9])'(?!')|(?<=[0-9])'(?=[A-Za-z])", "’", t)
+    return re.sub(r"(?<![0-9'])'(?!')|(?<=[0-9])'(?=[A-Za-z])", "’", t)
 
 
 def section_title(kind, who, byline):

@@ -1,0 +1,101 @@
+# Fast, zero-network unit and smoke tests on pull requests and pushes to main.
+#
+# Runs three parallel jobs:
+#   * js      -- Node tests for search.js, qp.js, justices_network.js, and root
+#                browser script syntax (zero npm installs)
+#   * python  -- aws/watcher/test_watcher.py and tests/python/test_opinions.py
+#                (zero pip installs)
+#   * r       -- testthat unit tests for core R grammars/helpers plus the
+#                end-to-end audit_site.R smoke test (audit_smoke.sh)
+name: PR tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js:
+    name: JavaScript tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run frontend JS tests
+        run: node --test tests/js/test_frontend.js
+
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run court watcher tests
+        working-directory: aws/watcher
+        run: python -m unittest -v test_watcher
+      - name: Run opinion extractor & renderer tests
+        run: python -m unittest -v tests/python/test_opinions.py
+
+  r:
+    name: R tests & audit smoke
+    runs-on: ubuntu-latest
+    # Must exceed the sum of this job's step caps (75: setup-r 30 +
+    # setup-r-dependencies 15 twice + apt-settle 15).
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/apt-sources
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 30
+        with:
+          use-public-rspm: true
+      - name: Install R packages (cached)
+        id: rdeps
+        uses: r-lib/actions/setup-r-dependencies@v2
+        continue-on-error: true
+        timeout-minutes: 15
+        with:
+          packages: |
+            any::jsonlite
+            any::tidyverse
+            any::htmltools
+            any::digest
+            any::gt
+            any::gtExtras
+            any::testthat
+      - name: Stop the first attempt's apt
+        if: steps.rdeps.outcome == 'failure'
+        timeout-minutes: 15
+        uses: ./.github/actions/apt-settle
+      - name: Install R packages (second attempt)
+        if: steps.rdeps.outcome == 'failure'
+        uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 15
+        with:
+          packages: |
+            any::jsonlite
+            any::tidyverse
+            any::htmltools
+            any::digest
+            any::gt
+            any::gtExtras
+            any::testthat
+      - name: Run R unit tests
+        run: Rscript tests/run_tests.R
+      - name: Run audit_site.R smoke test
+        run: bash .github/scripts/audit_smoke.sh
