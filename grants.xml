@@ -5,8 +5,15 @@
   <link rel="self" href="https://supremecourt.report/grants.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/grants.xml</id>
-  <updated>2026-11-13T12:00:00-05:00</updated>
+  <updated>2026-12-04T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Certiorari granted: James P. Abrams v. United States (No. 25-1236)</title>
+    <link href="https://supremecourt.report/cases/25-1236.html"/>
+    <id>https://supremecourt.report/cases/25-1236.html</id>
+    <updated>2026-12-04T12:00:00-05:00</updated>
+    <summary>The Court granted review on December 4, 2026.</summary>
+  </entry>
   <entry>
     <title>Certiorari granted: Markwayne Mullin, Secretary of Homeland Security v. Refugee and Immigrant Center for Education and Legal Services (No. 26-239)</title>
     <link href="https://supremecourt.report/cases/26-239.html"/>
@@ -349,13 +356,6 @@
     <id>https://supremecourt.report/cases/24-7351.html</id>
     <updated>2025-12-15T12:00:00-05:00</updated>
     <summary>Motion to proceed in forma pauperis granted. Petition for a writ of certiorari GRANTED limited to the following question: Whether, under the standards set forth in AEDPA, 28 U. S. C. §2254(d), the Mississippi Supreme Court unreasonably determined that petitioner waived his right to rebut the prosecutor&apos;s asserted race-neutral reasons for exercising peremptory strikes against four black jurors.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Adrian Jules v. Andre Balazs Properties (No. 25-83)</title>
-    <link href="https://supremecourt.report/cases/25-83.html"/>
-    <id>https://supremecourt.report/cases/25-83.html</id>
-    <updated>2025-12-05T12:00:00-05:00</updated>
-    <summary>Petition GRANTED.</summary>
   </entry>
 </feed>
 
