@@ -432,6 +432,7 @@ jobs:
         # went through opinions.yml. Never let it block conference publishing.
         # A page built here is linked from its case page and the Justices page
         # the next time those render.
+        id: opinions
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -444,12 +445,12 @@ jobs:
         run: |
           ../.github/scripts/publish_site.sh "Conference refresh $(date -u +%F)"
       - name: Report silent render failures
-        # The five render steps above are continue-on-error so that none of
+        # The six render steps above are continue-on-error so that none of
         # them can block the conference publish. This step runs AFTER the
         # publish and fails the run if any of them failed, so the run reads
         # red in the Actions list instead of green with a dead section inside
         # it. The publish has already happened; nothing here is lost.
-        if: ${{ always() && (steps.funnel.outcome == 'failure' || steps.counsel.outcome == 'failure' || steps.amicus.outcome == 'failure' || steps.argnav.outcome == 'failure' || steps.justices.outcome == 'failure') }}
+        if: ${{ always() && (steps.funnel.outcome == 'failure' || steps.counsel.outcome == 'failure' || steps.amicus.outcome == 'failure' || steps.argnav.outcome == 'failure' || steps.justices.outcome == 'failure' || steps.opinions.outcome == 'failure') }}
         run: |
-          echo "::error::A render step failed after the publish went out -- funnel=${{ steps.funnel.outcome }} counsel=${{ steps.counsel.outcome }} amicus=${{ steps.amicus.outcome }} argnav=${{ steps.argnav.outcome }} justices=${{ steps.justices.outcome }}. Read that step's log."
+          echo "::error::A render step failed after the publish went out -- funnel=${{ steps.funnel.outcome }} counsel=${{ steps.counsel.outcome }} amicus=${{ steps.amicus.outcome }} argnav=${{ steps.argnav.outcome }} justices=${{ steps.justices.outcome }} opinions=${{ steps.opinions.outcome }}. Read that step's log."
           exit 1

@@ -211,11 +211,30 @@ site_breadcrumb <- function(label, section = NULL) {
 # 55k case pages this replaces the bare URL in a Google result with a labelled
 # path, and it reuses the strings site_breadcrumb() already has.
 site_breadcrumb_jsonld <- function(label, section = NULL, base = "https://supremecourt.report") {
-  esc <- function(s) gsub('"', '\\\\"', s, fixed = TRUE)
-  el <- list(paste0('{"@type":"ListItem","position":1,"name":"Home","item":"', base, '/"}'))
+  esc <- function(s) {
+    if (is.null(s) || !length(s) || is.na(s[1])) return("")
+    s <- as.character(s[1])
+    s <- gsub("\\", "\\\\", s, fixed = TRUE)
+    s <- gsub('"',  '\\"',  s, fixed = TRUE)
+    s <- gsub("\b", "\\b",  s, fixed = TRUE)
+    s <- gsub("\f", "\\f",  s, fixed = TRUE)
+    s <- gsub("\n", "\\n",  s, fixed = TRUE)
+    s <- gsub("\r", "\\r",  s, fixed = TRUE)
+    s <- gsub("\t", "\\t",  s, fixed = TRUE)
+    if (grepl("[\\x00-\\x1f]", s, perl = TRUE)) {
+      chars <- strsplit(s, "", fixed = TRUE)[[1]]
+      s <- paste(vapply(chars, function(ch) {
+        cp <- utf8ToInt(ch)
+        if (length(cp) == 1L && cp < 32L) sprintf("\\u%04x", cp) else ch
+      }, character(1)), collapse = "")
+    }
+    # Escape `<` so captions cannot close the <script> tag or open <!-- comments.
+    gsub("<", "\\u003c", s, fixed = TRUE)
+  }
+  el <- list(paste0('{"@type":"ListItem","position":1,"name":"Home","item":"', esc(base), '/"}'))
   if (!is.null(section))
     el <- c(el, paste0('{"@type":"ListItem","position":2,"name":"', esc(section$label),
-                       '","item":"', base, section$href, '"}'))
+                       '","item":"', esc(base), esc(section$href), '"}'))
   el <- c(el, paste0('{"@type":"ListItem","position":', length(el) + 1L,
                      ',"name":"', esc(label), '"}'))
   paste0("<script type=\"application/ld+json\">",

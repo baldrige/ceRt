@@ -67,7 +67,7 @@
     edges.sort(function (x, y) { return x.a - y.a; });
     var lo = thr, hi = 0.95;
     edges.forEach(function (e) {
-      var t = Math.max(0, Math.min(1, (e.a - lo) / (hi - lo)));
+      var t = hi > lo ? Math.max(0, Math.min(1, (e.a - lo) / (hi - lo))) : 1;
       out.push("<line class='jx-edge' data-i='" + e.i + "' data-j='" + e.j + "' x1='" + p[e.i].x.toFixed(1) + "' y1='" + p[e.i].y.toFixed(1) + "' x2='" + p[e.j].x.toFixed(1) + "' y2='" + p[e.j].y.toFixed(1) + "' stroke-width='" + (1.5 + 6.5 * t).toFixed(1) + "' style='opacity:" + (0.18 + 0.72 * t).toFixed(2) + "'><title>" + D.short[e.i] + " and " + D.short[e.j] + ": " + pct(e.a) + " of " + D.n[e.i][e.j] + " decisions</title></line>");
     });
     var R = [], L = [];

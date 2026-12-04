@@ -253,17 +253,21 @@
   var cfg = root.SCR_SEARCH || { json: 'cases/search.json', prefix: 'cases/' };
   var q = document.getElementById('cq'), r = document.getElementById('cres');
   if (!q || !r) return;
-  var E = null, timer, active = -1, last = [];
+  var E = null, loading = null, timer, active = -1, last = [];
   function load() {
-    if (E) return;
+    if (E || loading) return loading;
     q.classList.add('loading');
     // The original docket's manifest sits beside the index; it is what dates an
     // original case. Without it those cases simply show no Term.
     var orig = fetch(cfg.json.replace(/search\.json$/, 'original.json'))
       .then(function (x) { return x.ok ? x.json() : {}; }).catch(function () { return {}; });
-    Promise.all([fetch(cfg.json).then(function (x) { return x.json(); }), orig]).then(function (j) {
-      E = build(j[0], originalTerms(j[1])); q.classList.remove('loading'); run();
-    }).catch(function () { q.classList.remove('loading'); });
+    loading = Promise.all([fetch(cfg.json).then(function (x) {
+      if (!x.ok) throw new Error(cfg.json + ' ' + x.status);
+      return x.json();
+    }), orig]).then(function (j) {
+      E = build(j[0], originalTerms(j[1])); loading = null; q.classList.remove('loading'); run();
+    }).catch(function () { loading = null; q.classList.remove('loading'); });
+    return loading;
   }
   function render(hits, qt) {
     active = -1; last = hits;
