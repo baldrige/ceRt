@@ -102,6 +102,61 @@ test('search.js: exact, prefix, reversed-party, typo, and paid-over-app ranking'
   const hl = S.highlight('Alpha <script> v. Beta', ['alpha']);
   assert.ok(hl.includes('<mark>Alpha</mark>'));
   assert.ok(!hl.includes('<script>'));
+
+  // Prefix-index path (E.K) matches brute-force scan (without E.K) identically
+  const ENoK = E.slice();
+  ENoK.T = E.T;
+  ENoK.L = E.L;
+  for (const probe of ['wolf lop', 'lopez wolford', 'Skrmetti', 'US v Skrmetti', 'Diaz Colon', 'Loper Brigth', 'xyzzyqq']) {
+    const a = S.query(E, probe, 40).map(h => `${h.e.d}:${h.s}`);
+    const b = S.query(ENoK, probe, 40).map(h => `${h.e.d}:${h.s}`);
+    assert.deepEqual(a, b, `prefix-index results must match full scan for "${probe}"`);
+  }
+});
+
+test('search.js browser wiring: combobox ARIA, outside-click dismissal, and refocus restore', async () => {
+  const q = makeEl('cq');
+  const r = makeEl('cres');
+  const docListeners = {};
+  const ctx = {
+    window: null,
+    document: {
+      getElementById: id => ({ cq: q, cres: r })[id] || null,
+      addEventListener(ev, fn) { (docListeners[ev] = docListeners[ev] || []).push(fn); }
+    },
+    fetch(url) {
+      if (url.endsWith('search.json')) {
+        return Promise.resolve({ ok: true, json: async () => ({ '25-1': 'Alpha v. Beta' }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    },
+    setTimeout, clearTimeout, Promise, Date, Math, RegExp, Object, Array, String, Number, parseInt, encodeURIComponent,
+    location: { href: '' }
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'search.js'), 'utf8'), ctx);
+
+  assert.equal(q.getAttribute('role'), 'combobox');
+  assert.equal(q.getAttribute('aria-controls'), 'cres');
+  assert.equal(q.getAttribute('aria-expanded'), 'false');
+
+  q.emit('focus');
+  q.value = 'alpha';
+  q.emit('input');
+  await new Promise(res => setTimeout(res, 130));
+  assert.equal(q.getAttribute('aria-expanded'), 'true');
+  assert.ok(r.innerHTML.includes('Alpha'));
+
+  // Clicking outside dismisses the dropdown while keeping the query text
+  (docListeners.click || []).forEach(fn => fn({ target: makeEl('outside') }));
+  assert.equal(q.getAttribute('aria-expanded'), 'false');
+  assert.equal(r.innerHTML, '');
+  assert.equal(q.value, 'alpha');
+
+  // Refocusing restores the results without re-fetching
+  q.emit('focus');
+  assert.equal(q.getAttribute('aria-expanded'), 'true');
+  assert.ok(r.innerHTML.includes('Alpha'));
 });
 
 test('search.js browser wiring: deduplicates in-flight fetches and recovers after failure', async () => {
@@ -277,4 +332,80 @@ test('justices_network.js: renders cleanly at slider max (95%) with zero NaN', (
   jxThr.emit('input');
   assert.ok(!jxSvg.innerHTML.includes('NaN'), 'slider at 95% must not produce NaN');
   assert.ok(jxSvg.innerHTML.includes("stroke-width='8.0'"));
+  assert.ok(jxSvg.innerHTML.includes("tabindex='0' role='button'"));
+});
+
+test('justices_network.js: keyboard focus, Enter pin/unpin, Escape clear, and live tip', () => {
+  const netData = {
+    short: ['A', 'B', 'C'],
+    names: ['Justice A', 'Justice B', 'Justice C'],
+    judg: [[1, 0.90, 0.60], [0.90, 1, 0.70], [0.60, 0.70, 1]],
+    full: [[1, 0.85, 0.55], [0.85, 1, 0.65], [0.55, 0.65, 1]],
+    n: [[10, 10, 10], [10, 10, 10], [10, 10, 10]],
+    in_maj: [0.9, 0.85, 0.8],
+    portraits: {}
+  };
+  const nodes = [0, 1, 2].map(i => makeEl(`n${i}`, { attributes: { 'data-i': String(i) } }));
+  const edges = [
+    makeEl('e01', { attributes: { 'data-i': '0', 'data-j': '1' } }),
+    makeEl('e12', { attributes: { 'data-i': '1', 'data-j': '2' } })
+  ];
+  const jxSvg = makeEl('jx-svg', {
+    getBoundingClientRect() { return { left: 0, top: 0, width: 860, height: 560 }; },
+    querySelectorAll(sel) { return sel === '.jx-node' ? nodes : sel === '.jx-edge' ? edges : []; }
+  });
+  const jxStage = makeEl('jx-stage', {
+    getBoundingClientRect() { return { left: 0, top: 0, width: 860, height: 560 }; }
+  });
+  const jxTip = makeEl('jx-tip', { style: {} });
+  const jxThr = makeEl('jx-thr', { min: '40', max: '95', value: '50' });
+  const jxEls = {
+    'jx-net': makeEl('jx-net', { textContent: JSON.stringify(netData) }),
+    'jx-svg': jxSvg,
+    'jx-stage': jxStage,
+    'jx-tip': jxTip,
+    'jx-thr': jxThr,
+    'jx-thrv': makeEl('jx-thrv')
+  };
+  const ctx = {
+    window: null,
+    document: {
+      getElementById: id => jxEls[id] || null,
+      querySelectorAll: () => []
+    },
+    JSON, Math, Object, Array, String, Number, parseInt
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'justices_network.js'), 'utf8'), ctx);
+
+  assert.equal(jxTip.getAttribute('role'), 'status');
+  assert.equal(jxTip.getAttribute('aria-live'), 'polite');
+
+  // Keyboard focus highlights node 0 and shows summary tooltip
+  nodes[0].emit('focus');
+  assert.equal(nodes[0].classList.contains('hot'), true);
+  assert.equal(jxTip.classList.contains('on'), true);
+  assert.ok(jxTip.textContent.includes('Justice A'));
+
+  // Blur clears unpinned focus
+  nodes[0].emit('blur');
+  assert.equal(jxTip.classList.contains('on'), false);
+
+  // Enter pins node 0 so blur keeps it active
+  nodes[0].emit('keydown', { key: 'Enter', preventDefault() {} });
+  assert.equal(nodes[0].getAttribute('aria-pressed'), 'true');
+  nodes[0].emit('blur');
+  assert.equal(jxTip.classList.contains('on'), true);
+
+  // Escape unpins and clears
+  nodes[0].emit('keydown', { key: 'Escape', preventDefault() {} });
+  assert.equal(nodes[0].getAttribute('aria-pressed'), 'false');
+  assert.equal(jxTip.classList.contains('on'), false);
+
+  // Tap/click pins and stage click clears
+  nodes[1].emit('click', { stopPropagation() {} });
+  assert.equal(nodes[1].getAttribute('aria-pressed'), 'true');
+  jxStage.emit('click');
+  assert.equal(nodes[1].getAttribute('aria-pressed'), 'false');
+  assert.equal(jxTip.classList.contains('on'), false);
 });

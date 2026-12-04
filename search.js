@@ -133,8 +133,29 @@
         T[tk].push(i);
       }
     }
-    E.T = T; E.L = L;
+    E.T = T; E.L = L; E.K = Object.keys(T).sort();
     return E;
+  }
+
+  // Binary-search E.K for every distinct token starting with `tok`, returning
+  // the de-duplicated record indices from E.T. Equivalent to scanning all
+  // records for `e.j.indexOf(' ' + tok) >= 0`, but touches only candidate
+  // captions rather than all ~56,000.
+  function prefixCandidates(E, tok) {
+    var K = E.K, lo = 0, hi = K.length, mid;
+    while (lo < hi) {
+      mid = (lo + hi) >>> 1;
+      if (K[mid] < tok) lo = mid + 1; else hi = mid;
+    }
+    var out = [], seen = {}, i, r, recs, idx;
+    for (i = lo; i < K.length && K[i].indexOf(tok) === 0; i++) {
+      recs = E.T[K[i]];
+      for (r = 0; r < recs.length; r++) {
+        idx = recs[r];
+        if (!seen[idx]) { seen[idx] = 1; out.push(idx); }
+      }
+    }
+    return out;
   }
 
   // Distinct caption tokens within `max` edits of `tok`, same first letter.
@@ -196,13 +217,22 @@
     var dk = looksLikeDocket(raw) ? docketKey(raw) : null;
     var alts = qt.map(function (t) { return [t]; });
     var order = qt.map(function (t, k) { return k; }).sort(function (a, b) { return qt[b].length - qt[a].length; });
-    for (i = 0; i < E.length; i++) {
-      e = E[i];
-      if (dk) {
-        if (e.k === dk) { out.push({ e: e, s: 100 }); continue; }
-        if (e.k.indexOf(dk) === 0) { out.push({ e: e, s: 90 }); continue; }
+    if (!dk && qt.length && E.K && E.T && qt[order[0]].length >= 2) {
+      var cands = prefixCandidates(E, qt[order[0]]);
+      for (i = 0; i < cands.length; i++) {
+        e = E[cands[i]];
+        var sc = scoreText(e, alts, order, qn);
+        if (sc !== null) out.push({ e: e, s: sc });
       }
-      if (qt.length) { var s = scoreText(e, alts, order, qn); if (s !== null) out.push({ e: e, s: s }); }
+    } else {
+      for (i = 0; i < E.length; i++) {
+        e = E[i];
+        if (dk) {
+          if (e.k === dk) { out.push({ e: e, s: 100 }); continue; }
+          if (e.k.indexOf(dk) === 0) { out.push({ e: e, s: 90 }); continue; }
+        }
+        if (qt.length) { var s = scoreText(e, alts, order, qn); if (s !== null) out.push({ e: e, s: s }); }
+      }
     }
     // The typo pass, only when the exact pass came up short. Neighbours are
     // found among the DISTINCT tokens (a few thousand comparisons), and only
@@ -253,6 +283,10 @@
   var cfg = root.SCR_SEARCH || { json: 'cases/search.json', prefix: 'cases/' };
   var q = document.getElementById('cq'), r = document.getElementById('cres');
   if (!q || !r) return;
+  if (!q.getAttribute('role')) q.setAttribute('role', 'combobox');
+  if (!q.getAttribute('aria-autocomplete')) q.setAttribute('aria-autocomplete', 'list');
+  if (!q.getAttribute('aria-controls')) q.setAttribute('aria-controls', 'cres');
+  q.setAttribute('aria-expanded', 'false');
   var E = null, loading = null, timer, active = -1, last = [];
   function load() {
     if (E || loading) return loading;
@@ -269,8 +303,15 @@
     }).catch(function () { loading = null; q.classList.remove('loading'); });
     return loading;
   }
+  function close() {
+    r.innerHTML = ''; last = []; active = -1;
+    q.removeAttribute('aria-activedescendant');
+    q.setAttribute('aria-expanded', 'false');
+  }
   function render(hits, qt) {
     active = -1; last = hits;
+    q.removeAttribute('aria-activedescendant');
+    q.setAttribute('aria-expanded', 'true');
     // No caption matches: the reader may have typed an issue, not a party.
     // The questions-presented search (/qp.js, /questions/) takes the same words.
     if (!hits.length) {
@@ -280,13 +321,13 @@
     }
     r.innerHTML = hits.map(function (h, i) {
       var e = h.e, term = e.term >= 0 ? ' ' + MIDDOT + ' OT' + e.term : '';
-      return "<li id='cres-" + i + "' role='option'><a href='" + cfg.prefix + e.d + ".html'>" +
+      return "<li id='cres-" + i + "' role='option' aria-selected='false'><a href='" + cfg.prefix + encodeURIComponent(e.d) + ".html'>" +
         "<span class='cd'>No. " + esc(e.d) + term + "</span>" + highlight(e.c, qt) + "</a></li>";
     }).join('');
   }
   function run() {
     var s = q.value.trim();
-    if (!s || !E) { r.innerHTML = ''; last = []; active = -1; q.removeAttribute('aria-activedescendant'); return; }
+    if (!s || !E) { close(); return; }
     var qn = normalise(s), qt = tokens(qn).filter(function (t) { return !NOISE[t]; });
     if (!qt.length) qt = tokens(qn);
     render(query(E, s, 40), qt);
@@ -294,13 +335,17 @@
   function setActive(i) {
     var items = r.querySelectorAll('li[role=option]');
     if (!items.length) return;
-    if (active >= 0 && items[active]) items[active].classList.remove('act');
+    if (active >= 0 && items[active]) {
+      items[active].classList.remove('act');
+      items[active].setAttribute('aria-selected', 'false');
+    }
     active = (i + items.length) % items.length;
     items[active].classList.add('act');
+    items[active].setAttribute('aria-selected', 'true');
     q.setAttribute('aria-activedescendant', items[active].id);
     if (items[active].scrollIntoView) items[active].scrollIntoView({ block: 'nearest' });
   }
-  q.addEventListener('focus', load);
+  q.addEventListener('focus', function () { if (!E) load(); else if (q.value.trim() && !r.innerHTML) run(); });
   q.addEventListener('input', function () { if (!E) load(); clearTimeout(timer); timer = setTimeout(run, 90); });
   q.addEventListener('keydown', function (ev) {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); setActive(active + 1); }
@@ -311,4 +356,12 @@
     }
     else if (ev.key === 'Escape') { q.value = ''; run(); }
   });
+  if (document.addEventListener) {
+    document.addEventListener('click', function (ev) {
+      if (!r.innerHTML) return;
+      var t = ev && ev.target;
+      if (t && (t === q || t === r || (q.contains && q.contains(t)) || (r.contains && r.contains(t)))) return;
+      close();
+    });
+  }
 })(typeof window !== 'undefined' ? window : this);

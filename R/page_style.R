@@ -394,6 +394,7 @@ INDEX_CSS <- paste0("\n  ", palette_root(), "
 # Home-page case search: a lazy-loaded client-side index (docket -> caption).
 SEARCH_HTML <- paste0(
   "<div class='csearch'><input type='search' id='cq' autocomplete='off' spellcheck='false' ",
+  "role='combobox' aria-autocomplete='list' aria-controls='cres' aria-expanded='false' ",
   "placeholder='Search all cases by name or docket number…' aria-label='Search cases'>",
   "<ul id='cres' class='cres' role='listbox'></ul>",
   # Root-absolute: this block is written into the landing page, /cases/ and
