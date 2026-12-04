@@ -932,14 +932,16 @@ main.wrap{max-width:54rem}
 .jx-stage svg{display:block;width:100%;height:auto;max-width:100%}
 .jx-edge{stroke:var(--accent);stroke-linecap:round;transition:opacity .2s}
 .jx-leader{stroke:var(--faint);stroke-width:1}
-.jx-node circle{fill:var(--panel);stroke:var(--ink);stroke-width:2;cursor:default}
+.jx-node{cursor:pointer}.jx-node:focus{outline:none}
+.jx-node circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
 .jx-node .ring{fill:none}.jx-node image{pointer-events:none}
+.jx-node:focus-visible .ring{stroke:var(--accent);stroke-width:3.5}
 .jx-node text{font-family:'Newsreader',serif;font-weight:600;font-size:14px;fill:var(--ink);pointer-events:none}
 .jx-node .sub{font-weight:400;font-size:11px;fill:var(--faint);font-variant-numeric:tabular-nums}
 .jx-node.dim circle{stroke:var(--rule)}.jx-node.dim text{fill:var(--faint)}
 .jx-node.hot circle{stroke:var(--accent);stroke-width:3}
 .jx-edge.dim{opacity:.06!important}.jx-edge.hot{opacity:1!important}
-.jx-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:.8rem;padding:.25rem .55rem;border-radius:2px;white-space:nowrap;transform:translate(-50%,-130%);opacity:0;transition:opacity .12s}
+.jx-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:.8rem;padding:.25rem .55rem;border-radius:2px;max-width:calc(100% - 1rem);white-space:normal;text-align:center;transform:translate(-50%,-130%);opacity:0;transition:opacity .12s}
 .jx-tip.on{opacity:1}
 .jx-legend{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;font-size:.84rem;color:var(--faint);margin:.7rem 0 0}
 .jx-legend i{display:inline-block;vertical-align:middle;margin-right:.4rem;border-radius:2px;background:var(--accent)}
@@ -1136,7 +1138,7 @@ render_justices_term <- function(st, site_dir, terms_all, grant_panel = "") {
       "<label for='mx-judg'>Same side of the judgment</label>",
       "<label for='mx-full'>Joined the same opinion in full</label></div>",
       "<label class='thr' for='jx-thr'>Show pairs agreeing at least <span class='jx-thrv' id='jx-thrv'>&ndash;</span>% <input type='range' id='jx-thr' min='40' max='95' step='1' value='50'></label></div>",
-      "<div class='jx-stage' id='jx-stage'><svg id='jx-svg' viewBox='0 0 860 560' role='img' aria-label='Agreement network of the Justices'></svg><div class='jx-tip' id='jx-tip'></div>",
+      "<div class='jx-stage' id='jx-stage'><svg id='jx-svg' viewBox='0 0 860 560' role='group' aria-label='Agreement network of the Justices'></svg><div class='jx-tip' id='jx-tip' role='status' aria-live='polite'></div>",
       "<noscript><p class='pend' style='padding:1rem'>The network is drawn by script; the matrix below carries the same numbers.</p></noscript></div>",
       "<p class='jx-legend'><span><i style='width:2.2rem;height:2px'></i>weaker</span><span><i style='width:2.2rem;height:7px'></i>stronger agreement</span><span><span class='n'></span>circle size: share of decisions in the majority</span></p>",
       if (length(net$portraits)) paste0("<p class='pend'>", PORTRAIT_CREDIT, "</p>") else "",
