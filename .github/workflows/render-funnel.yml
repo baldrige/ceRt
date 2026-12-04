@@ -48,6 +48,12 @@ jobs:
     # timeout names it. 90 = 75 + a 15 min work allowance, ~5x the measured
     # maximum for any of these light jobs.
     timeout-minutes: 90
+    env:
+      # No pdftools, gt, or gtExtras: the funnel renders hand-rolled HTML.
+      R_PACKAGES: |
+        any::tidyverse
+        any::htmltools
+        any::jsonlite
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v5
@@ -56,7 +62,7 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
       - uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
         with:
@@ -69,14 +75,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-      # No pdftools: the funnel resolves no PDFs, so this skips the poppler
-      # system install that dominates setup time everywhere else.
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::htmltools
-            any::jsonlite
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -86,14 +85,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          # No pdftools: the funnel resolves no PDFs, so this skips the poppler
-          # system install that dominates setup time everywhere else.
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::htmltools
-            any::jsonlite
+          packages: ${{ env.R_PACKAGES }}
 
       - name: Fetch case artifacts from a prior conferences run
         env:

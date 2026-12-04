@@ -20,14 +20,9 @@
 #      when set, TERM_YEAR is ignored), SITE_DIR (gh-pages checkout, default
 #      "site"), OUT_FILE (default "cases-<term>.rds").
 
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-
 site <- Sys.getenv("SITE_DIR", unset = "site")
 
-source("R/scotus_dash_new.R")
+source("R/scotus_fetch.R")
 
 # Save whatever resolved -- a partial fill is fine (the render is incremental and
 # the workflow is re-dispatchable, so remaining stragglers converge on a re-run).

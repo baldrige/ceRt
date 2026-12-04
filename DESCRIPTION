@@ -1,20 +1,31 @@
 Package: ceRt
-Title: What the Package Does (One Line, Title Case)
+Title: Supreme Court of the United States Docket Analytics and Forecasting
 Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"),
-           comment = c(ORCID = "YOUR-ORCID-ID"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+Authors@R:
+    person("Tommy", "Bennett", role = c("aut", "cre"))
+Description: Fetches U.S. Supreme Court docket JSON, order lists, argument
+    transcripts, and slip opinions from supremecourt.gov and renders the static
+    analytics and certiorari-forecasting site published at supremecourt.report.
+URL: https://supremecourt.report, https://github.com/baldrige/ceRt
+BugReports: https://github.com/baldrige/ceRt/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2
-Depends: 
-    R (>= 2.10)
+Depends:
+    R (>= 4.1.0)
 LazyData: true
 Imports:
-    tidyverse,
+    dplyr,
     gt,
     gtExtras,
-    shiny  
+    htmltools,
+    httr2,
+    jsonlite,
+    lubridate,
+    purrr,
+    stringr,
+    tibble
+Suggests:
+    digest,
+    pdftools,
+    testthat

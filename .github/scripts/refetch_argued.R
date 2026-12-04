@@ -6,12 +6,8 @@
 #
 # Run this on a FRESH IP (a CI runner) -- ~500 sequential fetches trip the
 # supremecourt.gov cumulative rate limit from an already-warmed local IP.
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-# scotus_dash_new.R's fetch functions.
-source("R/scotus_dash_new.R")
+# scotus_fetch.R's fetch functions.
+source("R/scotus_fetch.R")
 source("R/cert_funnel.R")   # classify_petitions
 
 hist <- list.files("data-raw", "^ot_20(1[7-9]|2[0-4])\\.rds$", full.names = TRUE) |>

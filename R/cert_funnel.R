@@ -55,8 +55,6 @@ local({
 })
 
 suppressPackageStartupMessages({
-  library(gt)
-  library(gtExtras)
   library(tidyverse)
   library(htmltools)
   library(jsonlite)

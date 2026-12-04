@@ -15,15 +15,10 @@
 #
 # Env: SITE_DIR (gh-pages checkout, default "site"), OUT_FILE.
 
-suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse)
-  library(httr2); library(jsonlite); library(pdftools); library(htmltools)
-})
-
 site <- Sys.getenv("SITE_DIR", unset = "site")
 out <- Sys.getenv("OUT_FILE", unset = "cases-original.rds")
 
-source("R/scotus_dash_new.R")
+source("R/scotus_fetch.R")
 source("R/original_dockets.R")
 
 dkts <- tryCatch(originals_to_fetch(site, live_only = FALSE), error = function(e) {

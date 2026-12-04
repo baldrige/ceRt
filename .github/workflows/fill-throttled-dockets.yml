@@ -62,6 +62,16 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      # Pure JSON fetch (R/scotus_fetch.R) -- no gt, pdftools, htmltools, or poppler/tesseract.
+      R_PACKAGES: |
+        any::dplyr
+        any::purrr
+        any::tibble
+        any::stringr
+        any::lubridate
+        any::httr2
+        any::jsonlite
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -75,9 +85,7 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - name: System dependencies (poppler + tesseract for pdftools/OCR)
-        uses: ./.github/actions/system-deps
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
       - name: Setup R
         uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
@@ -91,14 +99,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -108,14 +109,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Fetch stale dockets (${{ matrix.term }})
         env:
           TERM_YEAR: ${{ matrix.term }}
@@ -144,6 +138,15 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      R_PACKAGES: |
+        any::gt
+        any::gtExtras
+        any::tidyverse
+        any::httr2
+        any::jsonlite
+        any::pdftools
+        any::htmltools
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v5
@@ -152,9 +155,9 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - name: System dependencies (poppler + tesseract for pdftools/OCR)
-        uses: ./.github/actions/system-deps
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
+        with:
+          system-deps: "true"
       - name: Setup R
         uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
@@ -166,14 +169,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -183,14 +179,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          packages: |
-            any::gt
-            any::gtExtras
-            any::tidyverse
-            any::httr2
-            any::jsonlite
-            any::pdftools
-            any::htmltools
+          packages: ${{ env.R_PACKAGES }}
       - name: Download term snapshots
         uses: actions/download-artifact@v4
         continue-on-error: true

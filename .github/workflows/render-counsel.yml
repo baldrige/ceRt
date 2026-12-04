@@ -42,6 +42,13 @@ jobs:
     # stale-stats recompute measured 13 minutes locally (2026-10-29) -- plus 60
     # for the Term-range pages' own step cap.
     timeout-minutes: 165
+    env:
+      # Hand-built HTML tables: no pdftools, gt, or gtExtras needed.
+      R_PACKAGES: |
+        any::tidyverse
+        any::htmltools
+        any::jsonlite
+        any::digest
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v5
@@ -50,7 +57,7 @@ jobs:
         with:
           ref: gh-pages
           path: site
-      - uses: ./.github/actions/apt-sources
+      - uses: ./.github/actions/r-prep
       - uses: r-lib/actions/setup-r@v2
         timeout-minutes: 30
         with:
@@ -63,17 +70,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         with:
-      # No pdftools -- this page resolves none. gt/gtExtras are not used by
-      # the renderer (the tables are hand-built HTML) but R/cert_funnel.R
-      # declares them at the top and counsel_table.R needs its classifier, so
-      # they must be installed for the source() to succeed at all.
-          packages: |
-            any::tidyverse
-            any::htmltools
-            any::jsonlite
-            any::digest
-            any::gt
-            any::gtExtras
+          packages: ${{ env.R_PACKAGES }}
       - name: Stop the first attempt's apt
         if: steps.rdeps.outcome == 'failure'
         timeout-minutes: 15
@@ -83,17 +80,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         timeout-minutes: 15
         with:
-          # No pdftools -- this page resolves none. gt/gtExtras are not used by
-          # the renderer (the tables are hand-built HTML) but R/cert_funnel.R
-          # declares them at the top and counsel_table.R needs its classifier, so
-          # they must be installed for the source() to succeed at all.
-          packages: |
-            any::tidyverse
-            any::htmltools
-            any::jsonlite
-            any::digest
-            any::gt
-            any::gtExtras
+          packages: ${{ env.R_PACKAGES }}
 
       - name: Render the counsel table
         env:

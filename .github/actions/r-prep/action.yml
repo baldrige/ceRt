@@ -1,0 +1,25 @@
+name: Prepare runner for R
+description: >-
+  Drop flaky third-party apt sources, enable the cached apt .deb directory for
+  setup-r and pak, and optionally install poppler/tesseract system libraries
+  for PDF/OCR jobs. Keeps timeout-minutes in the calling job (composite action
+  steps cannot set timeout-minutes).
+
+inputs:
+  system-deps:
+    description: "Set to 'true' to install poppler/tesseract system libraries for pdftools/OCR."
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: System dependencies (poppler + tesseract for pdftools/OCR)
+      if: ${{ inputs.system-deps == 'true' }}
+      uses: ./.github/actions/system-deps
+    - name: Drop vendor apt sources
+      if: ${{ inputs.system-deps != 'true' }}
+      uses: ./.github/actions/apt-sources
+    - name: Cache apt packages
+      if: ${{ inputs.system-deps != 'true' }}
+      uses: ./.github/actions/apt-cache
