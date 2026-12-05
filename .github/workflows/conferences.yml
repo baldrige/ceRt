@@ -392,6 +392,13 @@ jobs:
           # fresh (it did no JSON-API fetching).
           QP_MAX_NEW: "200"
         run: Rscript .github/scripts/render_arguments.R
+      - name: Build oral argument podcast feed
+        # Refreshes arguments/podcast.xml, Podcasting 2.0 chapter JSONs, and
+        # synchronized WebVTT transcripts from aligned arguments. Never fatal.
+        id: podcast
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python .github/scripts/build_podcast.py site --cover podcast-cover.png
       - name: Render the Justices
         # After the argument navigator, which writes the Granted & Noted
         # manifest this reads. Never let it block conference publishing.
@@ -428,7 +435,7 @@ jobs:
         # publish and fails the run if any of them failed, so the run reads
         # red in the Actions list instead of green with a dead section inside
         # it. The publish has already happened; nothing here is lost.
-        if: ${{ always() && (steps.funnel.outcome == 'failure' || steps.counsel.outcome == 'failure' || steps.amicus.outcome == 'failure' || steps.argnav.outcome == 'failure' || steps.justices.outcome == 'failure' || steps.opinions.outcome == 'failure') }}
+        if: ${{ always() && (steps.funnel.outcome == 'failure' || steps.counsel.outcome == 'failure' || steps.amicus.outcome == 'failure' || steps.argnav.outcome == 'failure' || steps.podcast.outcome == 'failure' || steps.justices.outcome == 'failure' || steps.opinions.outcome == 'failure') }}
         run: |
-          echo "::error::A render step failed after the publish went out -- funnel=${{ steps.funnel.outcome }} counsel=${{ steps.counsel.outcome }} amicus=${{ steps.amicus.outcome }} argnav=${{ steps.argnav.outcome }} justices=${{ steps.justices.outcome }} opinions=${{ steps.opinions.outcome }}. Read that step's log."
+          echo "::error::A render step failed after the publish went out -- funnel=${{ steps.funnel.outcome }} counsel=${{ steps.counsel.outcome }} amicus=${{ steps.amicus.outcome }} argnav=${{ steps.argnav.outcome }} podcast=${{ steps.podcast.outcome }} justices=${{ steps.justices.outcome }} opinions=${{ steps.opinions.outcome }}. Read that step's log."
           exit 1
