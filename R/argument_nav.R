@@ -720,6 +720,14 @@ argument_index <- function(out_dir) {
     list(href = f, label = term_label(t - 2000L),
          meta = if (!is.na(n)) paste0(n, if (n == 1) " case" else " cases") else "")
   })
+  pod_panel <- if (file.exists(file.path(out_dir, "podcast.xml"))) {
+    tags$p(
+      class = "feeds",
+      tags$span(class = "flabel", "Listen as a podcast"),
+      tags$a(href = "/arguments/podcast.xml", type = "application/rss+xml",
+             "Oral arguments RSS feed (with chapters & transcripts)")
+    )
+  } else NULL
   styled_index_page(
     file.path(out_dir, "index.html"),
     title = "Oral Argument Navigator — SCOTUS",
@@ -727,6 +735,7 @@ argument_index <- function(out_dir) {
     heading = "Oral Argument Navigator",
     dek = "Every granted case and when it is heard, Term by Term and sitting by sitting.",
     items = items,
+    panel = pod_panel,
     active = "/arguments/",   # was back = "← All dashboards" -> "/" (wrong both ways)
     # Canonical URL for this page (see social_meta()).
     path = "/arguments/"

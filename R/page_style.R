@@ -594,14 +594,19 @@ FEED_TITLES <- c("/feed.xml" = "Supreme Court Report",
 # cares about "everything" versus "grants only", not about feed.xml.
 FEED_LABELS <- c("/feed.xml" = "All updates", "/grants.xml" = "Certiorari grants")
 
-feed_follow_line <- function(label = "Follow by feed") {
-  f <- site_feeds_present()
-  if (!length(f)) return(NULL)
-  tags$p(
-    class = "feeds",
-    tags$span(class = "flabel", label),
-    lapply(f, function(x) tags$a(href = x, type = "application/atom+xml",
-                                 FEED_LABELS[[x]])))
+feed_follow_line <- function(label = "Follow by feed",
+                             site_dir = Sys.getenv("SITE_DIR", unset = "site")) {
+  f <- site_feeds_present(site_dir)
+  has_pod <- file.exists(file.path(site_dir, "arguments", "podcast.xml"))
+  if (!length(f) && !has_pod) return(NULL)
+  links <- lapply(f, function(x) tags$a(href = x, type = "application/atom+xml",
+                                        FEED_LABELS[[x]]))
+  if (has_pod) {
+    links <- c(links, list(tags$a(href = "/arguments/podcast.xml",
+                                  type = "application/rss+xml",
+                                  "Oral arguments podcast")))
+  }
+  tags$p(class = "feeds", tags$span(class = "flabel", label), links)
 }
 
 # The <link rel="alternate"> tags themselves, as one raw string.
@@ -845,6 +850,8 @@ write_about_page <- function(out_path) {
         # own file is there.
         local({
           have <- site_feeds_present()
+          has_pod <- file.exists(file.path(Sys.getenv("SITE_DIR", unset = "site"),
+                                           "arguments", "podcast.xml"))
           clause <- c(
             "/feed.xml" = paste0(
               as.character(tags$a(href = "/feed.xml", type = "application/atom+xml",
@@ -854,10 +861,17 @@ write_about_page <- function(out_path) {
               as.character(tags$a(href = "/grants.xml", type = "application/atom+xml",
                                   "certiorari grants")),
               " carries grants alone, which is a handful a month"))
-          if (!length(have)) return(NULL)
+          parts <- unname(clause[have])
+          if (has_pod) {
+            parts <- c(parts, paste0(
+              as.character(tags$a(href = "/arguments/podcast.xml", type = "application/rss+xml",
+                                  "oral arguments podcast")),
+              " packages the Court's recordings with side-by-side chapters and synchronized transcripts for any podcast app"))
+          }
+          if (!length(parts)) return(NULL)
           tags$p(HTML(paste0(
-            "Updates are published as Atom feeds, which any feed reader can ",
-            "follow: ", paste(clause[have], collapse = "; "), ".")))
+            "Updates are published as feeds, which any feed or podcast app can ",
+            "follow: ", paste(parts, collapse = "; "), ".")))
         }),
         # Case pages and the daily docket link here from their "Subject area"
         # label, so this is where the label has to explain itself: what the

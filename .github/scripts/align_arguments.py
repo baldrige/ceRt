@@ -282,6 +282,7 @@ def main():
         def attempt(url):
             download(url, mp3)
             fetched.append(url)
+            size = os.path.getsize(mp3)
             try:
                 st, sh, du = run(True)
                 v = True
@@ -292,14 +293,14 @@ def main():
                     s2, sh2, du2 = run(False)
                     if sh2 > sh:
                         st, sh, du, v = s2, sh2, du2, False
-                return st, sh, du, v
+                return st, sh, du, v, size
             finally:
                 if os.path.exists(mp3):
                     os.remove(mp3)
 
-        starts, share, dur = None, 0.0, None
+        starts, share, dur, nbytes = None, 0.0, None, None
         try:
-            starts, share, dur, vad = attempt(c["url"])
+            starts, share, dur, vad, nbytes = attempt(c["url"])
         except Exception as e:
             print(f"  {key}: {c['url'].rsplit('/', 1)[1]}: {e}", flush=True)
         # Still no match: the docket's other recordings. Counting arguments from
@@ -316,11 +317,11 @@ def main():
                 if alt == c["url"]:
                     continue
                 try:
-                    st, sh, du, v = attempt(alt)
+                    st, sh, du, v, sz = attempt(alt)
                 except Exception:
                     continue          # no such recording
                 if sh > share:
-                    starts, share, dur, vad, used = st, sh, du, v, alt
+                    starts, share, dur, vad, used, nbytes = st, sh, du, v, alt, sz
                 if share >= RETRY_BELOW:
                     break
         # No recording downloaded at all: for a new argument, the MP3 is not up
@@ -343,7 +344,7 @@ def main():
             for t, s in zip(d["turns"], starts):
                 t["t"] = s
             d["align"] = {"v": ALIGN_VERSION, "ok": True, "model": a.model, "matched": round(share, 3),
-                          "duration": round(dur or 0, 1), "url": used, "vad": vad}
+                          "duration": round(dur or 0, 1), "url": used, "vad": vad, "bytes": int(nbytes or 0)}
             print(f"  {key}: aligned, {share:.0%} of words matched, {dur/60:.0f} min of audio in "
                   f"{(time.time() - t0)/60:.1f} min", flush=True)
         dest = c["path"]

@@ -26,6 +26,11 @@ on:
         description: "Minutes a shard may spend before it stops taking new arguments."
         required: false
         default: "150"
+      refresh_podcast:
+        description: "Rebuild and publish arguments/podcast.xml even when no new arguments are waiting to align."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -108,9 +113,9 @@ jobs:
   publish:
     needs: align
     # A shard that died still leaves the others' work worth publishing.
-    if: always() && needs.align.result != 'skipped'
+    if: always() && (needs.align.result != 'skipped' || inputs.refresh_podcast == true)
     runs-on: ubuntu-latest
-    # Must exceed the sum of this job's step caps (10).
+    # Must exceed the sum of this job's step caps (5 + 10 = 15).
     timeout-minutes: 25
     steps:
       - name: Checkout source (main)
@@ -121,11 +126,15 @@ jobs:
           ref: gh-pages
           path: site
       - name: Collect the shards' transcripts
+        if: needs.align.result != 'skipped'
         uses: actions/download-artifact@v4
         with:
           pattern: aligned-*
           merge-multiple: true
           path: site/arguments
+      - name: Build oral argument podcast feed
+        timeout-minutes: 5
+        run: python3 .github/scripts/build_podcast.py site --cover podcast-cover.png
       - name: Commit and publish
         timeout-minutes: 10
         working-directory: site
