@@ -1,0 +1,30 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Opening",
+      "url": "https://supremecourt.report/arguments/2020/20-440.html"
+    },
+    {
+      "startTime": 12,
+      "title": "Petitioner — Robert N. Hochman",
+      "url": "https://supremecourt.report/arguments/2020/20-440.html"
+    },
+    {
+      "startTime": 2092,
+      "title": "Amicus — Morgan L. Ratner (neither side)",
+      "url": "https://supremecourt.report/arguments/2020/20-440.html"
+    },
+    {
+      "startTime": 3393,
+      "title": "Respondent — Matthew M. Wolf",
+      "url": "https://supremecourt.report/arguments/2020/20-440.html"
+    },
+    {
+      "startTime": 5114,
+      "title": "Rebuttal — Robert N. Hochman (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2020/20-440.html"
+    }
+  ]
+}

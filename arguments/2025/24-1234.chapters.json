@@ -1,0 +1,20 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Petitioner — Sarah M. Harris",
+      "url": "https://supremecourt.report/arguments/2025/24-1234.html"
+    },
+    {
+      "startTime": 3574,
+      "title": "Respondent — Erin E. Murphy",
+      "url": "https://supremecourt.report/arguments/2025/24-1234.html"
+    },
+    {
+      "startTime": 6587,
+      "title": "Rebuttal — Sarah M. Harris (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2025/24-1234.html"
+    }
+  ]
+}

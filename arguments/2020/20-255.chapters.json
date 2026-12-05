@@ -1,0 +1,30 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Opening",
+      "url": "https://supremecourt.report/arguments/2020/20-255.html"
+    },
+    {
+      "startTime": 10,
+      "title": "Petitioner — Lisa S. Blatt",
+      "url": "https://supremecourt.report/arguments/2020/20-255.html"
+    },
+    {
+      "startTime": 2035,
+      "title": "Amicus — Malcolm L. Stewart (for Petitioner)",
+      "url": "https://supremecourt.report/arguments/2020/20-255.html"
+    },
+    {
+      "startTime": 3463,
+      "title": "Respondent — David D. Cole",
+      "url": "https://supremecourt.report/arguments/2020/20-255.html"
+    },
+    {
+      "startTime": 6530,
+      "title": "Rebuttal — Lisa S. Blatt (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2020/20-255.html"
+    }
+  ]
+}

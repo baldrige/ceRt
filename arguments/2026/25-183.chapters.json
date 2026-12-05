@@ -1,0 +1,30 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Opening",
+      "url": "https://supremecourt.report/arguments/2026/25-183.html"
+    },
+    {
+      "startTime": 10,
+      "title": "Petitioner — Gregory J. Dubinsky",
+      "url": "https://supremecourt.report/arguments/2026/25-183.html"
+    },
+    {
+      "startTime": 2176,
+      "title": "Respondent — John Henry Thompson",
+      "url": "https://supremecourt.report/arguments/2026/25-183.html"
+    },
+    {
+      "startTime": 4817,
+      "title": "Amicus — Max E. Schulman (for Respondent)",
+      "url": "https://supremecourt.report/arguments/2026/25-183.html"
+    },
+    {
+      "startTime": 5532,
+      "title": "Rebuttal — Gregory J. Dubinsky (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2026/25-183.html"
+    }
+  ]
+}

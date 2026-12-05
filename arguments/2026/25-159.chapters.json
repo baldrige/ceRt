@@ -1,0 +1,25 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Petitioner — Robert J. Mcnamara",
+      "url": "https://supremecourt.report/arguments/2026/25-159.html"
+    },
+    {
+      "startTime": 2101,
+      "title": "Respondent — Paul W. Hughes",
+      "url": "https://supremecourt.report/arguments/2026/25-159.html"
+    },
+    {
+      "startTime": 3044,
+      "title": "Amicus — Zoe A. Jacoby (for Respondent)",
+      "url": "https://supremecourt.report/arguments/2026/25-159.html"
+    },
+    {
+      "startTime": 3438,
+      "title": "Rebuttal — Robert J. Mcnamara (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2026/25-159.html"
+    }
+  ]
+}

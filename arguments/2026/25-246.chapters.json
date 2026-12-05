@@ -1,0 +1,25 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Petitioner — Samuel B. Gedge",
+      "url": "https://supremecourt.report/arguments/2026/25-246.html"
+    },
+    {
+      "startTime": 4284,
+      "title": "Respondent — J. Michael Connolly",
+      "url": "https://supremecourt.report/arguments/2026/25-246.html"
+    },
+    {
+      "startTime": 5801,
+      "title": "Amicus — Vivek Suri (for Respondent)",
+      "url": "https://supremecourt.report/arguments/2026/25-246.html"
+    },
+    {
+      "startTime": 7076,
+      "title": "Rebuttal — Samuel B. Gedge (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2026/25-246.html"
+    }
+  ]
+}

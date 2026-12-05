@@ -1,0 +1,25 @@
+{
+  "version": "1.2.0",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "Petitioner — Shay Dvoretzky",
+      "url": "https://supremecourt.report/arguments/2020/20-157.html"
+    },
+    {
+      "startTime": 2395,
+      "title": "Respondent — Marc Desisto",
+      "url": "https://supremecourt.report/arguments/2020/20-157.html"
+    },
+    {
+      "startTime": 3982,
+      "title": "Amicus — Morgan L. Ratner (for Respondent)",
+      "url": "https://supremecourt.report/arguments/2020/20-157.html"
+    },
+    {
+      "startTime": 5505,
+      "title": "Rebuttal — Shay Dvoretzky (Petitioner)",
+      "url": "https://supremecourt.report/arguments/2020/20-157.html"
+    }
+  ]
+}
