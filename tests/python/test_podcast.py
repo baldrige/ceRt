@@ -130,6 +130,10 @@ class TestPodcastBuilder(unittest.TestCase):
             }
             items = root.findall("./channel/item")
             self.assertEqual(len(items), 2)
+            self.assertEqual(
+                root.findtext("./channel/itunes:owner/itunes:email", namespaces=ns),
+                "tbbennett@smu.edu",
+            )
             # Newest argument date first (2026-10-07 before 2026-10-05)
             self.assertEqual(items[0].findtext("title"), "United States v. Morales (No. 25-498)")
             self.assertEqual(items[1].findtext("title"), "Suncor Energy v. City of Boulder (No. 25-170)")
