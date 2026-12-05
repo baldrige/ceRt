@@ -130,13 +130,10 @@
   letter-spacing:.005em;color:var(--ink,#1a1a1e);text-decoration:none;white-space:nowrap;flex:none}
 .smast-wm em{font-style:italic;font-weight:500;color:var(--accent,#9c0e3a)}
 .smast-wm:hover{color:var(--accent,#9c0e3a)}
-/* Row gap first, then column. At 1.35rem the six section links measured 596px
-   of max-content -- 4px wider than the 592px row the 40rem index container
-   leaves them -- so ABOUT alone wrapped to a third line under the wordmark, on
-   every page page_style.R writes. 1.05rem brings the row to 572px: 20px of
-   slack at 40rem, and 45px on the 54rem case pages, which were themselves only
-   21px from wrapping. The .4rem row gap is for the day a seventh section
-   overruns it anyway -- a nav that wraps should read as a stack, not an orphan. */
+/* Primary section row + zero-JS <details> More menu. Putting overflow-x:auto
+   on .snav (not on the enclosing <nav class='snav-wrap'>) on mobile keeps the
+   primary links scrollable while leaving the More dropdown unclipped. */
+.snav-wrap{display:flex;align-items:baseline;gap:.4rem 1.05rem}
 .snav{display:flex;gap:.4rem 1.05rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 .snav a{font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
   color:var(--ink-soft,var(--soft,#484850));text-decoration:none;display:inline-block;
@@ -144,6 +141,29 @@
 .snav a:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--rule,#dbd8d2)}
 .snav a[aria-current='page']{color:var(--accent,#9c0e3a);
   border-bottom-color:var(--accent,#9c0e3a)}
+.snav-more{position:relative;flex:none}
+.snav-more summary{list-style:none;cursor:pointer;
+  font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink-soft,var(--soft,#484850));padding:.5rem 0;
+  border-bottom:1.5px solid transparent;white-space:nowrap;user-select:none}
+.snav-more summary::-webkit-details-marker{display:none}
+.snav-more summary::after{content:' \25BE';font-size:.85em;vertical-align:0;opacity:.75}
+.snav-more[open] summary::after{content:' \25B4'}
+.snav-more summary:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--rule,#dbd8d2)}
+.snav-more[open] summary,.snav-more.has-active summary{color:var(--accent,#9c0e3a);
+  border-bottom-color:var(--accent,#9c0e3a)}
+.snav-more summary:focus-visible{outline:2px solid var(--accent,#9c0e3a);outline-offset:3px}
+.snav-drop{position:absolute;right:0;top:calc(100% + .35rem);z-index:15;min-width:11rem;
+  margin:0;padding:.35rem 0;list-style:none;
+  background:var(--panel,#ffffff);border:1px solid var(--rule,#dbd8d2);
+  box-shadow:0 6px 18px rgba(26,26,30,.08)}
+.snav-drop a{display:block;padding:.45rem .95rem;
+  font:500 .88rem/1.3 'Newsreader',Georgia,serif;letter-spacing:0;text-transform:none;
+  color:var(--ink,#1a1a1e);text-decoration:none;border:0;white-space:nowrap}
+.snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(156,14,58,.06);
+  color:var(--accent,#9c0e3a)}
+.snav-drop a[aria-current='page']{font-weight:600}
+.snav-badge{font-variant-numeric:tabular-nums;font-size:.78em;color:var(--accent,#9c0e3a);margin-left:.3rem}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
@@ -194,12 +214,14 @@
 @media(max-width:640px){
   .smast-in{padding:.7rem 1.1rem .25rem;gap:.15rem}
   .smast-wm{font-size:.98rem}
-  .smast-in nav{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
-    mask-image:linear-gradient(90deg,#000 86%,transparent)}
-  .smast-in nav::-webkit-scrollbar{display:none}
-  .snav{flex-wrap:nowrap;gap:1.15rem;padding-right:2.4rem}
+  .smast-in nav.snav-wrap{width:100%;display:flex;align-items:baseline;gap:.65rem;overflow:visible}
+  .snav{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:1.15rem;padding-right:2rem;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 84%,transparent);
+    mask-image:linear-gradient(90deg,#000 84%,transparent)}
+  .snav::-webkit-scrollbar{display:none}
   .snav a{padding:.7rem 0;white-space:nowrap}
+  .snav-more summary{padding:.7rem 0}
   .smast-rule-w{padding:0 1.1rem}
   .cfoot-nav{gap:.5rem 1rem}
   .cfoot-nav a{padding-bottom:.3rem}
@@ -208,7 +230,7 @@
 }
 </style></head>
 <body>
-  <a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li><li><a href='/funnel/' aria-current='page'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/about.html'>About</a></li></ul></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header>
+  <a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more has-active'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/' aria-current='page'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/saved.html'>Saved</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header>
   <main id="main" class="wrap">
     <p class="kicker">A field guide to the shadow docket’s daylight cousin</p>
     <h1>The <em>Cert</em> Funnel</h1>
@@ -251,9 +273,9 @@
     </dl>
     <div class="over">This term, so far</div>
     <h2>OT2026 — the term in progress</h2>
-    <p class="note">Data as of December 04, 2026. Petitions from this term are still being docketed and decided; 1,044 are still waiting on an outcome.</p>
-    <div class="funnel" role="img" aria-label="Certiorari funnel"><div class="frow" style="--i:0"><div class="flabel">Docketed</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:100.00%;background:var(--ink)"></span></div><span class="fcount">2,019</span></div><div class="fnote">every petition filed</div></div><div class="frow" style="--i:1"><div class="flabel">Considered at conference</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:77.91%;background:var(--ink)"></span></div><span class="fcount">1,573</span></div><div class="fnote">77.9% reached the Justices’ private conference</div></div><div class="frow" style="--i:2"><div class="flabel">Relisted at least once</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:1.63%;background:var(--ink)"></span></div><span class="fcount">33</span></div><div class="fnote">1.6% were relisted at least once</div></div><div class="frow" style="--i:3"><div class="flabel">Granted or GVR’d</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:0.70%;background:var(--ink)"></span></div><span class="fcount">12</span></div><div class="fnote">0.6% got any form of yes</div></div><div class="frow" style="--i:4"><div class="flabel">Granted outright</div><div class="ftrack"><div class="frail"><span class="fbar fbar-key" style="width:0.70%;background:var(--accent)"></span></div><span class="fcount">5</span></div><div class="fnote">0.2% granted so far, headed for briefing and argument</div></div></div>
-    <div class="exitbar">So far: 943 denied · 7 GVR’d · 20 dismissed · 1,044 still pending (51.7% of the term)</div>
+    <p class="note">Data as of December 05, 2026. Petitions from this term are still being docketed and decided; 1,061 are still waiting on an outcome.</p>
+    <div class="funnel" role="img" aria-label="Certiorari funnel"><div class="frow" style="--i:0"><div class="flabel">Docketed</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:100.00%;background:var(--ink)"></span></div><span class="fcount">2,036</span></div><div class="fnote">every petition filed</div></div><div class="frow" style="--i:1"><div class="flabel">Considered at conference</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:77.26%;background:var(--ink)"></span></div><span class="fcount">1,573</span></div><div class="fnote">77.3% reached the Justices’ private conference</div></div><div class="frow" style="--i:2"><div class="flabel">Relisted at least once</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:1.62%;background:var(--ink)"></span></div><span class="fcount">33</span></div><div class="fnote">1.6% were relisted at least once</div></div><div class="frow" style="--i:3"><div class="flabel">Granted or GVR’d</div><div class="ftrack"><div class="frail"><span class="fbar" style="width:0.70%;background:var(--ink)"></span></div><span class="fcount">12</span></div><div class="fnote">0.6% got any form of yes</div></div><div class="frow" style="--i:4"><div class="flabel">Granted outright</div><div class="ftrack"><div class="frail"><span class="fbar fbar-key" style="width:0.70%;background:var(--accent)"></span></div><span class="fcount">5</span></div><div class="fnote">0.2% granted so far, headed for briefing and argument</div></div></div>
+    <div class="exitbar">So far: 943 denied · 7 GVR’d · 20 dismissed · 1,061 still pending (52.1% of the term)</div>
     <details>
       <summary>24 pending petitions are currently relisted — the ones to watch</summary>
       <table class="rtable wtable"><thead><tr><th class="lead">Case</th><th class="num">Docket</th><th class="num">Relists</th></tr></thead><tbody><tr><td class="wcase">Wes Allen, Alabama Secretary of State, et al., Petitioners v. Marcus Caster, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-116.html">26-116</a></td><td class="num">3</td></tr><tr><td class="wcase">Wes Allen, Alabama Secretary of State, et al., Appellants v. Evan Milligan, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-117.html">26-117</a></td><td class="num">3</td></tr><tr><td class="wcase">Wes Allen, Alabama Secretary of State, et al., Appellants v. Bobby Singleton, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-118.html">26-118</a></td><td class="num">3</td></tr><tr><td class="wcase">The GEO Group, Inc., a Florida Corporation, Petitioner v. Bob Ferguson, Governor of Was...</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-71.html">26-71</a></td><td class="num">2</td></tr><tr><td class="wcase">Billie Jo Leatham, Petitioner v. Hugh Mose</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5011.html">26-5011</a></td><td class="num">2</td></tr><tr><td class="wcase">Darrell Leon McClanahan, III, Petitioner v. Donald Trump, President of the United State...</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5296.html">26-5296</a></td><td class="num">2</td></tr><tr><td class="wcase">Kimberly Ann Polk, Petitioner v. Montgomery County Public Schools, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-8.html">26-8</a></td><td class="num">1</td></tr><tr><td class="wcase">John Ream, Petitioner v. Department of the Treasury, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-93.html">26-93</a></td><td class="num">1</td></tr><tr><td class="wcase">University of South Florida College Republicans, et al., Appellants v. Howard W. Lutnic...</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-205.html">26-205</a></td><td class="num">1</td></tr><tr><td class="wcase">Fiona Havlish, et al., Petitioners v. The Taliban, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-292.html">26-292</a></td><td class="num">1</td></tr><tr><td class="wcase">Kathleen Ashton, et al., Petitioners v. The Taliban, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-293.html">26-293</a></td><td class="num">1</td></tr><tr><td class="wcase">James Owens, et al., Petitioners v. The Taliban, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-294.html">26-294</a></td><td class="num">1</td></tr><tr><td class="wcase">Catherine Herridge, Petitioner v. Yanping Chen</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-461.html">26-461</a></td><td class="num">1</td></tr><tr><td class="wcase">Rachel Beth Odom, Petitioner v. Oklahoma</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-502.html">26-502</a></td><td class="num">1</td></tr><tr><td class="wcase">George Melvin Cannon, Petitioner v. Department of Justice</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5048.html">26-5048</a></td><td class="num">1</td></tr><tr><td class="wcase">In Re Carla Davis, et al., Petitioners</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5136.html">26-5136</a></td><td class="num">1</td></tr><tr><td class="wcase">Frederick W. Richardson, Petitioner v. Department of Labor, Office of Workers’ Compensa...</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5186.html">26-5186</a></td><td class="num">1</td></tr><tr><td class="wcase">Armagene Ellis-Smith, nka Armagene B. Ellis-Maclin, Petitioner v. Barrington Smith</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5455.html">26-5455</a></td><td class="num">1</td></tr><tr><td class="wcase">Michael T. Smith, Petitioner v. City of Lakewood, Ohio</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5748.html">26-5748</a></td><td class="num">1</td></tr><tr><td class="wcase">Amey E. Adkins, Petitioner v. Timothy Adkins, et al.</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5750.html">26-5750</a></td><td class="num">1</td></tr><tr><td class="wcase">Daniel Allen Villa, Petitioner v. Commissioner of Internal Revenue</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5774.html">26-5774</a></td><td class="num">1</td></tr><tr><td class="wcase">Sealed Appellant, Petitioner v. United States</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5807.html">26-5807</a></td><td class="num">1</td></tr><tr><td class="wcase">Sealed Appellant, Petitioner v. United States</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5808.html">26-5808</a></td><td class="num">1</td></tr><tr><td class="wcase">Martin Renteria, Petitioner v. United States</td><td class="num"><a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/26-5873.html">26-5873</a></td><td class="num">1</td></tr></tbody></table>

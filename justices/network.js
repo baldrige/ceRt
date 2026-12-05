@@ -30,9 +30,14 @@
   var K = D.short.length, W = 860, H = 560, CX = W / 2, CY = H / 2;
   var tip = document.getElementById('jx-tip'), slider = document.getElementById('jx-thr'), thrv = document.getElementById('jx-thrv');
   var measure = document.getElementById('mx-full') && document.getElementById('mx-full').checked ? 'full' : 'judg';
-  var thr = 0.5, pos = { judg: null, full: null };
+  var thr = 0.5, pos = { judg: null, full: null }, pinned = -1, lastPos = null, lastR = null;
   var ACC = D.accent_rgb || '156,14,58';
+  if (tip) {
+    if (!tip.getAttribute('role')) tip.setAttribute('role', 'status');
+    if (!tip.getAttribute('aria-live')) tip.setAttribute('aria-live', 'polite');
+  }
 
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pct(v) { return Math.round(100 * v) + '%'; }
   function floorOf(M) { var m = 1; for (var a = 0; a < K; a++) for (var b = 0; b < K; b++) if (a !== b && M[a][b] != null && M[a][b] < m) m = M[a][b]; return Math.floor(100 * m); }
 
@@ -67,7 +72,7 @@
     edges.sort(function (x, y) { return x.a - y.a; });
     var lo = thr, hi = 0.95;
     edges.forEach(function (e) {
-      var t = Math.max(0, Math.min(1, (e.a - lo) / (hi - lo)));
+      var t = hi > lo ? Math.max(0, Math.min(1, (e.a - lo) / (hi - lo))) : 1;
       out.push("<line class='jx-edge' data-i='" + e.i + "' data-j='" + e.j + "' x1='" + p[e.i].x.toFixed(1) + "' y1='" + p[e.i].y.toFixed(1) + "' x2='" + p[e.j].x.toFixed(1) + "' y2='" + p[e.j].y.toFixed(1) + "' stroke-width='" + (1.5 + 6.5 * t).toFixed(1) + "' style='opacity:" + (0.18 + 0.72 * t).toFixed(2) + "'><title>" + D.short[e.i] + " and " + D.short[e.j] + ": " + pct(e.a) + " of " + D.n[e.i][e.j] + " decisions</title></line>");
     });
     var R = [], L = [];
@@ -104,36 +109,112 @@
       }
       var img = '';
       if (pr && pr.url && pr.fw) { var s = (0.85 * 2 * r) / pr.fw; img = "<image href='" + pr.url + "' x='" + (-pr.nx * s).toFixed(1) + "' y='" + (-pr.ny * s).toFixed(1) + "' width='" + (pr.iw * s).toFixed(1) + "' height='" + (pr.ih * s).toFixed(1) + "' preserveAspectRatio='none' clip-path='url(#jxclip" + i + ")'/>"; }
-      out.push("<g class='jx-node' data-i='" + i + "' transform='translate(" + p[i].x.toFixed(1) + "," + p[i].y.toFixed(1) + ")'>" + leader +
-        "<circle r='" + r.toFixed(1) + "'><title>" + D.names[i] + ": in the majority in " + pct(D.in_maj[i] || 0) + " of decisions</title></circle>" + img +
+      out.push("<g class='jx-node' data-i='" + i + "' tabindex='0' role='button' aria-pressed='false' aria-label='" +
+        esc(D.names[i] + ': ' + pct(D.in_maj[i] || 0) + ' in majority') +
+        "' transform='translate(" + p[i].x.toFixed(1) + "," + p[i].y.toFixed(1) + ")'>" + leader +
+        "<circle r='" + r.toFixed(1) + "'><title>" + esc(D.names[i]) + ": in the majority in " + pct(D.in_maj[i] || 0) + " of decisions</title></circle>" + img +
         "<circle class='ring' r='" + r.toFixed(1) + "'/>" +
-        "<text text-anchor='" + b.anchor + "' x='" + (tx - p[i].x).toFixed(1) + "' y='" + (b.y + 13 - p[i].y).toFixed(1) + "'>" + D.short[i] + "</text>" +
+        "<text text-anchor='" + b.anchor + "' x='" + (tx - p[i].x).toFixed(1) + "' y='" + (b.y + 13 - p[i].y).toFixed(1) + "'>" + esc(D.short[i]) + "</text>" +
         "<text class='sub' text-anchor='" + b.anchor + "' x='" + (tx - p[i].x).toFixed(1) + "' y='" + (b.y + 26 - p[i].y).toFixed(1) + "'>" + pct(D.in_maj[i] || 0) + " in majority</text></g>");
     }
+    lastPos = p; lastR = R; pinned = -1;
+    if (tip) { tip.classList.remove('on'); tip.textContent = ''; }
     svg.innerHTML = defs + out.join('');
     bind();
   }
 
-  function showTip(ev, text) { var r = stage.getBoundingClientRect(); tip.textContent = text; tip.style.left = (ev.clientX - r.left) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; tip.classList.add('on'); }
+  function placeTip(x, y, text) {
+    if (!tip) return;
+    var sr = stage.getBoundingClientRect();
+    if (sr && sr.width > 0) x = Math.max(12, Math.min(sr.width - 12, x));
+    tip.textContent = text;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+    tip.classList.add('on');
+  }
+  function showTip(ev, text) {
+    var r = stage.getBoundingClientRect();
+    placeTip(ev.clientX - r.left, ev.clientY - r.top, text);
+  }
+  function nodeAnchor(i) {
+    var sr = stage.getBoundingClientRect(), vr = svg.getBoundingClientRect();
+    if (lastPos && vr && vr.width > 0 && sr) {
+      return {
+        x: (vr.left - sr.left) + (lastPos[i].x / W) * vr.width,
+        y: (vr.top - sr.top) + ((lastPos[i].y - (lastR ? lastR[i] : 20)) / H) * vr.height
+      };
+    }
+    return { x: lastPos ? lastPos[i].x : CX, y: lastPos ? lastPos[i].y : CY };
+  }
+  function nodeSummary(i) {
+    var M = D[measure], best = [], k;
+    for (k = 0; k < K; k++) if (k !== i && M[i][k] != null) best.push([M[i][k], k]);
+    best.sort(function (x, y) { return y[0] - x[0]; });
+    if (best.length >= 2) {
+      return D.names[i] + ' · closest: ' + D.short[best[0][1]] + ' ' + pct(best[0][0]) + ', ' +
+        D.short[best[1][1]] + ' ' + pct(best[1][0]) + ' · farthest: ' +
+        D.short[best[best.length - 1][1]] + ' ' + pct(best[best.length - 1][0]);
+    }
+    return D.names[i] + ': ' + pct(D.in_maj[i] || 0) + ' in majority';
+  }
   function bind() {
     var nodes = svg.querySelectorAll('.jx-node'), edges = svg.querySelectorAll('.jx-edge');
-    function clear() { nodes.forEach(function (m) { m.classList.remove('dim', 'hot'); }); edges.forEach(function (e) { e.classList.remove('dim', 'hot'); }); tip.classList.remove('on'); }
+    function highlightNode(i, ev) {
+      nodes.forEach(function (m) {
+        var mi = +m.getAttribute('data-i');
+        m.classList.add('dim'); m.classList.remove('hot');
+        m.setAttribute('aria-pressed', mi === pinned ? 'true' : 'false');
+      });
+      if (nodes[i]) { nodes[i].classList.remove('dim'); nodes[i].classList.add('hot'); }
+      edges.forEach(function (e) {
+        var a = +e.getAttribute('data-i'), b = +e.getAttribute('data-j');
+        if (a === i || b === i) {
+          e.classList.remove('dim'); e.classList.add('hot');
+          var other = a === i ? b : a;
+          if (nodes[other]) nodes[other].classList.remove('dim');
+        } else { e.classList.remove('hot'); e.classList.add('dim'); }
+      });
+      var msg = nodeSummary(i);
+      if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number') showTip(ev, msg);
+      else { var a = nodeAnchor(i); placeTip(a.x, a.y, msg); }
+    }
+    function clear(force) {
+      if (!force && pinned >= 0) { highlightNode(pinned); return; }
+      pinned = -1;
+      nodes.forEach(function (m) { m.classList.remove('dim', 'hot'); m.setAttribute('aria-pressed', 'false'); });
+      edges.forEach(function (e) { e.classList.remove('dim', 'hot'); });
+      if (tip) { tip.classList.remove('on'); tip.textContent = ''; }
+    }
+    function togglePin(i) {
+      if (pinned === i) clear(true);
+      else { pinned = i; highlightNode(i); }
+    }
     nodes.forEach(function (n) {
       var i = +n.getAttribute('data-i');
-      n.addEventListener('mouseenter', function (ev) {
-        nodes.forEach(function (m) { m.classList.add('dim'); }); n.classList.remove('dim'); n.classList.add('hot');
-        edges.forEach(function (e) { var a = +e.getAttribute('data-i'), b = +e.getAttribute('data-j'); if (a === i || b === i) { e.classList.add('hot'); nodes[a === i ? b : a].classList.remove('dim'); } else e.classList.add('dim'); });
-        var M = D[measure], best = [], k; for (k = 0; k < K; k++) if (k !== i && M[i][k] != null) best.push([M[i][k], k]); best.sort(function (x, y) { return y[0] - x[0]; });
-        if (best.length >= 2) showTip(ev, D.names[i] + ' · closest: ' + D.short[best[0][1]] + ' ' + pct(best[0][0]) + ', ' + D.short[best[1][1]] + ' ' + pct(best[1][0]) + ' · farthest: ' + D.short[best[best.length - 1][1]] + ' ' + pct(best[best.length - 1][0]));
+      n.addEventListener('mouseenter', function (ev) { if (pinned < 0) highlightNode(i, ev); });
+      n.addEventListener('mouseleave', function () { clear(false); });
+      n.addEventListener('focus', function () { highlightNode(i); });
+      n.addEventListener('blur', function () { clear(false); });
+      n.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); togglePin(i); });
+      n.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { if (ev.preventDefault) ev.preventDefault(); togglePin(i); }
+        else if (ev.key === 'Escape') { if (ev.preventDefault) ev.preventDefault(); clear(true); }
       });
-      n.addEventListener('mouseleave', clear);
     });
     edges.forEach(function (e) {
-      e.addEventListener('mouseenter', function (ev) { var a = +e.getAttribute('data-i'), b = +e.getAttribute('data-j'); edges.forEach(function (x) { x.classList.add('dim'); }); e.classList.add('hot'); showTip(ev, D.short[a] + ' and ' + D.short[b] + ': ' + pct(D[measure][a][b]) + ' of ' + D.n[a][b] + ' decisions'); });
-      e.addEventListener('mouseleave', clear);
+      e.addEventListener('mouseenter', function (ev) {
+        if (pinned >= 0) return;
+        var a = +e.getAttribute('data-i'), b = +e.getAttribute('data-j');
+        edges.forEach(function (x) { x.classList.add('dim'); });
+        e.classList.remove('dim'); e.classList.add('hot');
+        showTip(ev, D.short[a] + ' and ' + D.short[b] + ': ' + pct(D[measure][a][b]) + ' of ' + D.n[a][b] + ' decisions');
+      });
+      e.addEventListener('mouseleave', function () { clear(false); });
     });
+    stage._jxClear = clear;
   }
-  stage.addEventListener('mousemove', function (ev) { if (tip.classList.contains('on')) { var r = stage.getBoundingClientRect(); tip.style.left = (ev.clientX - r.left) + 'px'; tip.style.top = (ev.clientY - r.top) + 'px'; } });
+  stage.addEventListener('click', function () { if (pinned >= 0 && stage._jxClear) stage._jxClear(true); });
+  stage.addEventListener('mousemove', function (ev) { if (pinned < 0 && tip && tip.classList.contains('on')) { var r = stage.getBoundingClientRect(); placeTip(ev.clientX - r.left, ev.clientY - r.top, tip.textContent); } });
 
   function setFloor() { var f = floorOf(D[measure]); slider.min = f; slider.value = f; thr = f / 100; thrv.textContent = f; }
   document.querySelectorAll('input[name=mx]').forEach(function (r) { r.addEventListener('change', function () { measure = this.id === 'mx-full' ? 'full' : 'judg'; setFloor(); draw(); }); });
