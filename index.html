@@ -352,6 +352,27 @@
   .about .contact h2{font:600 .78rem/1 'Newsreader',Georgia,serif;letter-spacing:.2em;
     text-transform:uppercase;color:var(--accent);margin:0 0 .5rem}
   .about .contact p{margin:0;font-size:1rem}
+  /* Hidden-until-nonempty Saved Cases panel on index.html (populated by /watch.js). */
+  .wpanel{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);
+    padding:.95rem 1.15rem;margin:0 0 1.4rem}
+  .wpanel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.2rem .55rem;flex-wrap:wrap;
+    padding-bottom:.45rem;border-bottom:1px solid var(--rule)}
+  .wpanel-head h2{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:.92rem;
+    text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0;border:0;padding:0}
+  .wpanel-meta{order:3;flex:1 0 100%;font-size:.82rem;color:var(--faint);font-variant-numeric:tabular-nums;font-style:italic}
+  .wpanel-all{order:2;margin-left:auto;font:600 .7rem/1 'Newsreader',Georgia,serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--accent);text-decoration:none;
+    border-bottom:1px solid rgba(156,14,58,.35)}
+  .wpanel-all:hover{border-bottom-color:var(--accent)}
+  .wpanel-list{list-style:none;margin:0;padding:0}
+  .wpanel-list li{border-bottom:1px solid var(--rule)}
+  .wpanel-list li:last-child{border-bottom:0}
+  .wpanel-list a{display:block;padding:.48rem 0;text-decoration:none;color:var(--ink)}
+  .wpanel-list a:hover .wpanel-cap{color:var(--accent)}
+  .wpanel-cap{display:block;font-weight:600;font-size:.95rem;line-height:1.3}
+  .wpanel-sub{display:block;font-size:.8rem;color:var(--faint);font-variant-numeric:tabular-nums;margin-top:.12rem}
+  .wpanel-upd{font:600 .62rem/1 'Newsreader',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--accent);color:var(--panel);padding:.14rem .36rem;vertical-align:.1em}
 
 /* ---- masthead ---- */
 .smast-in{max-width:var(--nav-max,60rem);margin:0 auto;padding:.85rem 1.5rem .5rem;
@@ -393,6 +414,7 @@
 .snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(156,14,58,.06);
   color:var(--accent,#9c0e3a)}
 .snav-drop a[aria-current='page']{font-weight:600}
+.snav-badge{font-variant-numeric:tabular-nums;font-size:.78em;color:var(--accent,#9c0e3a);margin-left:.3rem}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
@@ -459,7 +481,7 @@
 }
 </style></head>
 <body>
-  <a class='skip' href='#main'>Skip to content</a><header><div class='smast-in smast-has-search'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><div class='csearch smast-search' role='search'><input type='search' id='cq' autocomplete='off' spellcheck='false' role='combobox' aria-autocomplete='list' aria-controls='cres' aria-expanded='false' placeholder='Case name or docket no.' aria-label='Search cases'><ul id='cres' class='cres' role='listbox'></ul></div><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header>
+  <a class='skip' href='#main'>Skip to content</a><header><div class='smast-in smast-has-search'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><div class='csearch smast-search' role='search'><input type='search' id='cq' autocomplete='off' spellcheck='false' role='combobox' aria-autocomplete='list' aria-controls='cres' aria-expanded='false' placeholder='Case name or docket no.' aria-label='Search cases'><ul id='cres' class='cres' role='listbox'></ul></div><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/saved.html'>Saved</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header>
   <main id="main" class="wrap home">
     <h1 class="vh">Supreme Court Report</h1>
     <section id="live-arg" class="panel cal live" hidden aria-live="polite">
@@ -537,7 +559,7 @@
     <script src="/live.js" defer></script>
     <div class="cols">
       <div class="col cmain">
-        <div class="slot" style="order:3">
+        <div class="slot" style="order:4">
           <section class="panel lead">
             <h2>Likeliest grants</h2>
             <input class="wr" type="checkbox" id="qon" checked aria-label="Show the question each case asks"/>
@@ -836,7 +858,7 @@
             <p class="more"><a href='dashboards/'>All petitions this week &rarr;</a>&nbsp;&middot;&nbsp;<a href='methods.html'>How the forecast works &rarr;</a></p>
           </section>
         </div>
-        <div class="slot" style="order:6">
+        <div class="slot" style="order:7">
           <section class="panel cal">
             <h2>Recent arguments</h2>
             <p class="pnote">Oral arguments of the last three weeks, with the Court’s recording and transcript. The lean is the chance the petitioner prevails, read from how the bench divided its words (petitioners usually win 70%); an estimate, not a prediction about any case.</p>
@@ -931,6 +953,17 @@
           <p class="start">New to the Court? <a href='funnel/'>Start with how a case reaches it</a>, or read what it did this week. Looking for an issue rather than a case? <a href='questions/'>Search the questions presented</a>.</p>
         </div>
         <div class="slot" style="order:2">
+          <section id="watch-home" class="wpanel" hidden="hidden" aria-label="Saved cases">
+            <div class="wpanel-head">
+              <h2>Saved cases</h2>
+              <span id="watch-home-meta" class="wpanel-meta"></span>
+              <a href="/saved.html" class="wpanel-all">Manage all &rarr;</a>
+            </div>
+            <ul id="watch-home-list" class="wpanel-list"></ul>
+          </section>
+          <script src="/watch.js" defer="defer"></script>
+        </div>
+        <div class="slot" style="order:3">
           <section class="panel cal">
             <h2>Recent decisions</h2>
             <p class="pnote">The Court’s most recent written opinions, argued or not.</p>
@@ -988,7 +1021,7 @@
             <p class="more"><a href='arguments/'>All argued cases &rarr;</a></p>
           </section>
         </div>
-        <div class="slot" style="order:5">
+        <div class="slot" style="order:6">
           <section class="panel cal">
             <h2>Upcoming at the Court</h2>
             <p class="pnote">The next conferences, order lists and argument days on the Court’s calendar.</p>
@@ -1076,7 +1109,7 @@
             </ol>
           </section>
         </div>
-        <div class="slot" style="order:4">
+        <div class="slot" style="order:5">
           <section class="panel cal">
             <h2>Latest orders</h2>
             <p class="pnote">What the Court granted, sent back and turned away, from its order lists.</p>
@@ -1203,6 +1236,12 @@
               <a class="row" href="questions/">
                 <span class="d">Search by Issue</span>
                 <span class="count">petitions by issue, granted and denied</span>
+              </a>
+            </li>
+            <li>
+              <a class="row" href="saved.html">
+                <span class="d">Saved Cases</span>
+                <span class="count">your browser watchlist</span>
               </a>
             </li>
           </ul>

@@ -5,6 +5,12 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .case{max-width:54rem;margin:0 auto;padding:2.8rem 1.5rem 4rem}
 a{color:var(--accent)}
 .kicker{font:600 .74rem/1 'Newsreader';letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 .8rem}
+.kicker.has-wbtn{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem}
+.wbtn{font:600 .7rem/1 'Newsreader',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;padding:.36rem .7rem;border:1px solid var(--rule);background:var(--panel);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;vertical-align:baseline}
+.wbtn:hover{border-color:var(--accent);color:var(--accent)}
+.wbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wbtn[aria-pressed='true']{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.wbtn-star{font-size:.88em;line-height:1}
 h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.8rem,4.5vw,2.8rem);line-height:1.05;letter-spacing:-.015em;margin:0 0 .5rem}
 .posture{font-size:1.02rem;color:var(--ink-soft);margin:.2rem 0 0}
 .brule{border:0;border-top:2px solid var(--ink);margin:1.2rem 0 1.4rem;position:relative}
@@ -90,6 +96,7 @@ p{margin:.5rem 0}
 .snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(156,14,58,.06);
   color:var(--accent,#9c0e3a)}
 .snav-drop a[aria-current='page']{font-weight:600}
+.snav-badge{font-variant-numeric:tabular-nums;font-size:.78em;color:var(--accent,#9c0e3a);margin-left:.3rem}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;

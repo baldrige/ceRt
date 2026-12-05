@@ -101,6 +101,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
 .snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(156,14,58,.06);
   color:var(--accent,#9c0e3a)}
 .snav-drop a[aria-current='page']{font-weight:600}
+.snav-badge{font-variant-numeric:tabular-nums;font-size:.78em;color:var(--accent,#9c0e3a);margin-left:.3rem}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;

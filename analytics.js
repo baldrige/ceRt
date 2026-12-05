@@ -18,4 +18,21 @@
   window.gtag = gtag;
   gtag('js', new Date());
   gtag('config', ID);
+
+  // Lazy-load the Saved Cases watchlist helper on case pages (including the
+  // 55k+ already-rendered back-catalog pages) or whenever the reader has saved
+  // cases locally, without forcing a sitewide backfill re-render.
+  try {
+    var path = (window.location && window.location.pathname) || '';
+    var onCase = /^\/cases\/\d{2}(?:-\d{1,5}|[AOM]\d{1,5})\.html$/i.test(path);
+    var hasSaved = false;
+    try { hasSaved = !!window.localStorage.getItem('scr_watchlist_v1'); } catch (_) {}
+    if ((onCase || hasSaved) && !window.__scrWatchLoaded &&
+        !document.querySelector('script[src="/watch.js"]')) {
+      var w = document.createElement('script');
+      w.defer = true;
+      w.src = '/watch.js';
+      document.head.appendChild(w);
+    }
+  } catch (_) {}
 })();
