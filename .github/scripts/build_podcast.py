@@ -328,6 +328,7 @@ def build_rss_xml(episodes, cover_exists=True):
         "    <itunes:type>episodic</itunes:type>",
         "    <itunes:owner>",
         "      <itunes:name>Supreme Court Report</itunes:name>",
+        "      <itunes:email>tbbennett@smu.edu</itunes:email>",
         "    </itunes:owner>",
         '    <itunes:category text="Government"/>',
         '    <itunes:category text="News">',
