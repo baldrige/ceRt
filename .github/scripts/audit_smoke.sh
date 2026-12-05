@@ -24,7 +24,7 @@ done
 echo '{"25-1":"A v B","25-2":"C v D","26-1":"E v F"}' > "$S/cases/search.json"
 for f in index ot25 ot26; do echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/cases/$f.html"; done
 
-for p in index about methods 404; do
+for p in index about saved methods 404; do
   echo "<html><head>$FEEDS</head><body>$MAST</body></html>" > "$S/$p.html"
 done
 # methods.html is hand-authored: no generated head, so no feed links.

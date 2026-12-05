@@ -208,7 +208,7 @@ n_sample <- min(40L, length(docket_files))
 sample_files <- file.path(cases_dir, docket_files[
   round(seq(1, length(docket_files), length.out = n_sample))])
 others <- Filter(file.exists, file.path(site, c(
-  "index.html", "about.html", "methods.html", "cases/index.html",
+  "index.html", "about.html", "saved.html", "methods.html", "cases/index.html",
   "dashboards/index.html", "conferences/index.html", "arguments/index.html",
   "funnel/index.html", "relists/index.html", "applications/index.html",
   "justices/index.html", "justices/opinion-watch.html",

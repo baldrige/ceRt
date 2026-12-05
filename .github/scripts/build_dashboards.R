@@ -30,6 +30,9 @@ if (file.exists("search.js"))
 # The landing page's live-argument panel (/live.js), same reasoning.
 if (file.exists("live.js"))
   file.copy("live.js", file.path(site_dir, "live.js"), overwrite = TRUE)
+# Client-side Saved Cases / Watchlist (/watch.js), same reasoning.
+if (file.exists("watch.js"))
+  file.copy("watch.js", file.path(site_dir, "watch.js"), overwrite = TRUE)
 
 # The social-card image, on the same re-assert-every-run principle. It is a
 # committed static asset (docs/make_og_image.R regenerates it), and every page's
@@ -262,6 +265,21 @@ tryCatch({
 # breadcrumb's middle crumb points at /cases/, which returned a 404 until now.
 write_cases_index(file.path(site_dir, "cases"))
 
+# Client-side Saved Cases status index (cases/watch_status.json). Refreshed
+# incrementally from every docket this run fetched so /saved.html and index.html
+# show live posture, upcoming Court dates and "Updated" badges without a server.
+source("R/watch_list.R")
+tryCatch({
+  w_cases <- bind_rows(
+    seen,
+    if (exists("ord_cases") && !is.null(ord_cases)) ord_cases,
+    if (exists("ad") && !is.null(ad) && !is.null(ad$cases)) ad$cases
+  )
+  n_ws <- update_watch_status(w_cases, site_dir, models = cert_models,
+                              signals_map = signals_map)
+  cat("Watchlist status index:", n_ws, "docket(s)\n")
+}, error = function(e) cat("Watchlist status index skipped:", conditionMessage(e), "\n"))
+
 # Question Presented search and the case pages' "Similar questions"
 # (R/qp_index.R, docs/qp-search.md): /questions/ and /qp.js. After the docket
 # pages, since a question is indexed only if its case page exists; a no-op when
@@ -376,13 +394,16 @@ if (file.exists(file.path(site_dir, "scorecard", "index.html"))) {
 # to. Written unconditionally (it has no external dependency) and listed last, so
 # the sections a reader came for stay above it.
 write_about_page(file.path(site_dir, "about.html"))
+write_saved_page(file.path(site_dir, "saved.html"))
 
 # The 404. GitHub Pages serves it for any path it cannot resolve, so it is a
 # root file nothing else writes -- same re-assert-every-run reasoning as
 # robots.txt and og.png. Deliberately NOT added to `items`: it is not a section
 # a reader chooses, and listing it on the landing page would be odd.
 write_404_page(file.path(site_dir, "404.html"))
-items <- c(items, list(list(href = "about.html", label = "About",
+items <- c(items, list(list(href = "saved.html", label = "Saved Cases",
+                            meta = "your browser watchlist", group = "docket"),
+                       list(href = "about.html", label = "About",
                             meta = "who makes this")))
 # There is no most-read panel (removed 2026-11-12, at the editor's request).
 # R/site_analytics.R and most_read_panel() remain, unused, should it return.
@@ -663,8 +684,9 @@ styled_index_page(
                   " or read what it did this week.",
                   " Looking for an issue rather than a case?",
                   " <a href='questions/'>Search the questions presented</a>."))),
+                watch = watch_home_panel(),
                 decisions = decisions, calendar = calendar, orders = orders),
-    phone = c("start", "decisions", "forecast", "orders", "calendar", "arguments")),
+    phone = c("start", "watch", "decisions", "forecast", "orders", "calendar", "arguments")),
   # Canonical URL for this page (see social_meta()).
   path = "/"
 )

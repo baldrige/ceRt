@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 const S = require(path.join(ROOT, 'search.js'));
 const Q = require(path.join(ROOT, 'qp.js'));
+const W = require(path.join(ROOT, 'watch.js'));
 
 function makeEl(id, extra = {}) {
   const listeners = {};
@@ -43,7 +44,7 @@ function makeEl(id, extra = {}) {
 }
 
 test('all root browser scripts parse cleanly', () => {
-  for (const file of ['analytics.js', 'justices_network.js', 'live.js', 'qp.js', 'search.js']) {
+  for (const file of ['analytics.js', 'justices_network.js', 'live.js', 'qp.js', 'search.js', 'watch.js']) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.doesNotThrow(() => new vm.Script(src, { filename: file }), `${file} failed syntax check`);
   }
@@ -408,4 +409,125 @@ test('justices_network.js: keyboard focus, Enter pin/unpin, Escape clear, and li
   jxStage.emit('click');
   assert.equal(nodes[1].getAttribute('aria-pressed'), 'false');
   assert.equal(jxTip.classList.contains('on'), false);
+});
+
+test('watch.js: docket normalization, path parsing, and date helpers', () => {
+  assert.equal(W.normalizeDocket('25-123'), '25-123');
+  assert.equal(W.normalizeDocket('No. 25a312'), '25A312');
+  assert.equal(W.normalizeDocket(' 22o158 '), '22O158');
+  assert.equal(W.normalizeDocket('25m42'), '25M42');
+  assert.equal(W.normalizeDocket('../etc/passwd'), '');
+  assert.equal(W.normalizeDocket('<script>'), '');
+  assert.equal(W.docketFromPath('/cases/25-123.html'), '25-123');
+  assert.equal(W.docketFromPath('/cases/25A312.html'), '25A312');
+  assert.equal(W.docketFromPath('/cases/index.html'), '');
+  assert.equal(W.docketFromPath('/cases/ot25.html'), '');
+  assert.equal(W.formatShortDate('2026-12-11'), 'Dec 11, 2026');
+  assert.equal(W.parseHumanDate('Dec 4, 2026'), '2026-12-04');
+  assert.equal(W.parseHumanDate('September 28, 2026'), '2026-09-28');
+});
+
+test('watch.js: storage adapter CRUD, notes, markSeen, and corrupt storage resilience', () => {
+  const bag = {};
+  const fakeStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(bag, k) ? bag[k] : null; },
+    setItem(k, v) { bag[k] = String(v); }
+  };
+  const store = W.createLocalStore(fakeStorage);
+  assert.deepEqual(store.load(), {});
+
+  assert.equal(store.add('25-123', { caption: 'Doe v. Roe', today: '2026-12-01', lastSeen: '2026-12-01' }), true);
+  assert.equal(store.add('not-a-docket'), false);
+  assert.equal(store.has('25-123'), true);
+  assert.equal(store.setNote('25-123', 'Watch for GVR'), true);
+  assert.equal(store.load()['25-123'].note, 'Watch for GVR');
+
+  // isUpdated fires only when status.ld advances past lastSeen
+  assert.equal(W.isUpdated(store.load()['25-123'], { ld: '2026-12-01' }), false);
+  assert.equal(W.isUpdated(store.load()['25-123'], { ld: '2026-12-04' }), true);
+  assert.equal(store.markSeen('25-123', '2026-12-04'), true);
+  assert.equal(W.isUpdated(store.load()['25-123'], { ld: '2026-12-04' }), false);
+
+  const removed = store.remove('25-123');
+  assert.equal(removed.note, 'Watch for GVR');
+  assert.equal(store.has('25-123'), false);
+
+  // Corrupt JSON does not throw
+  bag[W.STORAGE_KEY] = '{not valid json';
+  assert.deepEqual(store.load(), {});
+});
+
+test('watch.js: priority sorting puts updated first, then soonest upcoming, then active', () => {
+  const rows = [
+    { dkt: '24-100', saved: { savedAt: '2026-11-01' }, status: { k: 'decided', ld: '2026-11-10' }, updated: false },
+    { dkt: '25-200', saved: { savedAt: '2026-11-02' }, status: { k: 'active', nd: '2026-12-18', ld: '2026-11-15' }, updated: false },
+    { dkt: '25-300', saved: { savedAt: '2026-11-03' }, status: { k: 'active', nd: '2026-12-11', ld: '2026-11-12' }, updated: false },
+    { dkt: '25-400', saved: { savedAt: '2026-11-04' }, status: { k: 'active', ld: '2026-12-04' }, updated: true }
+  ];
+  const sorted = W.sortCases(rows, 'priority', '2026-12-04');
+  assert.deepEqual(sorted.map(r => r.dkt), ['25-400', '25-300', '25-200', '24-100']);
+  assert.deepEqual(W.sortCases(rows, 'docket', '2026-12-04').map(r => r.dkt), ['25-400', '25-300', '25-200', '24-100']);
+});
+
+test('watch.js: Tier 2 share hash encode/decode sanitizes dockets and preserves title', () => {
+  const h = W.encodeShareHash(['25-123', '25a45', '25-123', 'evil<script>'], 'OT26 Tech Cases');
+  assert.equal(h, '#cases=25-123,25A45&title=OT26%20Tech%20Cases');
+  const parsed = W.parseShareHash(h);
+  assert.deepEqual(parsed, { dockets: ['25-123', '25A45'], title: 'OT26 Tech Cases' });
+  assert.equal(W.parseShareHash('#cases=bad,nope'), null);
+  assert.equal(W.parseShareHash(''), null);
+});
+
+test('watch.js: Tier 2 .ics export emits RFC 5545 events only for upcoming dates', () => {
+  const rows = [
+    {
+      dkt: '25-123', caption: 'Alpha, Inc. v. Beta',
+      saved: { note: 'Check amici; important' },
+      status: { c: 'Alpha, Inc. v. Beta', s: 'Relisted', nd: '2026-12-11', nl: 'Conference' }
+    },
+    {
+      dkt: '25-100', caption: 'Past Case',
+      saved: {},
+      status: { c: 'Past Case', s: 'Pending', nd: '2026-11-01', nl: 'Conference' }
+    }
+  ];
+  const ics = W.buildIcs(rows, '2026-12-04', '20261204T120000Z');
+  assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n'));
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20261211\r\n'));
+  assert.ok(ics.includes('DTEND;VALUE=DATE:20261212\r\n'));
+  assert.ok(ics.includes('SUMMARY:SCOTUS Conference: Alpha\\, Inc. v. Beta (No. 25-123)\r\n'));
+  assert.ok(ics.includes('Check amici\\; important'));
+  assert.ok(!ics.includes('25-100'));
+  assert.equal(W.buildIcs([rows[1]], '2026-12-04'), null);
+});
+
+test('watch.js: Tier 2 JSON backup export and safe import merge', () => {
+  const cur = {
+    '25-123': { savedAt: '2026-11-01', lastSeen: '2026-11-10', note: 'Keep my note', caption: 'A v. B' }
+  };
+  const backup = W.exportBackup({
+    '25-123': { savedAt: '2026-11-01', lastSeen: '2026-12-01', note: 'Other note', caption: 'A v. B' },
+    '25A99':  { savedAt: '2026-12-02', lastSeen: '2026-12-02', note: 'Stay app', caption: 'C v. D' }
+  }, new Date('2026-12-04T12:00:00Z'));
+
+  const res = W.mergeImport(cur, backup, new Date('2026-12-04T12:00:00Z'));
+  assert.equal(res.invalid, false);
+  assert.equal(res.added, 1);
+  assert.equal(res.updated, 1);
+  // Existing non-empty note is preserved while newer lastSeen advances
+  assert.equal(res.merged['25-123'].note, 'Keep my note');
+  assert.equal(res.merged['25-123'].lastSeen, '2026-12-01');
+  assert.equal(res.merged['25A99'].note, 'Stay app');
+  assert.equal(W.mergeImport(cur, null).invalid, true);
+});
+
+test('watch.js: quick-add matcher ranks exact docket ahead of caption match', () => {
+  const idx = {
+    '23-477': 'United States v. Skrmetti',
+    '25-123': 'Alpha v. Beta',
+    '25-1234': 'Gamma v. Delta'
+  };
+  const hits = W.matchSearchIndex(idx, '25-123', 5);
+  assert.equal(hits[0].d, '25-123');
+  assert.equal(W.matchSearchIndex(idx, 'skrmetti', 5)[0].d, '23-477');
 });
