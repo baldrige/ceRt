@@ -311,6 +311,15 @@ tryCatch({
 # current for the conference Case links.
 render_dockets_for(combined, site_dir)
 
+# Client-side Saved Cases status index (cases/watch_status.json): refresh from
+# full-term conference data so pending, relisted and granted dockets stay live.
+tryCatch({
+  source("R/watch_list.R")
+  n_ws <- update_watch_status(combined, site_dir, models = cert_models,
+                              signals_map = signals_map)
+  cat("Watchlist status index:", n_ws, "docket(s)\n")
+}, error = function(e) message("Watchlist status index skipped: ", conditionMessage(e)))
+
 # Question Presented search and "Similar questions" (R/qp_index.R): this run
 # has just added to conferences/qp_cache.json, the largest of its three inputs.
 source("R/qp_index.R")

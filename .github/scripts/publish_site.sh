@@ -95,8 +95,12 @@ PATHS=("$@")
 #                                        pure function of its own input hash, so
 #                                        the union (this run's entry winning) is
 #                                        right; "_meta" is one more key.
+#   cases/watch_status.json             docket -> compact status summary for the
+#                                        client-side Saved Cases watchlist; daily
+#                                        and conferences both update it, and this
+#                                        run's entry wins per docket key.
 DERIVED='cases/.manifest.json cases/search.json cases/grants.json cases/forecasts.json
-         cases/headline_shadow.json
+         cases/headline_shadow.json cases/watch_status.json
          conferences/qp_cache.json conferences/qp_tried.json dashboards/qp_cache.json
          dashboards/petition_signals_cache.json arguments/qp_cache.json
          conferences/sg_views_cache.json applications/applications.json

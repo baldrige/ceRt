@@ -81,6 +81,12 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .case{max-width:54rem;margin:0 auto;padding:2.8rem 1.5rem 4rem}
 a{color:var(--accent)}
 .kicker{font:600 .74rem/1 'Newsreader';letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 .8rem}
+.kicker.has-wbtn{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.45rem 1rem}
+.wbtn{font:600 .7rem/1 'Newsreader',Georgia,serif;letter-spacing:.14em;text-transform:uppercase;padding:.36rem .7rem;border:1px solid var(--rule);background:var(--panel);color:var(--ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;vertical-align:baseline}
+.wbtn:hover{border-color:var(--accent);color:var(--accent)}
+.wbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wbtn[aria-pressed='true']{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.wbtn-star{font-size:.88em;line-height:1}
 h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.8rem,4.5vw,2.8rem);line-height:1.05;letter-spacing:-.015em;margin:0 0 .5rem}
 .posture{font-size:1.02rem;color:var(--ink-soft);margin:.2rem 0 0}
 .brule{border:0;border-top:2px solid var(--ink);margin:1.2rem 0 1.4rem;position:relative}
@@ -1534,6 +1540,7 @@ docket_page <- function(cx, out_dir, models = NULL, cls_row = NULL,
     argsec,
     "<section><h2>Proceedings</h2>", tl_legend, tl_body, "</section>",
     case_footer(dkurl, .fmtdate(rendered)),
+    "<script src='/watch.js' defer></script>",
     "</main></body></html>")
   # Guarded like the feed links above: an entry point without page_style.R
   # writes straight marks rather than failing.

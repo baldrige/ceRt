@@ -50,6 +50,7 @@ SITE_SECTIONS <- list(
   list(href = "/questions/",    label = "Questions",   long = "Questions Presented search",                  menu = "more"),
   list(href = "/funnel/",       label = "Funnel",      long = "The cert funnel",                             menu = "more"),
   list(href = "/methods.html",  label = "Model",       long = "The forecast model",                          menu = "more"),
+  list(href = "/saved.html",    label = "Saved",       long = "Saved cases &amp; watchlist",                 menu = "more"),
   list(href = "/about.html",    label = "About",       long = "About &amp; contact",                         menu = "more")
 )
 
@@ -102,6 +103,7 @@ NAV_CSS <- "
 .snav-drop a:hover,.snav-drop a[aria-current='page']{background:rgba(@accent:rgb@,.06);
   color:var(--accent,@accent@)}
 .snav-drop a[aria-current='page']{font-weight:600}
+.snav-badge{font-variant-numeric:tabular-nums;font-size:.78em;color:var(--accent,@accent@);margin-left:.3rem}
 .smast-rule-w{max-width:var(--nav-max,60rem);margin:0 auto;padding:0 1.5rem}
 .smast-rule{border:0;height:0;border-top:2px solid var(--ink,@ink@);margin:0;position:relative}
 .smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;

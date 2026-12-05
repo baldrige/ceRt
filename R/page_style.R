@@ -389,6 +389,27 @@ INDEX_CSS <- paste0("\n  ", palette_root(), "
   .about .contact h2{font:600 .78rem/1 'Newsreader',Georgia,serif;letter-spacing:.2em;
     text-transform:uppercase;color:var(--accent);margin:0 0 .5rem}
   .about .contact p{margin:0;font-size:1rem}
+  /* Hidden-until-nonempty Saved Cases panel on index.html (populated by /watch.js). */
+  .wpanel{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--accent);
+    padding:.95rem 1.15rem;margin:0 0 1.4rem}
+  .wpanel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.2rem .55rem;flex-wrap:wrap;
+    padding-bottom:.45rem;border-bottom:1px solid var(--rule)}
+  .wpanel-head h2{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:.92rem;
+    text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0;border:0;padding:0}
+  .wpanel-meta{order:3;flex:1 0 100%;font-size:.82rem;color:var(--faint);font-variant-numeric:tabular-nums;font-style:italic}
+  .wpanel-all{order:2;margin-left:auto;font:600 .7rem/1 'Newsreader',Georgia,serif;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--accent);text-decoration:none;
+    border-bottom:1px solid rgba(@accent:rgb@,.35)}
+  .wpanel-all:hover{border-bottom-color:var(--accent)}
+  .wpanel-list{list-style:none;margin:0;padding:0}
+  .wpanel-list li{border-bottom:1px solid var(--rule)}
+  .wpanel-list li:last-child{border-bottom:0}
+  .wpanel-list a{display:block;padding:.48rem 0;text-decoration:none;color:var(--ink)}
+  .wpanel-list a:hover .wpanel-cap{color:var(--accent)}
+  .wpanel-cap{display:block;font-weight:600;font-size:.95rem;line-height:1.3}
+  .wpanel-sub{display:block;font-size:.8rem;color:var(--faint);font-variant-numeric:tabular-nums;margin-top:.12rem}
+  .wpanel-upd{font:600 .62rem/1 'Newsreader',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;
+    background:var(--accent);color:var(--panel);padding:.14rem .36rem;vertical-align:.1em}
 ") |> fill_palette()
 
 # Home-page case search: a lazy-loaded client-side index (docket -> caption).
