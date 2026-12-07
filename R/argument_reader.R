@@ -527,6 +527,7 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
   rmap[latest_href$dkt] <- as.list(latest_href$href)
   jsonlite::write_json(rmap[order(names(rmap))], file.path(site_dir, "arguments", READERS_FILE), auto_unbox = TRUE)
   write_recent_arguments(site_dir, args)
+  write_argument_leans(site_dir, args, model, only_keys = only_keys)
   message(sprintf("render_argument_readers(): %d page(s), %d with a lean", length(args), sum(!is.na(pts_all$p))))
   invisible(pts_all)
 }
@@ -538,6 +539,38 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
 # puts an argument on the homepage the afternoon it is heard.
 RECENT_ARG_DAYS <- 21L
 RECENT_ARGS_FILE <- "recent.json"
+ARGUMENT_LEANS_FILE <- "leans.json"
+
+write_argument_leans <- function(site_dir, args, model, only_keys = NULL) {
+  path <- file.path(site_dir, "arguments", ARGUMENT_LEANS_FILE)
+  out <- if (!is.null(only_keys) && file.exists(path)) {
+    tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(e) list())
+  } else list()
+  base <- if (is.list(model) && is.numeric(model$base_rate)) round(as.numeric(model$base_rate), 4) else NULL
+  for (a in args) {
+    if (is.na(a$p) || is.null(a$sides)) next
+    jl <- a$jl
+    j_list <- if (is.data.frame(jl) && nrow(jl)) {
+      jl <- jl |> arrange(match(name, READER_ORDER))
+      lapply(seq_len(nrow(jl)), function(i) {
+        list(name = jl$name[i], p = round(as.numeric(jl$p[i]), 3),
+             p0 = round(as.numeric(jl$p0[i]), 3), silent = isTRUE(jl$silent[i]))
+      })
+    } else list()
+    out[[a$key]] <- list(
+      p = round(as.numeric(a$p), 3),
+      base = base,
+      w_pet = as.integer(a$sides$w_pet),
+      w_resp = as.integer(a$sides$w_resp),
+      q_pet = as.integer(a$sides$q_pet),
+      q_resp = as.integer(a$sides$q_resp),
+      justices = j_list
+    )
+  }
+  out <- if (length(out)) out[order(names(out))] else structure(list(), names = character())
+  jsonlite::write_json(out, path, auto_unbox = TRUE, null = "null")
+  invisible(length(out))
+}
 
 write_recent_arguments <- function(site_dir, args, as_of = Sys.Date()) {
   rows <- lapply(args, function(a) {
