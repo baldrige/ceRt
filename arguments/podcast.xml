@@ -20,7 +20,41 @@
     </itunes:category>
     <podcast:locked>no</podcast:locked>
     <itunes:image href="https://supremecourt.report/arguments/podcast-cover.png"/>
-    <lastBuildDate>Wed, 02 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <item>
+      <title>International Partners for Ethical Care, Inc., et al. v. Bob Ferguson, Governor of Washington, et al. (No. 25-840)</title>
+      <link>https://supremecourt.report/arguments/2026/25-840.html</link>
+      <guid isPermaLink="false">scr-arg-2026-25-840</guid>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 -0500</pubDate>
+      <description>International Partners for Ethical Care, Inc., et al. v. Bob Ferguson, Governor of Washington, et al. (No. 25-840), argued 2026-12-07 (OT2026).
+
+Question presented: The &quot;interest of parents in the care, custody, and control of their children □ is perhaps the oldest of the fundamental liberty interests recognized by this Court.&quot; Troxel v. Granville, 530 U.S. 57, 65 (2000). But that right is mere rhetoric if federal judges bar parents from court via a miserly interpretation of standing doctrine-a question, as three Justices recently recognized, that is of &quot;great and growing national importance.&quot; Lee v. Poudre Sch. Dist. R-1, 607 U.S. --, 2025 WL 2906469, *1…
+
+Chapters:
+0:00 — Opening
+0:11 — Petitioner — Gene C. Schaerr
+45:07 — Amicus — Harry Graver (for Petitioner)
+1:10:32 — Respondent — Noah G. Purcell
+2:06:13 — Rebuttal — Gene C. Schaerr (Petitioner)
+
+Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2026/25-840.html
+Case docket &amp; filings: https://supremecourt.report/cases/25-840.html</description>
+      <content:encoded><![CDATA[<p><strong>International Partners for Ethical Care, Inc., et al. v. Bob Ferguson, Governor of Washington, et al.</strong> (No. 25-840), argued 2026-12-07 (OT2026).</p><p><em>Question presented:</em> The &quot;interest of parents in the care, custody, and control of their children □ is perhaps the oldest of the fundamental liberty interests recognized by this Court.&quot; Troxel v. Granville, 530 U.S. 57, 65 (2000). But that right is mere rhetoric if federal judges bar parents from court via a miserly interpretation of standing doctrine-a question, as three Justices recently recognized, that is of &quot;great and growing national importance.&quot; Lee v. Poudre Sch. Dist. R-1, 607 U.S. --, 2025 WL 2906469, *1…</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:11 &mdash; Petitioner — Gene C. Schaerr</li><li>45:07 &mdash; Amicus — Harry Graver (for Petitioner)</li><li>1:10:32 &mdash; Respondent — Noah G. Purcell</li><li>2:06:13 &mdash; Rebuttal — Gene C. Schaerr (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2026/25-840.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/25-840.html">Case docket &amp; filings</a></p>]]></content:encoded>
+      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/25-840.mp3" length="62176950" type="audio/mpeg"/>
+      <itunes:duration>7771</itunes:duration>
+      <itunes:season>2026</itunes:season>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:chapters url="https://supremecourt.report/arguments/2026/25-840.chapters.json" type="application/json+chapters"/>
+      <podcast:transcript url="https://supremecourt.report/arguments/2026/25-840.vtt" type="text/vtt" language="en"/>
+      <psc:chapters version="1.2">
+        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2026/25-840.html"/>
+        <psc:chapter start="00:00:11.000" title="Petitioner — Gene C. Schaerr" href="https://supremecourt.report/arguments/2026/25-840.html"/>
+        <psc:chapter start="00:45:07.000" title="Amicus — Harry Graver (for Petitioner)" href="https://supremecourt.report/arguments/2026/25-840.html"/>
+        <psc:chapter start="01:10:32.000" title="Respondent — Noah G. Purcell" href="https://supremecourt.report/arguments/2026/25-840.html"/>
+        <psc:chapter start="02:06:13.000" title="Rebuttal — Gene C. Schaerr (Petitioner)" href="https://supremecourt.report/arguments/2026/25-840.html"/>
+      </psc:chapters>
+    </item>
     <item>
       <title>Christopher Khaya, et al. v. Cook County, Illinois, et al. (No. 25-238)</title>
       <link>https://supremecourt.report/arguments/2026/25-238.html</link>
@@ -3165,40 +3199,6 @@ Case docket &amp; filings: https://supremecourt.report/cases/19-1257.html</descr
         <psc:chapter start="00:55:52.000" title="Respondent — Jessica R. Amunson" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
         <psc:chapter start="01:28:19.000" title="Respondent — Bruce V. Spiva" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
         <psc:chapter start="01:51:09.000" title="Rebuttal — Michael A. Carvin (Petitioner)" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-      </psc:chapters>
-    </item>
-    <item>
-      <title>United States v. Arthrex, Inc., et al. (No. 19-1434)</title>
-      <link>https://supremecourt.report/arguments/2020/19-1434.html</link>
-      <guid isPermaLink="false">scr-arg-2020-19-1434</guid>
-      <pubDate>Mon, 01 Mar 2021 12:00:00 -0500</pubDate>
-      <description>United States v. Arthrex, Inc., et al. (No. 19-1434), argued 2021-03-01 (OT2020).
-
-Question presented: *Consolidated with 19-1952.* 1. Whether, for purposes of the Appointments Clause, U.S. Const. Art. II,§ 2, Cl. 2, administrative patent judges of the U.S. Patent and Trademark Office are principal officers who must be appointed by the President with the Senate&apos;s advice and consent, or &quot;inferior Officers&quot; whose appointment Congress has permissibly vested in a department head. 2. Whether the court of appeals erred by adjudicating an Appointments Clause challenge brought by a litigant that had…
-
-Chapters:
-0:00 — Opening
-0:12 — Petitioner — Malcolm L. Stewart
-23:32 — Petitioner — Mark A. Perry
-42:46 — Respondent — Jeffrey A. Lamken
-1:26:12 — Rebuttal — Malcolm L. Stewart (Petitioner)
-
-Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2020/19-1434.html
-Case docket &amp; filings: https://supremecourt.report/cases/19-1434.html</description>
-      <content:encoded><![CDATA[<p><strong>United States v. Arthrex, Inc., et al.</strong> (No. 19-1434), argued 2021-03-01 (OT2020).</p><p><em>Question presented:</em> *Consolidated with 19-1952.* 1. Whether, for purposes of the Appointments Clause, U.S. Const. Art. II,§ 2, Cl. 2, administrative patent judges of the U.S. Patent and Trademark Office are principal officers who must be appointed by the President with the Senate&apos;s advice and consent, or &quot;inferior Officers&quot; whose appointment Congress has permissibly vested in a department head. 2. Whether the court of appeals erred by adjudicating an Appointments Clause challenge brought by a litigant that had…</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:12 &mdash; Petitioner — Malcolm L. Stewart</li><li>23:32 &mdash; Petitioner — Mark A. Perry</li><li>42:46 &mdash; Respondent — Jeffrey A. Lamken</li><li>1:26:12 &mdash; Rebuttal — Malcolm L. Stewart (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2020/19-1434.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/19-1434.html">Case docket &amp; filings</a></p>]]></content:encoded>
-      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/19-1434.mp3" length="42846996" type="audio/mpeg"/>
-      <itunes:duration>5355</itunes:duration>
-      <itunes:season>2020</itunes:season>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-      <podcast:chapters url="https://supremecourt.report/arguments/2020/19-1434.chapters.json" type="application/json+chapters"/>
-      <podcast:transcript url="https://supremecourt.report/arguments/2020/19-1434.vtt" type="text/vtt" language="en"/>
-      <psc:chapters version="1.2">
-        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2020/19-1434.html"/>
-        <psc:chapter start="00:00:12.000" title="Petitioner — Malcolm L. Stewart" href="https://supremecourt.report/arguments/2020/19-1434.html"/>
-        <psc:chapter start="00:23:32.000" title="Petitioner — Mark A. Perry" href="https://supremecourt.report/arguments/2020/19-1434.html"/>
-        <psc:chapter start="00:42:46.000" title="Respondent — Jeffrey A. Lamken" href="https://supremecourt.report/arguments/2020/19-1434.html"/>
-        <psc:chapter start="01:26:12.000" title="Rebuttal — Malcolm L. Stewart (Petitioner)" href="https://supremecourt.report/arguments/2020/19-1434.html"/>
       </psc:chapters>
     </item>
   </channel>
