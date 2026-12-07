@@ -1,0 +1,62 @@
+name: Argument lean scores (Jev backfill)
+
+# Scores every parsed oral argument transcript on gh-pages with Jev (TypeSafe)
+# and publishes arguments/lean_scores.json. Daily and nightly conference runs
+# score new arguments incrementally via refresh_lean_scores() (R/argument_lean.R);
+# this workflow is for the one-time full backfill or re-scoring after a rubric
+# or model update.
+#
+# Cost & time: ~550 arguments (~4,400 Justice-argument calls, ~4M tokens) finishes
+# in under a minute and costs well under $1.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_new:
+        description: "Cap on arguments to score this run."
+        required: false
+        default: "800"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: argument-lean-scores
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    # Must exceed the sum of step caps (15 + 10 = 25).
+    timeout-minutes: 40
+    steps:
+      - name: Checkout source (main)
+        uses: actions/checkout@v5
+      - name: Checkout published site (gh-pages) into ./site
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/scripts/argument_lean/requirements.txt
+      - name: Install Jev client
+        run: pip install -r .github/scripts/argument_lean/requirements.txt
+      - name: Score argument transcripts
+        timeout-minutes: 15
+        env:
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        run: |
+          if [ -z "$TYPESAFE_API_KEY" ]; then
+            echo "::error::The TYPESAFE_API_KEY secret is not set"; exit 1
+          fi
+          python .github/scripts/argument_lean/score_site.py \
+            --site site \
+            --max-new "${{ inputs.max_new || '800' }}"
+      - name: Publish arguments/lean_scores.json
+        timeout-minutes: 10
+        working-directory: site
+        run: |
+          ../.github/scripts/publish_site.sh "Argument lean Jev scores $(date -u +%F)" arguments/lean_scores.json

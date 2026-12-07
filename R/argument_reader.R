@@ -28,7 +28,9 @@ READERS_FILE <- "readers.json"
 #     docket plays rather than linking out.
 # r3: the player uses the recording the alignment matched ("rearg" files).
 # r4: a playback-speed control (1x-2x).
-READER_TEMPLATE_VERSION <- "r4"
+# r5: argument lean v2 (per-Justice Jev questioning stance + bloc/SG/interruptions
+#     + bottom-up calibrated Poisson-binomial panel probability, with Option A fallback).
+READER_TEMPLATE_VERSION <- "r5"
 READER_ORDER <- c("Roberts", "Kennedy", "Thomas", "Ginsburg", "Breyer", "Alito", "Sotomayor",
                   "Kagan", "Gorsuch", "Kavanaugh", "Barrett", "Jackson")
 
@@ -163,7 +165,7 @@ READER_CSS <- fill_palette("
   paste0(
     "<div class='lean'><div>",
     "<div class='big'>", round(100 * a$p), "<small>%</small></div>",
-    "<div class='bigcap'>chance the <b>petitioner</b> prevails, from how the bench divided its words</div>",
+    "<div class='bigcap'>chance the <b>petitioner</b> prevails, from how the Justices questioned both sides</div>",
     "<div class='outcome'>", outcome, "</div></div><div>",
     "<div class='scale' aria-hidden='true'><div class='track'></div>",
     "<span class='end' style='left:0'>0%</span><span class='end' style='right:0'>100%</span>",
@@ -205,7 +207,7 @@ READER_CSS <- fill_palette("
   paste0("<div class='tw'><table class='bench'><thead><tr><th>Justice</th><th>Words to the petitioner ◂ │ ▸ to the respondent</th>",
          "<th class='n'>Lean to petitioner</th>", if (has_votes) "<th>Voted for</th>" else "", "</tr></thead><tbody>",
          paste(rows, collapse = ""), "</tbody></table></div>",
-         "<p class='fine' style='margin-top:.55rem'>A Justice’s lean is the chance they vote for the petitioner, from their own word split and the whole bench’s; ",
+         "<p class='fine' style='margin-top:.55rem'>A Justice’s lean is the chance they vote for the petitioner, from questioning tone, interruptions, bloc patterns and U.S. alignment; ",
          "the small figure is the change from their usual petitioner rate. Click a row to pick out that Justice in the transcript.</p>")
 }
 
@@ -462,6 +464,9 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
   # Captions for dockets this run's case data lacks, from the site's own index.
   sj <- file.path(site_dir, "cases", "search.json")
   search_caps <- if (file.exists(sj)) tryCatch(jsonlite::fromJSON(sj, simplifyVector = FALSE), error = function(e) list()) else list()
+  # Cached per-Justice Jev stance scores (arguments/lean_scores.json). Absent
+  # entries fall back cleanly to Option A inside justice_leans().
+  lean_scores <- if (exists("load_lean_scores")) load_lean_scores(site_dir) else list()
   read_keys <- if (is.null(only_keys)) keys else {
     t_only <- unique(vapply(idx[intersect(only_keys, keys)], function(e) as.integer(e$term), 1L))
     keys[vapply(idx[keys], function(e) as.integer(e$term) %in% t_only, logical(1))]
@@ -479,7 +484,8 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
     disp <- if (grepl("^\\d{2}O\\d+$", e$dkt)) "orig" else argument_disposition(jd)
     # No lean where the advocates' sides could not all be placed.
     sides <- if (isFALSE(e$sides_complete)) NULL else argument_sides(p)
-    jl <- justice_leans(model, p, sides)
+    panel_j <- if (exists("term_court")) tryCatch(term_court(as.integer(e$term) %% 100L), error = function(err) NULL) else NULL
+    jl <- justice_leans(model, p, sides, caption = cap, jev_scores = lean_scores[[k]], panel = panel_j)
     votes <- NULL
     lk <- alias[intersect(unlist(e$dkts), names(alias))]
     if (!is.na(pw) && length(lk) && isTRUE(lu[[lk[[1]]]]$parsed) && exists("decision_votes")) {
@@ -490,7 +496,7 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
     }
     list(key = k, dkt = e$dkt, term = as.integer(e$term), posted = posted_of(e), url = e$url, tx = p,
          caption = cap, short = strip_caption_roles(cap), judgment = jd, pw = pw, disp = disp, sides = sides,
-         p = case_lean(model, sides), jl = jl, votes = votes,
+         p = case_lean(model, sides, jl = jl), jl = jl, votes = votes,
          audio = TRUE,
          # The recording the alignment matched, where it found one: the naming
          # rule cannot see a first argument from before OT2017, and the Court

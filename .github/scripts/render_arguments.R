@@ -174,6 +174,10 @@ source("R/argument_reader.R")
 rd <- tryCatch({
   update_transcripts(site_dir, 2017:argument_term(Sys.Date()),
                      max_new = as.integer(Sys.getenv("TRANSCRIPTS_MAX_NEW", unset = "150")))
+  # Incrementally score newly parsed arguments with Jev before rendering pages.
+  # Never fatal: missing key falls back to Option A inside justice_leans().
+  tryCatch(refresh_lean_scores(site_dir, max_new = as.integer(Sys.getenv("LEAN_SCORE_MAX_NEW", unset = "60"))),
+           error = function(e) cat("Argument lean Jev refresh skipped:", conditionMessage(e), "\n"))
   render_argument_readers(site_dir, combined,
                           fetch_max = as.integer(Sys.getenv("JUDGMENTS_MAX_FETCH", unset = "400")))
 }, error = function(e) { cat("Argument pages skipped:", conditionMessage(e), "\n"); NULL })

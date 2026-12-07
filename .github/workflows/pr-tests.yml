@@ -51,6 +51,8 @@ jobs:
         run: python -m unittest -v tests/python/test_opinions.py
       - name: Run podcast feed builder tests
         run: python -m unittest -v tests/python/test_podcast.py
+      - name: Run argument lean Jev helper tests
+        run: python -m unittest -v tests/python/test_argument_lean.py
 
   r:
     name: R tests & audit smoke

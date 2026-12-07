@@ -1,17 +1,20 @@
 # R/argument_lean.R -- the post-argument lean: who the bench's questioning favours.
 #
-# Two logistic models, fitted by .github/scripts/train_argument_lean.R on every
-# decided argument since OT2017 and stored as plain coefficients in
+# v2 (2026-12): fitted by .github/scripts/train_argument_lean.R on every decided
+# argument since OT2017 and stored as plain coefficients in
 # data/argument_lean.json (small, diffable, no model object to deserialise):
 #
-#   case     P(petitioner wins) ~ log(resp/pet Justice turns) + log(resp/pet words)
-#   justice  P(Justice votes for petitioner) ~ Justice + log(resp/pet of their
-#            own words) + the bench's word ratio; `justice0` is the same with
-#            the Justice intercept alone -- their usual rate -- for comparison.
-#
-# Words are the signal; turn counts add nothing once words are in (see
-# docs/argument-transcripts.md). Only the parties' segments count: amicus time
-# is questioned differently, and including it made the forecast worse.
+#   justice_v2       P(Justice votes pet) ~ Justice + Jev questioning stance
+#                    (own, own-bloc peers, opposing bloc) + SG/U.S. alignment +
+#                    mid-sentence interruptions + own/opposing bloc word ratios
+#   justice_fallback Zero-API Option A fallback when arguments/lean_scores.json
+#                    has not scored an argument yet (bloc word ratios + SG +
+#                    interruptions + skepticism cues)
+#   panel_v2 /       Platt-calibrated bottom-up Poisson-binomial P(>= majority)
+#   panel_fallback   derived directly from the panel's individual Justice leans,
+#                    so the headline case lean and the Justice table agree
+#   justice0         Justice intercept alone (each Justice's usual petitioner rate)
+#   case / justice   Legacy v1 coefficients retained for backward compatibility.
 #
 # A Justice the model has not seen (a new appointment) takes the baseline
 # intercept: no offset, rather than an error.
@@ -20,10 +23,75 @@ suppressPackageStartupMessages({ library(stringr); library(dplyr); library(tibbl
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a)) b else a
 
 ARGUMENT_LEAN_FILE <- "data/argument_lean.json"
+LEAN_SCORES_FILE   <- "lean_scores.json"
+
+LEAN_CONS_BLOC <- c("Thomas", "Alito", "Roberts", "Gorsuch", "Kavanaugh", "Barrett", "Kennedy")
+LEAN_LIB_BLOC  <- c("Sotomayor", "Kagan", "Jackson", "Breyer", "Ginsburg")
+
+.LEAN_SG_HDR_RX <- regex(
+  "\\b(UNITED STATES|SOLICITOR GENERAL|DEPARTMENT OF JUSTICE|FEDERAL RESPONDENT|FEDERAL PETITIONER)\\b",
+  ignore_case = TRUE
+)
+.LEAN_CAP_US_PET_RX <- regex(
+  "^(United States|Biden|Trump|Garland|Barr|Sessions|Becerra|Mayorkas|Yellen|Blinken|Austin|SEC|FCC|FTC|EPA|NLRB|FDA|HHS|IRS|CFPB)\\b.*\\bv\\.",
+  ignore_case = TRUE
+)
+.LEAN_CAP_US_RESP_RX <- regex(
+  "\\bv\\.\\s*(United States|Biden|Trump|Garland|Barr|Sessions|Becerra|Mayorkas|Yellen|Blinken|Austin|SEC|FCC|FTC|EPA|NLRB|FDA|HHS|IRS|CFPB)\\b",
+  ignore_case = TRUE
+)
+.LEAN_SKEP_RX <- regex(paste0(
+  "\\b(problem with|trouble with|struggl\\w*|difficult\\w* to see|hard to see|",
+  "why wouldn't|why doesn't|doesn't that|isn't that|how can you|how could you|",
+  "where in the|do you concede|you concede|extreme|absurd|inconsistent|",
+  "contradict|fatal|no basis|makes no sense|not sure i follow|skeptical|",
+  "don't understand why|why isn't|what's your best|wait a second|hold on)\\b"
+), ignore_case = TRUE)
 
 load_argument_lean <- function(path = ARGUMENT_LEAN_FILE) {
   if (!file.exists(path)) { message("load_argument_lean(): ", path, " missing -- no leans"); return(NULL) }
   fromJSON(path, simplifyVector = FALSE)
+}
+
+#' Load cached per-Justice Jev stance scores from arguments/lean_scores.json.
+load_lean_scores <- function(site_dir) {
+  p <- file.path(site_dir, "arguments", LEAN_SCORES_FILE)
+  if (!file.exists(p)) return(list())
+  s <- tryCatch(fromJSON(p, simplifyVector = FALSE), error = function(e) list())
+  if (!is.list(s)) return(list())
+  s[["_meta"]] <- NULL
+  s
+}
+
+#' Incrementally refresh arguments/lean_scores.json via the Jev Python scorer.
+#' Never fatal: without TYPESAFE_API_KEY or Python, logs a note and returns FALSE
+#' so pages render using cached scores or the Option A statistical fallback.
+refresh_lean_scores <- function(site_dir, max_new = 40L, timeout = 300) {
+  script <- file.path(".github", "scripts", "argument_lean", "score_site.py")
+  if (!file.exists(script)) return(invisible(FALSE))
+  if (!nzchar(Sys.getenv("TYPESAFE_API_KEY"))) {
+    message("argument_lean: no TYPESAFE_API_KEY; using cached arguments/lean_scores.json (or Option A fallback)")
+    return(invisible(FALSE))
+  }
+  py <- Sys.getenv("SUBJECT_PYTHON", unset = Sys.which("python3"))
+  if (!nzchar(py)) py <- Sys.which("python")
+  if (!nzchar(py)) { message("argument_lean: no python on PATH"); return(invisible(FALSE)) }
+  env <- character()
+  if (.Platform$OS.type == "unix") {
+    lib <- file.path(dirname(dirname(py)), "lib")
+    if (dir.exists(lib))
+      env <- paste0("LD_LIBRARY_PATH=", shQuote(lib), "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
+  }
+  out <- withCallingHandlers(
+    tryCatch(
+      system2(py, c(shQuote(normalizePath(script)), "--site", shQuote(normalizePath(site_dir)),
+                    "--max-new", as.integer(max_new)),
+              stdout = TRUE, stderr = TRUE, env = env, timeout = timeout),
+      error = function(e) structure(conditionMessage(e), status = 1L)),
+    warning = function(w) invokeRestart("muffleWarning"))
+  st <- attr(out, "status") %||% 0L
+  if (length(out)) message(paste(out, collapse = "\n"))
+  invisible(identical(as.integer(st), 0L))
 }
 
 #' The judgment line on a docket: the first entry that reverses, affirms,
@@ -122,6 +190,79 @@ petitioner_won <- function(j) {
   case_when(d %in% "pet" ~ 1, d %in% "resp" ~ 0, TRUE ~ NA_real_)
 }
 
+#' Exact Poisson-binomial P(sum(votes) >= majority) for a panel of Justice
+#' probabilities `probs`.
+pbinom_majority <- function(probs) {
+  probs <- as.numeric(probs)
+  probs <- probs[is.finite(probs)]
+  if (!length(probs)) return(NA_real_)
+  probs <- pmin(pmax(probs, 0), 1)
+  dp <- 1
+  for (p in probs) dp <- c(dp * (1 - p), 0) + c(0, dp * p)
+  k <- as.integer(ceiling((length(probs) + 1L) / 2L))
+  sum(dp[(k + 1L):length(dp)])
+}
+
+#' U.S. / Solicitor General alignment from transcript segment headers (party or
+#' amicus) and optional case caption: +1 supporting petitioner, -1 supporting
+#' respondent, 0 neither/both.
+argument_sg_net <- function(p, caption = NULL) {
+  segs <- if (!is.null(p) && is.data.frame(p$segments)) p$segments else NULL
+  hdr_pet <- FALSE; hdr_resp <- FALSE
+  if (!is.null(segs) && nrow(segs) && "header" %in% names(segs) && "side" %in% names(segs)) {
+    is_sg <- str_detect(toupper(coalesce(as.character(segs$header), "")), .LEAN_SG_HDR_RX)
+    hdr_pet  <- any(segs$side == "pet"  & is_sg, na.rm = TRUE)
+    hdr_resp <- any(segs$side == "resp" & is_sg, na.rm = TRUE)
+  }
+  cap <- as.character(caption %||% "")[1]
+  if (is.na(cap)) cap <- ""
+  cap_pet  <- nzchar(cap) && str_detect(cap, .LEAN_CAP_US_PET_RX)
+  cap_resp <- nzchar(cap) && str_detect(cap, .LEAN_CAP_US_RESP_RX)
+  as.numeric(hdr_pet || cap_pet) - as.numeric(hdr_resp || cap_resp)
+}
+
+#' Extract per-Justice interruption/skepticism cues and ideological-bloc word
+#' ratios from a parsed transcript (party segments only).
+argument_turn_cues <- function(p) {
+  empty_j <- tibble(name = character(), j_lcut = numeric(), j_lsk = numeric())
+  if (is.null(p) || !is.data.frame(p$turns) || !nrow(p$turns) ||
+      !is.data.frame(p$segments) || !nrow(p$segments)) {
+    return(list(lw_cons = 0, lw_lib = 0, per_j = empty_j))
+  }
+  tp <- p$turns |>
+    left_join(p$segments |> select(segment, side, amicus), by = "segment") |>
+    mutate(
+      prev_role = lag(role),
+      prev_text = lag(text, default = ""),
+      cut_adv = role == "justice" & prev_role == "advocate" &
+        str_detect(str_trim(prev_text), "(--|\u2014)$"),
+      n_skep  = str_count(coalesce(text, ""), .LEAN_SKEP_RX),
+      bloc    = if_else(speaker %in% LEAN_CONS_BLOC, "cons",
+                        if_else(speaker %in% LEAN_LIB_BLOC, "lib", "other"))
+    ) |>
+    filter(!is.na(side), !amicus, role == "justice")
+  if (!nrow(tp)) return(list(lw_cons = 0, lw_lib = 0, per_j = empty_j))
+
+  lrat <- function(r, pr) log((r + 1) / (pr + 1))
+  lw_cons <- lrat(sum(tp$words[tp$bloc == "cons" & tp$side == "resp"]),
+                  sum(tp$words[tp$bloc == "cons" & tp$side == "pet"]))
+  lw_lib  <- lrat(sum(tp$words[tp$bloc == "lib"  & tp$side == "resp"]),
+                  sum(tp$words[tp$bloc == "lib"  & tp$side == "pet"]))
+
+  pj <- tp |>
+    group_by(speaker, side) |>
+    summarise(cuts = sum(cut_adv, na.rm = TRUE), sk = sum(n_skep, na.rm = TRUE), .groups = "drop") |>
+    tidyr::pivot_wider(id_cols = speaker, names_from = side, values_from = c(cuts, sk), values_fill = 0)
+  for (col in c("cuts_pet", "cuts_resp", "sk_pet", "sk_resp")) {
+    if (!col %in% names(pj)) pj[[col]] <- 0
+  }
+  per_j <- pj |>
+    transmute(name = speaker,
+              j_lcut = lrat(cuts_resp, cuts_pet),
+              j_lsk  = lrat(sk_resp, sk_pet))
+  list(lw_cons = lw_cons, lw_lib = lw_lib, per_j = per_j)
+}
+
 #' The case-level inputs from a parsed transcript: Justice turns and words to
 #' each side (party segments only) and their log ratios. NULL when a side drew
 #' nothing -- a transcript the parser could not split.
@@ -137,30 +278,125 @@ argument_sides <- function(p) {
   s
 }
 
-case_lean <- function(model, sides) {
+case_lean <- function(model, sides, jl = NULL) {
   if (is.null(model) || is.null(sides)) return(NA_real_)
+  if (!is.null(jl) && is.data.frame(jl) && nrow(jl) >= 5L && "p" %in% names(jl)) {
+    src <- attr(jl, "lean_source") %||% ""
+    cal <- if (identical(src, "v2_jev") && !is.null(model$panel_v2)) model$panel_v2
+           else if (identical(src, "v2_stats") && !is.null(model$panel_fallback)) model$panel_fallback
+           else NULL
+    if (!is.null(cal)) {
+      pb <- pbinom_majority(jl$p)
+      if (!is.na(pb)) {
+        lp <- qlogis(min(max(pb, 1e-4), 1 - 1e-4))
+        return(plogis(cal$intercept + cal$logit_pb * lp))
+      }
+    }
+  }
   m <- model$case
   plogis(m$intercept + m$lq * sides$lq + m$lw * sides$lw)
 }
 
 #' One row per Justice who sat: their words and turns to each side and their
-#' lean (`p`) beside their usual petitioner rate (`p0`).
-justice_leans <- function(model, p, sides) {
+#' lean (`p`) beside their usual petitioner rate (`p0`). Uses v2 (Jev stance +
+#' bloc + SG + interruptions) when `jev_scores` is supplied, else Option A
+#' (`justice_fallback`), else legacy v1 (`justice`).
+justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, panel = NULL) {
   b <- tx_bench(p, parties_only = TRUE)
   if (is.null(model) || is.null(b) || is.null(sides)) return(NULL)
-  who <- unique(p$turns$speaker[p$turns$role == "justice"])
+  spoke <- unique(p$turns$speaker[p$turns$role == "justice"])
+  who <- if (!is.null(panel) && length(panel)) unique(c(panel, spoke)) else spoke
   rows <- lapply(who, function(j) {
     g <- function(col, sd) sum(b[[col]][b$speaker == j & b$side == sd])
     tibble(name = j, words_pet = g("words", "pet"), words_resp = g("words", "resp"),
            turns_pet = g("turns", "pet"), turns_resp = g("turns", "resp"))
   })
   out <- bind_rows(rows)
-  m <- model$justice; m0 <- model$justice0
-  off  <- function(o, j) as.numeric(o[[j]] %||% 0)
-  out |> mutate(
+  m0 <- model$justice0
+  off <- function(o, j) as.numeric(o[[j]] %||% 0)
+  out <- out |> mutate(
     silent = turns_pet + turns_resp == 0,
     lw_own = if_else(silent, 0, log((words_resp + 1) / (words_pet + 1))),
-    p  = plogis(m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
-                  m$lw_own * lw_own + m$lw_case * sides$lw),
-    p0 = plogis(m0$intercept + vapply(name, function(j) off(m0$offset, j), numeric(1))))
+    p0 = plogis(m0$intercept + vapply(name, function(j) off(m0$offset, j), numeric(1)))
+  )
+
+  # Extract v2 transcript/structural features
+  cues <- argument_turn_cues(p)
+  sg_net <- argument_sg_net(p, caption = caption)
+  out <- out |>
+    left_join(cues$per_j, by = "name") |>
+    mutate(
+      j_lcut = coalesce(j_lcut, 0),
+      j_lsk  = coalesce(j_lsk, 0),
+      .bloc  = if_else(name %in% LEAN_CONS_BLOC, "cons",
+                       if_else(name %in% LEAN_LIB_BLOC, "lib", "other")),
+      lw_own_bloc = if_else(.bloc == "cons", cues$lw_cons,
+                            if_else(.bloc == "lib", cues$lw_lib, sides$lw)),
+      lw_opp_bloc = if_else(.bloc == "cons", cues$lw_lib,
+                            if_else(.bloc == "lib", cues$lw_cons, sides$lw))
+    )
+
+  j_map <- if (is.list(jev_scores) && is.list(jev_scores$justices)) jev_scores$justices else NULL
+  has_jev <- !is.null(j_map) && length(j_map) > 0L && !is.null(model$justice_v2)
+
+  if (has_jev) {
+    m <- model$justice_v2
+    b1_raw <- vapply(out$name, function(j) {
+      rec <- j_map[[j]]
+      if (is.list(rec) && !is.null(rec$score) && is.finite(as.numeric(rec$score))) as.numeric(rec$score)
+      else NA_real_
+    }, numeric(1))
+    b1_has <- !is.na(b1_raw)
+    b1_val <- ifelse(b1_has, b1_raw, 0)
+    b1_cons <- if (any(out$.bloc == "cons" & b1_has)) mean(b1_val[out$.bloc == "cons" & b1_has]) else 0
+    b1_lib  <- if (any(out$.bloc == "lib"  & b1_has)) mean(b1_val[out$.bloc == "lib"  & b1_has]) else 0
+    b1_own_peers <- vapply(seq_len(nrow(out)), function(idx) {
+      bl <- out$.bloc[idx]
+      v <- b1_val[out$.bloc == bl & b1_has & seq_len(nrow(out)) != idx]
+      if (length(v)) mean(v) else 0
+    }, numeric(1))
+    b1_opp_bloc <- ifelse(out$.bloc == "cons", b1_lib,
+                          ifelse(out$.bloc == "lib", b1_cons, 0))
+    out <- out |> mutate(
+      b1_score = b1_val,
+      p = plogis(
+        m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
+          m$b1_score     * b1_val +
+          m$b1_own_peers * b1_own_peers +
+          m$b1_opp_bloc  * b1_opp_bloc +
+          m$sg_net       * sg_net +
+          m$j_lcut       * j_lcut +
+          m$lw_own_bloc  * lw_own_bloc +
+          m$lw_opp_bloc  * lw_opp_bloc
+      )
+    )
+    out <- out |> select(-.bloc)
+    attr(out, "lean_source") <- "v2_jev"
+    return(out)
+  }
+
+  if (!is.null(model$justice_fallback)) {
+    m <- model$justice_fallback
+    out <- out |> mutate(
+      p = plogis(
+        m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
+          m$lw_own_bloc * lw_own_bloc +
+          m$lw_opp_bloc * lw_opp_bloc +
+          m$sg_net      * sg_net +
+          m$j_lcut      * j_lcut +
+          m$j_lsk       * j_lsk
+      )
+    )
+    out <- out |> select(-.bloc)
+    attr(out, "lean_source") <- "v2_stats"
+    return(out)
+  }
+
+  m <- model$justice
+  out <- out |> mutate(
+    p = plogis(m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
+                 m$lw_own * lw_own + m$lw_case * sides$lw)
+  ) |> select(-.bloc)
+  attr(out, "lean_source") <- "v1"
+  out
 }

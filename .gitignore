@@ -24,4 +24,5 @@ data-raw/transcript_turns.rds
 data-raw/transcript_outcomes.rds
 data-raw/transcript_backtest.rds
 data-raw/transcript_party_records.rds
+data-raw/argument_lean_jev.json
 __pycache__/

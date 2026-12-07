@@ -387,6 +387,7 @@ jobs:
         env:
           SITE_DIR: site
           CASES_DIR: cases
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
           # Fetch newly-granted cases' Question-Presented PDFs (small text PDFs,
           # no OCR) so the cache stays current. Safe here: the publish runner is
           # fresh (it did no JSON-API fetching).
