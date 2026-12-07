@@ -100,4 +100,13 @@ test_that("committed data/argument_lean.json v2 loads and scores both Jev and Op
   # Legacy v1 case_lean(model, sides) without jl still works cleanly
   p_v1 <- case_lean(model, sides)
   expect_true(is.finite(p_v1) && p_v1 > 0 && p_v1 < 1)
+
+  # Passing a term_court() tibble (with Date columns) must work cleanly and
+  # match passing panel$name (regression for charToDate error in render_argument_readers).
+  source_repo("R/palette.R")
+  source_repo("R/justices.R")
+  tc25 <- term_court(25L)
+  jl_df <- justice_leans(model, p, sides, caption = "Alpha v. Beta", jev_scores = jev_mock, panel = tc25)
+  expect_equal(nrow(jl_df), nrow(tc25))
+  expect_equal(jl_df$p, jl_v2$p, tolerance = 1e-12)
 })
