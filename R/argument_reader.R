@@ -484,7 +484,12 @@ render_argument_readers <- function(site_dir, cases, model = load_argument_lean(
     disp <- if (grepl("^\\d{2}O\\d+$", e$dkt)) "orig" else argument_disposition(jd)
     # No lean where the advocates' sides could not all be placed.
     sides <- if (isFALSE(e$sides_complete)) NULL else argument_sides(p)
-    panel_j <- if (exists("term_court")) tryCatch(term_court(as.integer(e$term) %% 100L), error = function(err) NULL) else NULL
+    panel_j <- if (exists("term_court")) tryCatch({
+      tc <- term_court(as.integer(e$term) %% 100L)
+      ps <- posted_of(e)
+      ad <- if (nzchar(ps)) tryCatch(as.Date(ps), error = function(err) as.Date(NA)) else as.Date(NA)
+      if (!is.na(ad)) tc$name[tc$from <= ad & (is.na(tc$to) | tc$to >= ad)] else tc$name
+    }, error = function(err) NULL) else NULL
     jl <- justice_leans(model, p, sides, caption = cap, jev_scores = lean_scores[[k]], panel = panel_j)
     votes <- NULL
     lk <- alias[intersect(unlist(e$dkts), names(alias))]

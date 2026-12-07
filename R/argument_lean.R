@@ -305,6 +305,8 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
   b <- tx_bench(p, parties_only = TRUE)
   if (is.null(model) || is.null(b) || is.null(sides)) return(NULL)
   spoke <- unique(p$turns$speaker[p$turns$role == "justice"])
+  if (is.data.frame(panel) && "name" %in% names(panel)) panel <- panel$name
+  panel <- if (!is.null(panel)) as.character(panel) else NULL
   who <- if (!is.null(panel) && length(panel)) unique(c(panel, spoke)) else spoke
   rows <- lapply(who, function(j) {
     g <- function(col, sd) sum(b[[col]][b$speaker == j & b$side == sd])
