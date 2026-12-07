@@ -106,7 +106,43 @@ class TestPodcastBuilder(unittest.TestCase):
                 encoding="utf-8",
             )
             (Path(tmp) / "arguments" / "qp_cache.json").write_text(
-                json.dumps({"25-170": {"qp": "Whether federal law precludes state-law claims."}}),
+                json.dumps({
+                    "25-170": {
+                        "qp": (
+                            "Background paragraph setting the scene for several hundred words "
+                            "before stating the actual question. The question presented is: "
+                            "Whether federal law precludes state-law claims in this setting."
+                        )
+                    }
+                }),
+                encoding="utf-8",
+            )
+            (Path(tmp) / "arguments" / "leans.json").write_text(
+                json.dumps({
+                    "2026/25-170": {
+                        "p": 0.75,
+                        "base": 0.70,
+                        "w_pet": 2100,
+                        "w_resp": 5400,
+                        "q_pet": 60,
+                        "q_resp": 140,
+                        "justices": [
+                            {"name": "Roberts", "p": 0.82, "p0": 0.69, "silent": False},
+                            {"name": "Kagan", "p": 0.35, "p0": 0.60, "silent": False},
+                            {"name": "Alito", "p": 0.91, "p0": 0.61, "silent": False},
+                        ],
+                    }
+                }),
+                encoding="utf-8",
+            )
+            # HTML fallback test for 25-498 (no entry in leans.json)
+            (arg_dir / "25-498.html").write_text(
+                "<div class='big'>13<small>%</small></div>"
+                "<span class='lb base'>usual 70%</span>"
+                "<div class='leg'><span><span class='p'>To the petitioner</span> · 6,005 words, 155 turns</span>"
+                "<span>46 turns, 1,877 words · <span class='r'>to the respondent</span></span></div>"
+                "<tr data-j='Roberts'><td class='nm'>Roberts, C.J.</td><td></td><td class='n'>7%<span class='dl'>-62</span></td></tr>"
+                "<tr data-j='Jackson'><td class='nm'>Jackson</td><td></td><td class='n'>55%<span class='dl'>-6</span></td></tr>",
                 encoding="utf-8",
             )
 
@@ -151,7 +187,22 @@ class TestPodcastBuilder(unittest.TestCase):
             self.assertEqual(len(psc_chs), 5)
             desc = items[1].findtext("description")
             self.assertIn("28:14 — Amicus — Elizabeth B. Prelogar (for Petitioner)", desc)
-            self.assertIn("Question presented: Whether federal law precludes state-law claims.", desc)
+            self.assertIn(
+                "Question presented: Whether federal law precludes state-law claims in this setting.",
+                desc,
+            )
+            self.assertNotIn("Background paragraph", desc)
+            self.assertIn("Bench lean: 75% chance petitioner prevails (usual rate: 70%; 2\u20131 bench split).", desc)
+            self.assertIn("Questioning split: 2,100 words (60 turns) to petitioner vs. 5,400 words (140 turns) to respondent.", desc)
+            self.assertIn("Leaning petitioner: Alito (91%), Roberts (82%).", desc)
+            self.assertIn("Leaning respondent: Kagan (35%).", desc)
+
+            # HTML fallback lean stats on 25-498
+            desc0 = items[0].findtext("description")
+            self.assertIn("Bench lean: 13% chance petitioner prevails (usual rate: 70%; 1\u20131 bench split).", desc0)
+            self.assertIn("6,005 words (155 turns) to petitioner vs. 1,877 words (46 turns) to respondent.", desc0)
+            self.assertIn("Leaning petitioner: Jackson (55%).", desc0)
+            self.assertIn("Leaning respondent: Roberts (7%).", desc0)
 
             # Podcasting 2.0 JSON chapters file validates
             ch_json = json.loads((arg_dir / "25-170.chapters.json").read_text(encoding="utf-8"))
@@ -164,6 +215,66 @@ class TestPodcastBuilder(unittest.TestCase):
             self.assertEqual(res2["written_vtt"], 0)
             self.assertFalse(res2["feed_written"])
             self.assertEqual(feed_path.read_bytes(), xml_bytes_1)
+
+    def test_extract_qp_line_handles_preamble_and_never_truncates(self):
+        # Long operative question over 500 chars must remain intact (no ellipsis cutoff).
+        long_q = (
+            "Whether a plaintiff who alleges that a federal agency exceeded its statutory "
+            "authority under 42 U.S.C. \u00a7 7401 et seq. by promulgating a nationwide rule "
+            "affecting New Orleans Pub. Serv., Inc. v. Council of City of New Orleans, 491 U.S. "
+            "350 (1989), may bring a pre-enforcement facial challenge in district court under the "
+            "Administrative Procedure Act, 5 U.S.C. \u00a7 706, rather than waiting for an "
+            "enforcement action in the court of appeals where the agency asserts exclusive "
+            "jurisdiction over all petitions for review of nationally applicable regulations."
+        )
+        self.assertGreater(len(long_q), 500)
+        raw = "For decades, agencies have regulated emissions across the country. The question presented is:\n" + long_q
+        out = bp.extract_qp_line({"qp": raw})
+        self.assertEqual(out, long_q)
+        self.assertFalse(out.endswith("\u2026"))
+
+        # Colon-introduced "In ..." question
+        q_in = bp.extract_qp_line({
+            "qp": (
+                "The Natural Gas Act says nothing about compensation. "
+                "The question presented is:\n"
+                "In private condemnations under the Natural Gas Act, should just compensation "
+                "be determined by reference to state law?"
+            )
+        })
+        self.assertEqual(
+            q_in,
+            "In private condemnations under the Natural Gas Act, should just compensation be determined by reference to state law?",
+        )
+
+        # Colon-introduced "whether" after an earlier background "whether"
+        q_colon_w = bp.extract_qp_line({
+            "qp": (
+                "The question presented here will determine whether the Act advances policy:\n"
+                "whether a plaintiff must prove trafficking in confiscated property."
+            )
+        })
+        self.assertEqual(q_colon_w, "Whether a plaintiff must prove trafficking in confiscated property.")
+
+        # Standalone interrogative ("Did the Fourth Circuit err...?")
+        q_did = bp.extract_qp_line({
+            "qp": (
+                "1. This Court has addressed secondary liability in Grokster. "
+                "Did the Fourth Circuit err in holding that mere knowledge suffices for liability?"
+            )
+        })
+        self.assertEqual(q_did, "Did the Fourth Circuit err in holding that mere knowledge suffices for liability?")
+
+        # "presents the following questions:" marker with leading italic grant banner
+        q_foll = bp.extract_qp_line({
+            "qp": (
+                "*Granted limited to the following question: clipped.*\n"
+                "Long background about whether a strike was pretextual. "
+                "This petition presents the following questions:\n"
+                "1. Does clearly established federal law require reversal of a state court decision?"
+            )
+        })
+        self.assertEqual(q_foll, "Does clearly established federal law require reversal of a state court decision?")
 
 
 if __name__ == "__main__":

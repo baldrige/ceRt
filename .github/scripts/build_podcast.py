@@ -36,11 +36,55 @@ from xml.sax.saxutils import escape as xml_escape
 SITE_URL = "https://supremecourt.report"
 UA = "Mozilla/5.0 (ceRt SCOTUS research; +https://supremecourt.report)"
 ENCLOSURES_FILE = "podcast_enclosures.json"
+LEANS_FILE = "leans.json"
 FEED_FILE = "podcast.xml"
 COVER_FILE = "podcast-cover.png"
 
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _SPACE_RE = re.compile(r"\s+")
+
+# Seniority order matching READER_ORDER in R/argument_reader.R, used for tie-breaking.
+_JUSTICE_ORDER = {
+    name: idx
+    for idx, name in enumerate([
+        "Roberts", "Kennedy", "Thomas", "Ginsburg", "Breyer", "Alito",
+        "Sotomayor", "Kagan", "Gorsuch", "Kavanaugh", "Barrett", "Jackson",
+    ])
+}
+
+# Operative-question extraction mirrors R/qp_extract.R's qp_line() without cutting
+# off the question mid-sentence.
+_QP_OPENERS_RE = re.compile(
+    r"^(?:Whether|Wether|Did|Does|Do|Is|Are|May|Can|Must|Should|When|Where|"
+    r"Whose|Which|Has|Have|Was|Were|Will|Would|Could)\b",
+    re.IGNORECASE,
+)
+_QP_CITE_ABBR = (
+    "v", "vs", "No", "Nos", "Inc", "Corp", "Co", "Cos", "Ltd", "LLC", "LLP", r"L\.L\.C",
+    "Pub", "Serv", "Servs", "Ass'n", "Ass'ns", "Assn", "Dept", "Dep't", "Bd", "Comm'n", "Comm",
+    "Nat'l", "Natl", "Nat", "Ins", "Mfg", "Sec", "Univ", "Hosp", "Auth", "Dist", "Cty", "Cnty",
+    "Ctr", "Sys", "Gov't", "Int'l", "Fed", "Mut", "Ry", "St", "Mt", "Ft", "Jr", "Sr", "Am",
+    "Ave", "Bros", "Cent", "Cir", "Educ", "Elec", "Enters", "Envtl", "Ind", "Indus", "Labs",
+    "Mgmt", "Pet", "Prods", "Prof'l", "Pharm", "Res", "Sav", "Soc'y", "Tel", "Transp", "Tr",
+    "Trs", "Bldg", "Ch", "Cmty", "Consol", "Constr", "Dev", "Def", "Fin", "Gen", "Grp", "Hous",
+    "Inst", "Liab", "Mach", "Med", "Mktg", "Mun", "Org", "Pac", "Prop", "Ret", "Sch", "Tech",
+    "Util", "Op", "Att'y", "Atty", "Sup", "Ct", "Cts", "App", "Div", "Reg", "Admin", "Agric",
+    "Bhd", "Comp", "Cong", "Corr", "Ent", "Exch", "Hon", "Lab", "Mem'l", "Mfrs", "Nw", "Pers",
+    "Pres", "Prot", "Ref", "Rev", "Sci", "Se", "Sw", "Tp", "Twp", "Vill", "Wash",
+    "Mr", "Mrs", "Ms", "Dr", "Stat", "Supp", "Art", "Amend",
+)
+_QP_ABBR_RE = re.compile(r"\b(" + "|".join(_QP_CITE_ABBR) + r"|[A-Z])\.")
+_QP_MARKER_RE = re.compile(
+    r"(?:\bquestions?\s+presented\s+(?:here\s+|in\s+this\s+(?:case|petition)\s+|for\s+review\s+)?(?:is|are)"
+    r"|\bpresents?\s+the\s+following\s+questions?)\s*([:.,]?)\s*",
+    re.IGNORECASE,
+)
+_QP_INTERROG_RE = re.compile(
+    r"(?:^|(?<=[.?!]\s))("
+    r"(?:Did|Does|Do|Is|Are|May|Can|Must|Should|When|Where|Whose|Which|Has|Have|Was|Were|Will|Would|Could)"
+    r"\b[^?]{30,}\?)"
+)
+_QP_ALLOWED_RE = re.compile(r"[A-Za-z0-9 ,.;:'\u2019\u201c\u201d\"()?\u00a7&/\[\]\u2014\u2013-]")
 
 
 def clean_xml(text):
@@ -257,7 +301,36 @@ def load_json_safe(path):
         return {}
 
 
+def _qp_unshift(text):
+    """Undo 29-code-point glyph shift from subset-font PDFs (mirrors R/qp_extract.R)."""
+    if not re.search(r"48\(67,21|&\(57,25\$5,|3\(7,7,21", text[:600]):
+        return text
+    return "".join(chr(ord(c) + 29) if 36 <= ord(c) <= 93 else c for c in text)
+
+
+def _qp_sentence(cand):
+    """Extract the first complete sentence without breaking on Bluebook abbreviations."""
+    mask = "\uE000"
+    masked = _QP_ABBR_RE.sub(r"\1" + mask, cand)
+    masked = re.sub(
+        r"[." + mask + r"](?:\s*[." + mask + r"])+",
+        lambda mm: mm.group(0).replace(".", mask),
+        masked,
+    )
+    m = re.search(r"^.*?[.?](?=\s+[A-Z\u201c\"(]|\s+\(?\d{1,2}[.)]\s|$)", masked)
+    if not m:
+        return None
+    return m.group(0).replace(mask, ".")
+
+
 def extract_qp_line(qp_entry):
+    """Extract the complete operative Question Presented without cutting it off.
+
+    Mirrors R/qp_extract.R's qp_line() (the shorter-form home-page question
+    extractor) with no 360/500-char mid-sentence truncation, and handles
+    colon-introduced questions ("The question presented is: In ...") and
+    standalone interrogatives ("Did the Fourth Circuit err...?").
+    """
     if not qp_entry:
         return ""
     raw = qp_entry.get("qp") if isinstance(qp_entry, dict) else qp_entry
@@ -265,14 +338,219 @@ def extract_qp_line(qp_entry):
         raw = " ".join(str(x) for x in raw if x)
     if not isinstance(raw, str):
         return ""
-    txt = _SPACE_RE.sub(" ", clean_xml(raw)).strip()
-    if len(txt) > 500:
-        cut = txt[:499].rsplit(" ", 1)[0]
-        txt = (cut or txt[:499]) + "\u2026"
-    return txt
+    x = _qp_unshift(clean_xml(raw))
+    if not x.strip() or x.strip() == "-":
+        return ""
+
+    # Strip leading italic grant/consolidation banner (*Granted limited to ...*)
+    # so we parse the full operative question in the body rather than a clipped note.
+    x = re.sub(r"^\s*\*[^*\n]{5,240}\*\s*", "", x)
+    # Rejoin line-wrapped hyphenated words ("Enumera- tion" -> "Enumeration").
+    x = re.sub(r"([A-Za-z])-\s+([a-z])", r"\1\2", x)
+    x = _SPACE_RE.sub(" ", x).strip()
+    x = re.sub(r"^[^A-Za-z(\[\u201c\"]+", "", x)
+    x = re.sub(r"^(\(?[0-9IVXivxA-Da-d]{1,3}[.)]\s+)+", "", x)
+    x = re.sub(
+        r"^(?:the )?questions? presented(?: for review)?(?: (?:is|are))?[:.]?\s*",
+        "",
+        x,
+        flags=re.IGNORECASE,
+    )
+    x = re.sub(r"^(?:is|are)\s*[:.]\s*", "", x, flags=re.IGNORECASE)
+    x = re.sub(r"^(\(?[0-9IVXivxA-Da-d]{1,3}[.)]\s+)+", "", x)
+
+    w = None
+    m = _QP_MARKER_RE.search(x)
+    if m:
+        rest = x[m.end():]
+        rest = re.sub(r"^(\(?[0-9IVXivxA-Da-d]{1,3}[.)]\s+)+", "", rest)
+        rest = re.sub(r"^[\u201c\"]", "", rest)
+        colon = m.group(1) == ":"
+        if _QP_OPENERS_RE.search(rest) or (
+            colon
+            and len(rest) > 30
+            and re.search(
+                r"\?|\b(?:whether|should|may|must|does|did|is|are|can)\b",
+                rest[:350],
+                re.IGNORECASE,
+            )
+        ):
+            w = rest[0].upper() + rest[1:] if rest else None
+
+    if not w:
+        m = re.search(r":\s*(whether\b.{40,})", x, re.IGNORECASE)
+        if m:
+            s = m.group(1)
+            w = s[0].upper() + s[1:]
+    if not w:
+        m = re.search(r"Whether\b.*", x)
+        if m:
+            w = m.group(0)
+    if not w:
+        m = re.search(r"WHETHER\b.*", x)
+        if m:
+            w = m.group(0)
+    if not w:
+        x2 = re.sub(
+            r"\b(regardless|irrespective) of whether\b",
+            r"\1 of if",
+            x,
+            flags=re.IGNORECASE,
+        )
+        x2 = re.sub(r",(\s?)whether or not\b", r",\1if or not", x2)
+        m = re.search(r"\b(whether\b.{40,})", x2)
+        if m:
+            s = "W" + m.group(1)[1:]
+            s = re.sub(
+                r"\b(regardless|irrespective) of if\b",
+                r"\1 of whether",
+                s,
+                flags=re.IGNORECASE,
+            )
+            s = re.sub(r",(\s?)if or not\b", r",\1whether or not", s)
+            w = s
+    if not w:
+        m = _QP_INTERROG_RE.search(x)
+        if m:
+            w = m.group(1)
+
+    cand = w if w else x
+    sent = _qp_sentence(cand)
+    out = _SPACE_RE.sub(" ", sent if (sent and len(sent) > 40) else cand).strip()
+    out = re.sub(r"\s+[0-9]{1,2}\.$", "", out).strip()
+
+    letters = len(re.findall(r"[A-Za-z]", out))
+    if len(out) > 20 and letters > 0 and len(re.findall(r"[A-Z]", out)) > 0.8 * letters:
+        out = re.sub(r"\b[A-Z]{2,}\b", lambda mm: mm.group(0).lower(), out)
+        out = re.sub(r"(?<=\s)A(?=\s)", "a", out)
+        out = out[0].upper() + out[1:]
+
+    if not out:
+        return ""
+    if not (
+        _QP_OPENERS_RE.search(out)
+        or (w and out.endswith("?"))
+        or (
+            w
+            and re.search(
+                r"\b(?:whether|should|may|must|does|did|is|are|can)\b",
+                out,
+                re.IGNORECASE,
+            )
+        )
+    ):
+        return ""
+    if len(_QP_ALLOWED_RE.findall(out)) < 0.92 * len(out):
+        return ""
+    return out
 
 
-def build_episode_description(caption, dkt, term, posted, chapters, qp_text, reader_url, case_url):
+def parse_lean_from_reader_html(html_path):
+    """Fallback parser extracting lean statistics from a rendered argument reader HTML."""
+    if not os.path.exists(html_path):
+        return None
+    try:
+        with open(html_path, encoding="utf-8", errors="ignore") as f:
+            h = f.read()
+    except OSError:
+        return None
+
+    m_big = re.search(r"<div class='big'>(\d+)<small>%</small></div>", h)
+    if not m_big:
+        return None
+    out = {"p": int(m_big.group(1)) / 100.0}
+
+    m_base = re.search(r"usual (\d+)%", h)
+    if m_base:
+        out["base"] = int(m_base.group(1)) / 100.0
+
+    m_leg = re.search(
+        r"To the petitioner</span>\s*&middot;\s*([\d,]+)\s*words,\s*(\d+)\s*turns</span>"
+        r"<span>(\d+)\s*turns,\s*([\d,]+)\s*words\s*&middot;\s*<span class='r'>to the respondent",
+        h,
+    )
+    if not m_leg:
+        m_leg = re.search(
+            r"To the petitioner</span>\s*\u00b7\s*([\d,]+)\s*words,\s*(\d+)\s*turns</span>"
+            r"<span>(\d+)\s*turns,\s*([\d,]+)\s*words\s*\u00b7\s*<span class='r'>to the respondent",
+            h,
+        )
+    if m_leg:
+        out["w_pet"] = int(m_leg.group(1).replace(",", ""))
+        out["q_pet"] = int(m_leg.group(2))
+        out["q_resp"] = int(m_leg.group(3))
+        out["w_resp"] = int(m_leg.group(4).replace(",", ""))
+
+    rows = re.findall(
+        r"<tr data-j='([^']+)'>.*?<td class='n'>(\d+)%<span class='dl'>([^<]*)</span></td>",
+        h,
+    )
+    if rows:
+        out["justices"] = [
+            {"name": name, "p": int(pct) / 100.0, "silent": delta.strip() == "silent"}
+            for name, pct, delta in rows
+        ]
+    return out
+
+
+def load_episode_lean(arg_dir, leans_map, key, term, dkt):
+    """Load structured lean stats from arguments/leans.json or rendered reader HTML."""
+    entry = leans_map.get(key) if isinstance(leans_map, dict) else None
+    if isinstance(entry, dict) and isinstance(entry.get("p"), (int, float)):
+        return entry
+    html_path = os.path.join(arg_dir, str(term), f"{dkt}.html")
+    return parse_lean_from_reader_html(html_path)
+
+
+def format_lean_notes(lean):
+    """Format post-argument lean statistics as (plain_lines, html_block)."""
+    if not isinstance(lean, dict) or not isinstance(lean.get("p"), (int, float)):
+        return [], ""
+
+    p_pct = int(round(100.0 * float(lean["p"])))
+    justices = [
+        j for j in (lean.get("justices") or [])
+        if isinstance(j, dict) and j.get("name") and isinstance(j.get("p"), (int, float))
+    ]
+    pet_j = [j for j in justices if float(j["p"]) >= 0.5]
+    resp_j = [j for j in justices if float(j["p"]) < 0.5]
+    pet_j.sort(key=lambda j: (-int(round(100.0 * float(j["p"]))), _JUSTICE_ORDER.get(j["name"], 99), j["name"]))
+    resp_j.sort(key=lambda j: (int(round(100.0 * float(j["p"]))), _JUSTICE_ORDER.get(j["name"], 99), j["name"]))
+
+    meta_bits = []
+    if isinstance(lean.get("base"), (int, float)):
+        meta_bits.append(f"usual rate: {int(round(100.0 * float(lean['base'])))}%")
+    if justices:
+        meta_bits.append(f"{len(pet_j)}\u2013{len(resp_j)} bench split")
+    meta = f" ({'; '.join(meta_bits)})" if meta_bits else ""
+    headline = f"{p_pct}% chance petitioner prevails{meta}."
+
+    plain = [f"Bench lean: {headline}"]
+    html_parts = [f"<strong>Bench lean:</strong> {esc(headline)}"]
+
+    if all(isinstance(lean.get(k), (int, float)) for k in ("w_pet", "w_resp", "q_pet", "q_resp")):
+        split_line = (
+            f"Questioning split: {int(lean['w_pet']):,} words ({int(lean['q_pet'])} turns) to petitioner"
+            f" vs. {int(lean['w_resp']):,} words ({int(lean['q_resp'])} turns) to respondent."
+        )
+        plain.append(split_line)
+        html_parts.append(" " + esc(split_line))
+
+    if pet_j:
+        pet_str = ", ".join(f"{j['name']} ({int(round(100.0 * float(j['p'])))}%)" for j in pet_j)
+        plain.append(f"Leaning petitioner: {pet_str}.")
+        html_parts.append(f"<br/><em>Leaning petitioner:</em> {esc(pet_str)}.")
+    if resp_j:
+        resp_str = ", ".join(f"{j['name']} ({int(round(100.0 * float(j['p'])))}%)" for j in resp_j)
+        plain.append(f"Leaning respondent: {resp_str}.")
+        html_parts.append(f"<br/><em>Leaning respondent:</em> {esc(resp_str)}.")
+
+    return plain, f"<p>{''.join(html_parts)}</p>"
+
+
+def build_episode_description(
+    caption, dkt, term, posted, chapters, qp_text, reader_url, case_url, lean=None
+):
     """Plain-text and HTML show notes with clickable timestamps for Apple/Spotify."""
     plain = [f"{caption} (No. {dkt}), argued {posted} (OT{term})."]
     html = [f"<p><strong>{esc(caption)}</strong> (No. {esc(dkt)}), argued {esc(posted)} (OT{term}).</p>"]
@@ -281,6 +559,12 @@ def build_episode_description(caption, dkt, term, posted, chapters, qp_text, rea
         plain.append("")
         plain.append(f"Question presented: {qp_text}")
         html.append(f"<p><em>Question presented:</em> {esc(qp_text)}</p>")
+
+    lean_plain, lean_html = format_lean_notes(lean)
+    if lean_plain:
+        plain.append("")
+        plain.extend(lean_plain)
+        html.append(lean_html)
 
     if chapters:
         plain.append("")
@@ -403,6 +687,8 @@ def build_podcast(site_dir, cover_src=None, max_episodes=100, max_head=120, fetc
     search_caps = load_json_safe(os.path.join(site_dir, "cases", "search.json"))
     qp_arg = load_json_safe(os.path.join(arg_dir, "qp_cache.json"))
     qp_conf = load_json_safe(os.path.join(site_dir, "conferences", "qp_cache.json"))
+    qp_dash = load_json_safe(os.path.join(site_dir, "dashboards", "qp_cache.json"))
+    leans_map = load_json_safe(os.path.join(arg_dir, LEANS_FILE))
 
     enc_path = os.path.join(arg_dir, ENCLOSURES_FILE)
     enc_cache = load_json_safe(enc_path)
@@ -483,9 +769,10 @@ def build_podcast(site_dir, cover_src=None, max_episodes=100, max_head=120, fetc
 
         raw_cap = search_caps.get(dkt) or dkt
         caption = strip_caption_roles(raw_cap) or dkt
-        qp_text = extract_qp_line(qp_arg.get(dkt) or qp_conf.get(dkt))
+        qp_text = extract_qp_line(qp_arg.get(dkt) or qp_conf.get(dkt) or qp_dash.get(dkt))
+        lean = load_episode_lean(arg_dir, leans_map, key, term, dkt)
         desc_plain, desc_html = build_episode_description(
-            caption, dkt, term, posted, chapters, qp_text, reader_url, case_url
+            caption, dkt, term, posted, chapters, qp_text, reader_url, case_url, lean=lean
         )
 
         episodes.append({

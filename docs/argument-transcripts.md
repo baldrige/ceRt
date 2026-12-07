@@ -2,27 +2,32 @@
 
 One page per argument at `arguments/<yyyy>/<docket>.html`: the Court's
 recording with its transcript, each Justice's questioning, and the bench's
-**post-argument lean** — the chance the petitioner prevails, read from how the
-Justices divided their words. Linked from the Navigator's "Argument" column and
-from the case page's "Argued" line.
+**post-argument lean** — the chance the petitioner prevails, estimated from
+per-Justice questioning tone (Jev), interruptions, ideological-bloc patterns,
+and Solicitor General alignment, aggregated bottom-up across the seated bench.
+Linked from the Navigator's "Argument" column and from the case page's "Argued"
+line, and syndicated as a chaptered podcast feed at `arguments/podcast.xml`.
 
 ## How it is published
 
 **The day of the argument** (`daily.yml`, `build_dashboards.R`): the daily reads
 the current Term's transcript feed, parses any transcript the site lacks,
-fetches its docket by name, writes just those argument pages
-(`render_argument_readers(only_keys = ...)`) and `arguments/recent.json`, and
+fetches its docket by name, scores newly parsed arguments incrementally with
+Jev (`refresh_lean_scores()`, non-fatal if `TYPESAFE_API_KEY` is unset), writes
+just those argument pages (`render_argument_readers(only_keys = ...)`) along
+with `arguments/recent.json` and `arguments/leans.json`, and
 -- in a `daily.yml` step **after the publish**, on the build step's
-`new_args` output -- dispatches `align-arguments.yml` so the line times follow
-within the hour. (It used to dispatch from inside the build, which raced the
-publish: on 6 Oct 2026 the aligner checked gh-pages before 25-498 was pushed,
-found "Transcripts waiting: 0", and the argument waited for the schedule.) The
-homepage's **Recent arguments** panel (`arguments_panel()`, `R/page_style.R`)
-reads `recent.json`: arguments of the last three weeks, with advocates, the
-lean and a "Listen and read" link. The Court posts a transcript the afternoon of
-the argument, so the 20:33 UTC daily (or a Hermes-triggered one) carries it.
-What waits for the nightly conferences run (06:00 UTC): the Term chart on the Term's *other* argument
-pages, and the Navigator's link.
+`new_args` output -- dispatches `align-arguments.yml` so the line times and
+podcast episode follow within the hour. (It used to dispatch from inside the
+build, which raced the publish: on 6 Oct 2026 the aligner checked gh-pages
+before 25-498 was pushed, found "Transcripts waiting: 0", and the argument
+waited for the schedule.) The homepage's **Recent arguments** panel
+(`arguments_panel()`, `R/page_style.R`) reads `recent.json`: arguments of the
+last three weeks, with advocates, the lean and a "Listen and read" link. The
+Court posts a transcript the afternoon of the argument, so the 20:33 UTC daily
+(or a Hermes-triggered one) carries it. What waits for the nightly conferences
+run (06:00 UTC): the Term chart on the Term's *other* argument pages, and the
+Navigator's link.
 
 **Re-posted transcripts.** The Court replaces a transcript with a corrected
 one under a new file name -- all three of OT2026's first week (25-170, 25-735,
@@ -53,18 +58,36 @@ before the Navigator and the docket pages (both link the result):
    fills over four runs) — parses it, and writes `arguments/<yyyy>/<docket>.json`
    plus the index `arguments/transcripts.json`. The PDFs are not kept. Bump
    `TX_PARSER_VERSION` to re-parse everything after a parser change.
-2. **`render_argument_readers()`** (`R/argument_reader.R`) writes every page,
-   the shared `arguments/reader.js`, and `arguments/readers.json`
-   (docket → page). Each argument's judgment is cached in the index once known;
-   one the run's dockets do not carry is fetched by name (`fetch_judgment()`,
-   `JUDGMENTS_MAX_FETCH` a run, default 120) — an OT2017 case docketed in 2015,
-   or a decision since the last range fetch. The Justices' votes come from the
-   Justices section's `justices/lineups.json`.
-3. The lean is scored with the coefficients in **`data/argument_lean.json`**
-   (`R/argument_lean.R`), which `train_argument_lean.R` writes. Retrain after a
-   Term's decisions are in: `transcript_parse.R` → `transcript_backtest.R` →
-   `train_argument_lean.R`, then commit the JSON. Its stored leave-one-Term-out
-   figures are what the page quotes.
+2. **`refresh_lean_scores()`** (`R/argument_lean.R` →
+   `.github/scripts/argument_lean/score_site.py`) scores any newly parsed or
+   modified transcript with `typesafe:jev-1.13.0`, writing per-Justice
+   anonymized questioning-stance scores into `arguments/lean_scores.json`
+   (keyed by transcript hash and `model|DEFS`, so unchanged arguments are
+   skipped; never fatal when `TYPESAFE_API_KEY` is absent). For a full
+   backfill or rubric/model bump, dispatch `argument-lean-scores.yml` (~550
+   arguments finish in under a minute).
+3. **`render_argument_readers()`** (`R/argument_reader.R`, template `r5`)
+   writes every page, the shared `arguments/reader.js`, `arguments/readers.json`
+   (docket → page), `arguments/recent.json`, and `arguments/leans.json`
+   (case-level and per-Justice leans plus questioning totals, consumed by the
+   podcast builder). Each argument's seated panel comes from `term_court()`
+   filtered to the argument date (so transition Terms such as OT2018, OT2020,
+   and OT2021 use the exact Justices seated that day). Each argument's judgment
+   is cached in the index once known; one the run's dockets do not carry is
+   fetched by name (`fetch_judgment()`, `JUDGMENTS_MAX_FETCH` a run, default
+   120) — an OT2017 case docketed in 2015, or a decision since the last range
+   fetch. The Justices' votes come from the Justices section's
+   `justices/lineups.json`.
+4. The lean is scored with the coefficients in **`data/argument_lean.json`**
+   (`R/argument_lean.R`, `version: "v2"`), which `train_argument_lean.R`
+   writes. Retrain after a Term's decisions are in: `transcript_parse.R` →
+   `transcript_backtest.R` → backfill `data-raw/argument_lean_jev.json` (or
+   copy `arguments/lean_scores.json`) → `train_argument_lean.R`, then commit
+   the JSON. Its stored leave-one-Term-out figures are what the page quotes.
+5. **`.github/scripts/build_podcast.py`** refreshes `arguments/podcast.xml`,
+   per-episode JSON chapters, and synchronized WebVTT transcripts (also run at
+   the end of `align-arguments.yml`, so new episodes publish as soon as line
+   timing finishes).
 
 Page details:
 
@@ -150,6 +173,37 @@ the JSON without times, and the next alignment run re-times it.
   each new argument's dockets straight after their argument pages
   (`build_dashboards.R`). Before that, a docket outside the daily's trailing
   fetch kept no link until the weekly (25-170 and 25-735, 5 Oct 2026).
+
+## Podcast feed
+
+`.github/scripts/build_podcast.py` (Python 3 stdlib only, zero external
+dependencies) syndicates the most recent aligned arguments (default 100) from
+`arguments/<yyyy>/<dkt>.json` without installing R, so both
+`align-arguments.yml` (within an hour of a new argument, or on manual dispatch
+with `refresh_podcast: true`) and `conferences.yml` keep it current:
+
+- **`arguments/podcast.xml`** — RSS 2.0 feed with iTunes, Podcasting 2.0
+  (`<podcast:chapters>`, `<podcast:transcript>`), and inline Podlove Simple
+  Chapters (`<psc:chapters>`) pointing directly at the Court's MP3 enclosures
+  (byte sizes recorded in `align.bytes` by `align_arguments.py` and cached in
+  `arguments/podcast_enclosures.json`).
+- **`arguments/<yyyy>/<dkt>.chapters.json`** — Podcasting 2.0 JSON chapters
+  marking Opening, Petitioner, Amicus, Respondent, and Rebuttal segments.
+- **`arguments/<yyyy>/<dkt>.vtt`** — synchronized WebVTT transcript with
+  `<v Speaker>` cues from the aligned turn timestamps.
+- **`arguments/podcast-cover.png`** — 3000×3000 RGB cover generated by
+  `docs/make_podcast_cover.R` and committed at repo root as `podcast-cover.png`.
+- **Episode show notes** (`<description>` and `<content:encoded>`):
+  - **Question presented:** extracted from `arguments/qp_cache.json` (falling
+    back to `conferences/` and `dashboards/qp_cache.json`) using a Python port
+    of `R/qp_extract.R`'s `qp_line()` with no mid-sentence character cutoff, so
+    background preambles are stripped while the operative question stays intact.
+  - **Bench lean statistics:** read from `arguments/leans.json` (with a fallback
+    parser over the rendered `arguments/<yyyy>/<dkt>.html`), showing the v2
+    petitioner lean vs. historical base rate, bench split, questioning word/turn
+    split, and per-Justice lean breakdown grouped by side.
+  - **Clickable chapters** (`mm:ss — Segment`) plus links to the interactive
+    reader and case docket page.
 
 ## The research scripts
 
@@ -247,62 +301,69 @@ figure below by under a point.) Per-Justice votes come from the
 published `justices/lineups.json` through `decision_votes()`. Every fit is
 **leave-one-Term-out**, so no Term's outcomes inform its own forecast.
 
-### Case level (n = 511, party segments only)
+### Case level (n = 510, OT2017–OT2025, leave-one-Term-out)
 
-| | accuracy | Brier |
-| --- | --- | --- |
-| petitioner always wins | 70.5% | 0.210 |
-| raw rule: side with more Justice **turns** loses | 54.6% | — |
-| raw rule: side with more Justice **words** loses | 56.8% | — |
-| logistic on log(resp/pet) turns and words | **72.0%** | **0.197** |
-
-- **Words carry the signal; turn counts do not** once words are in the model
-  (words z = 4.1; turns n.s.).
-- The raw rules lose to the baseline because petitioners draw more words by
-  construction — they go first and have rebuttal. A fitted intercept absorbs that.
-- Accuracy barely moves because the base rate is 71% and the model rarely
-  calls a respondent win. The forecast itself is well calibrated and spreads
-  usefully:
-
-| forecast quintile | median words to resp ÷ to pet | mean forecast | petitioner won |
+| model | accuracy | Brier | AUC |
 | --- | --- | --- | --- |
-| 1 | 0.52 | 52% | 54% |
-| 2 | 0.80 | 66% | 68% |
-| 3 | 0.98 | 72% | 70% |
-| 4 | 1.22 | 78% | 78% |
-| 5 | 1.66 | 85% | 82% |
+| petitioner always wins | 70.4% | 0.2097 | 0.500 |
+| raw rule: side with more Justice **turns** loses | 54.6% | — | — |
+| raw rule: side with more Justice **words** loses | 56.8% | — | — |
+| v1: logistic on log(resp/pet) turns and words | 72.0% | 0.197 | 0.635 |
+| v2 fallback (zero-API): bloc + SG + cues → calibrated `P(≥5)` | 73.9% | 0.1753 | 0.750 |
+| **v2 full: Jev stance + bloc + SG + interrupts → calibrated `P(≥5)`** | **77.1%** | **0.1704** | **0.766** |
 
-When the bench gave the petitioner about twice the words it gave the
-respondent, the petitioner won just over half the time; when the respondent got
-1.7×, the petitioner won 82%.
+- **v1** fit a separate aggregate logistic regression on case-level word and
+  turn ratios (words carried the signal, turns n.s.). Because the base rate is
+  ~70.5%, it rarely flipped a call and achieved 0.635 AUC.
+- **v2** (shipped 2026-12-07) drops the aggregate case model in favor of
+  **bottom-up panel aggregation**: each seated Justice gets an individual
+  petitioner-vote probability `p_j`, `pbinom_majority()` computes the exact
+  Poisson-binomial probability `P(≥5)` (generalized to `floor(n/2) + 1` for
+  eight-Justice benches), and a two-parameter Platt calibration (`panel_v2` /
+  `panel_fallback`) maps `qlogis(P(≥5))` to the case-level probability to
+  account for residual vote correlation across Justices.
 
-Counting amicus segments toward the side they support makes it worse (Brier
-0.207 vs base 0.209): the SG's amicus time is questioned differently.
+### Justice level (4,408 votes, OT2017–OT2025, leave-one-Term-out)
 
-### Justice level (4,408 votes)
+| model | accuracy | Brier | AUC |
+| --- | --- | --- | --- |
+| Justice's own petitioner rate | 63.4% | 0.2319 | — |
+| v1: + own imbalance + bench imbalance | 67.5% | 0.208 | 0.696 |
+| v2 fallback (zero-API): bloc word ratios + SG + interruptions + skepticism | 73.5% | 0.1772 | 0.786 |
+| **v2 full: Jev questioning stance + bloc peers + SG + interruptions + bloc words** | **75.0%** | **0.1710** | **0.801** |
 
-Each Justice's vote from their **own** words to each side plus the whole
-bench's, with a per-Justice intercept, against each Justice's own
-petitioner-vote rate:
-
-| | accuracy | Brier |
-| --- | --- | --- |
-| Justice's own petitioner rate | 63.4% | 0.232 |
-| + own imbalance + bench imbalance | **67.5%** | **0.208** |
-
-Both terms are strong (own z = 14, bench z = 11). The gain is largest for
-Breyer, Jackson, Ginsburg, Sotomayor and Gorsuch (Brier −12 to −17%) and
-smallest for Barrett, Kavanaugh and Thomas (−5%). Thomas asked nothing in 35%
-of these cases, nearly all before the 2020 telephone format.
+- **Per-Justice questioning stance (`b1_score`, `b1_own_peers`, `b1_opp_bloc`):**
+  `.github/scripts/argument_lean/score_site.py` sends each speaking Justice's
+  anonymized questioning turns (advocate names stripped, party captions omitted)
+  grouped into petitioner vs. respondent phases to `typesafe:jev-1.13.0` on a
+  5-level stance rubric (`-2` strongly favors respondent through `+2` strongly
+  favors petitioner), converted to an expected score from Jev's calibrated class
+  probabilities. Memorization checks on OT2024–OT2025 confirmed that isolated
+  single-turn scoring matched full-Justice AUC (0.850) and post-cutoff OT2025
+  scored higher than pre-cutoff OT2024 (0.873 Justice AUC / 0.880 Case AUC).
+- **Structural & behavioral features:** Solicitor General net alignment
+  (`argument_sg_net()`, `+1` supporting petitioner, `-1` supporting respondent,
+  `0` neutral/absent), mid-sentence advocate interruptions (`--`, `j_lcut`),
+  skepticism phrases (`j_lsk`, used in the zero-API fallback), and
+  ideological-bloc log word ratios (`lw_own_bloc`, `lw_opp_bloc`), plus a
+  per-Justice intercept. Including silent seated Justices via `term_court()`
+  (filtered to the argument date) lets bloc peers and SG alignment inform silent
+  Justices rather than dropping them from the panel.
+- **Graceful fallback:** when `arguments/lean_scores.json` has no entry for an
+  argument (e.g., if `TYPESAFE_API_KEY` is unavailable), `justice_leans()`
+  automatically falls back to `justice_fallback` + `panel_fallback` (the
+  zero-API Option A model: 73.5% Justice / 73.9% Case accuracy), and retains the
+  v1 coefficients for minimal inputs.
 
 ### Reading
 
-The signal is real, stable across Terms, and calibrated — but at the case level
-it is a refinement of a strong base rate, not a lever that flips many calls. It
-is more informative Justice by Justice. A Navigator column would be honest as
-"post-argument lean", shown as a probability with the base rate beside it,
-never as a call.
+With v2, the signal is strong at both the Justice level (0.801 AUC, Brier
+0.1710 vs. 0.2319 baseline) and the case level (0.766 AUC, 77.1% accuracy,
+Brier 0.1704 vs. 0.2097 baseline), and spreads cleanly across petitioner and
+respondent wins. It remains an estimate — not a prediction about any single
+case — and is always shown as a probability beside the historical petitioner
+win rate.
 
-Open: per-Justice "pleasantness"/tone measures; interruptions (turns ending in
-`--`); whether the seriatim round (OT2021–) changes the signal; the synced
-reader (forced alignment against the Court's audio).
+Open: whether the post-OT2021 seriatim questioning round carries a distinct
+signal from the free-for-all phase; incorporating merits-brief / lower-court
+ideological priors alongside argument questioning.
