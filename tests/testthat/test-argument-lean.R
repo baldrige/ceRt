@@ -63,14 +63,36 @@ test_that("argument_sg_net and argument_turn_cues extract SG alignment, interrup
   expect_true(rob$j_lsk > 0)
 })
 
-test_that("committed data/argument_lean.json v2 loads and scores both Jev and Option A fallback paths", {
+test_that("correlated_majority is symmetric, matches pbinom as rho -> 0, and tempers extremity under positive correlation", {
+  blocs9 <- c(rep("cons", 6), rep("lib", 3))
+  # Symmetry at 0.5
+  expect_equal(correlated_majority(rep(0.5, 9), blocs9, 0.72, 0.86, 0.40), 0.5, tolerance = 1e-4)
+  # Near-zero correlation reproduces independent Poisson-binomial
+  p_mix <- c(0.75, 0.70, 0.80, 0.65, 0.72, 0.68, 0.35, 0.40, 0.30)
+  expect_equal(
+    correlated_majority(p_mix, blocs9, rho_cons = 0.002, rho_lib = 0.002, rho_cross = 0.001),
+    pbinom_majority(p_mix),
+    tolerance = 1e-3
+  )
+  # Positive correlation tempers overconfident independent P(>=5) toward 0.5
+  p_hi <- rep(0.70, 9)
+  expect_lt(correlated_majority(p_hi, blocs9, 0.72, 0.86, 0.40), pbinom_majority(p_hi))
+  expect_gt(correlated_majority(p_hi, blocs9, 0.72, 0.86, 0.40), 0.65)
+})
+
+test_that("committed data/argument_lean.json v3 loads and scores both Jev and Option A fallback paths", {
   model <- load_argument_lean(file.path(REPO_ROOT, "data/argument_lean.json"))
   expect_false(is.null(model))
-  expect_equal(model$version, "v2")
+  expect_equal(model$version, "v3")
   expect_false(is.null(model$justice_v2))
+  expect_false(is.null(model$justice_v2$b1_slope_offset))
   expect_false(is.null(model$panel_v2))
+  expect_equal(model$panel_v2$mode, "correlated_probit")
   expect_false(is.null(model$justice_fallback))
   expect_false(is.null(model$panel_fallback))
+  expect_equal(model$panel_fallback$mode, "correlated_probit")
+  # Empirical-Bayes shrunk slopes: Jackson > Roberts
+  expect_gt(model$justice_v2$b1_slope_offset$Jackson, model$justice_v2$b1_slope_offset$Roberts)
 
   p <- mk_tx()
   sides <- argument_sides(p)
@@ -82,9 +104,9 @@ test_that("committed data/argument_lean.json v2 loads and scores both Jev and Op
   expect_equal(nrow(jl_fb), 9L)
   expect_true(all(is.finite(jl_fb$p) & jl_fb$p > 0 & jl_fb$p < 1))
   p_fb <- case_lean(model, sides, jl = jl_fb)
-  expect_true(is.finite(p_fb) && p_fb > 0.7)
+  expect_true(is.finite(p_fb) && p_fb > 0.5 && p_fb < 1)
 
-  # Primary v2 Jev path
+  # Primary v3 Jev path
   jev_mock <- list(justices = list(
     Roberts = list(score = 1.6),
     Alito   = list(score = 1.8),
@@ -95,7 +117,7 @@ test_that("committed data/argument_lean.json v2 loads and scores both Jev and Op
   expect_equal(attr(jl_v2, "lean_source"), "v2_jev")
   expect_equal(nrow(jl_v2), 9L)
   p_v2 <- case_lean(model, sides, jl = jl_v2)
-  expect_true(is.finite(p_v2) && p_v2 > 0.75)
+  expect_true(is.finite(p_v2) && p_v2 > 0.5 && p_v2 < 1)
 
   # Legacy v1 case_lean(model, sides) without jl still works cleanly
   p_v1 <- case_lean(model, sides)

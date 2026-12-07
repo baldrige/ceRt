@@ -1,18 +1,21 @@
 # R/argument_lean.R -- the post-argument lean: who the bench's questioning favours.
 #
-# v2 (2026-12): fitted by .github/scripts/train_argument_lean.R on every decided
+# v3 (2026-12): fitted by .github/scripts/train_argument_lean.R on every decided
 # argument since OT2017 and stored as plain coefficients in
 # data/argument_lean.json (small, diffable, no model object to deserialise):
 #
-#   justice_v2       P(Justice votes pet) ~ Justice + Jev questioning stance
-#                    (own, own-bloc peers, opposing bloc) + SG/U.S. alignment +
-#                    mid-sentence interruptions + own/opposing bloc word ratios
+#   justice_v2       P(Justice votes pet) ~ Justice + shrunk per-Justice Jev
+#                    questioning stance slope + own-bloc peers + opposing bloc +
+#                    SG/U.S. alignment + mid-sentence interruptions + skepticism
+#                    cues + own/opposing bloc word ratios + argument length +
+#                    cross-bench Jev stance dispersion (b1_sd)
 #   justice_fallback Zero-API Option A fallback when arguments/lean_scores.json
 #                    has not scored an argument yet (bloc word ratios + SG +
-#                    interruptions + skepticism cues)
-#   panel_v2 /       Platt-calibrated bottom-up Poisson-binomial P(>= majority)
-#   panel_fallback   derived directly from the panel's individual Justice leans,
-#                    so the headline case lean and the Justice table agree
+#                    interruptions + skepticism cues + argument length)
+#   panel_v2 /       Exact deterministic correlated-probit P(>= majority) via
+#   panel_fallback   15-node Gauss-Hermite quadrature over a latent case +
+#                    ideological-bloc factor structure matching the observed
+#                    within-bloc and cross-bloc residual covariance
 #   justice0         Justice intercept alone (each Justice's usual petitioner rate)
 #   case / justice   Legacy v1 coefficients retained for backward compatibility.
 #
@@ -203,6 +206,75 @@ pbinom_majority <- function(probs) {
   sum(dp[(k + 1L):length(dp)])
 }
 
+.pbinom_dist <- function(probs) {
+  dp <- 1
+  for (p in probs) dp <- c(dp * (1 - p), 0) + c(0, dp * p)
+  dp
+}
+
+# 15-node Gauss-Hermite quadrature for standard normal N(0, 1) via Golub-Welsch.
+.LEAN_GH15 <- local({
+  n <- 15L; i <- seq_len(n - 1L); J <- matrix(0, n, n)
+  J[cbind(i, i + 1L)] <- sqrt(i); J[cbind(i + 1L, i)] <- sqrt(i)
+  eg <- eigen(J, symmetric = TRUE); ord <- order(eg$values)
+  list(x = eg$values[ord], w = eg$vectors[1, ord]^2)
+})
+
+#' Exact deterministic P(sum(votes) >= majority) under a hierarchical
+#' correlated-probit latent-factor model:
+#'   Z_j = qnorm(p_j) + sqrt(rho_cross)*U_0 + sqrt(rho_b - rho_cross)*U_b + sqrt(1 - rho_b)*eps_j
+#' Marginals satisfy P(Z_j > 0) == p_j exactly, while reproducing within-bloc
+#' (rho_cons, rho_lib) and cross-bloc (rho_cross) vote residual correlations.
+correlated_majority <- function(probs, blocs, rho_cons = 0.72, rho_lib = 0.86, rho_cross = 0.40) {
+  probs <- as.numeric(probs)
+  blocs <- as.character(blocs)
+  ok <- is.finite(probs) & !is.na(probs)
+  probs <- pmin(pmax(probs[ok], 1e-5), 1 - 1e-5)
+  blocs <- blocs[ok]
+  n <- length(probs)
+  if (!n) return(NA_real_)
+  need <- as.integer(ceiling((n + 1L) / 2L))
+  thr <- stats::qnorm(probs)
+
+  # Enforce valid PSD factor hierarchy: 0 <= rho_cross <= min(rho_cons, rho_lib) < 0.99
+  rc0  <- max(0, min(as.numeric(rho_cross), as.numeric(rho_cons) - 1e-4, as.numeric(rho_lib) - 1e-4))
+  rc_c <- max(rc0 + 1e-4, min(as.numeric(rho_cons), 0.98))
+  rc_l <- max(rc0 + 1e-4, min(as.numeric(rho_lib),  0.98))
+
+  sc0  <- sqrt(rc0)
+  sc_c <- sqrt(rc_c - rc0); sd_c <- sqrt(1 - rc_c)
+  sc_l <- sqrt(rc_l - rc0); sd_l <- sqrt(1 - rc_l)
+  sd_o <- sqrt(1 - rc0)
+
+  idx_c <- which(blocs == "cons")
+  idx_l <- which(blocs == "lib")
+  idx_o <- which(!(blocs %in% c("cons", "lib")))
+
+  x <- .LEAN_GH15$x; w <- .LEAN_GH15$w; m <- length(x)
+  tot <- 0
+  for (i0 in seq_len(m)) {
+    u0 <- x[i0]
+    if (length(idx_c)) {
+      dc <- numeric(length(idx_c) + 1L)
+      base_c <- thr[idx_c] + sc0 * u0
+      for (ic in seq_len(m)) dc <- dc + w[ic] * .pbinom_dist(stats::pnorm((base_c + sc_c * x[ic]) / sd_c))
+    } else dc <- 1
+
+    if (length(idx_l)) {
+      dl <- numeric(length(idx_l) + 1L)
+      base_l <- thr[idx_l] + sc0 * u0
+      for (il in seq_len(m)) dl <- dl + w[il] * .pbinom_dist(stats::pnorm((base_l + sc_l * x[il]) / sd_l))
+    } else dl <- 1
+
+    do <- if (length(idx_o)) .pbinom_dist(stats::pnorm((thr[idx_o] + sc0 * u0) / sd_o)) else 1
+
+    d_all <- stats::convolve(dc, rev(dl), type = "open")
+    if (length(do) > 1L) d_all <- stats::convolve(d_all, rev(do), type = "open")
+    tot <- tot + w[i0] * sum(d_all[(need + 1L):length(d_all)])
+  }
+  min(max(tot, 1e-6), 1 - 1e-6)
+}
+
 #' U.S. / Solicitor General alignment from transcript segment headers (party or
 #' amicus) and optional case caption: +1 supporting petitioner, -1 supporting
 #' respondent, 0 neither/both.
@@ -286,8 +358,23 @@ case_lean <- function(model, sides, jl = NULL) {
            else if (identical(src, "v2_stats") && !is.null(model$panel_fallback)) model$panel_fallback
            else NULL
     if (!is.null(cal)) {
+      if (identical(cal$mode, "correlated_probit") && "name" %in% names(jl)) {
+        blocs <- if_else(jl$name %in% LEAN_CONS_BLOC, "cons",
+                         if_else(jl$name %in% LEAN_LIB_BLOC, "lib", "other"))
+        pc <- correlated_majority(jl$p, blocs,
+                                  rho_cons = cal$rho_cons %||% 0.72,
+                                  rho_lib = cal$rho_lib %||% 0.86,
+                                  rho_cross = cal$rho_cross %||% 0.40)
+        if (!is.na(pc)) {
+          if (!is.null(cal$intercept) && !is.null(cal$logit_pb)) {
+            lp <- qlogis(min(max(pc, 1e-4), 1 - 1e-4))
+            return(plogis(cal$intercept + cal$logit_pb * lp))
+          }
+          return(pc)
+        }
+      }
       pb <- pbinom_majority(jl$p)
-      if (!is.na(pb)) {
+      if (!is.na(pb) && !is.null(cal$intercept) && !is.null(cal$logit_pb)) {
         lp <- qlogis(min(max(pb, 1e-4), 1 - 1e-4))
         return(plogis(cal$intercept + cal$logit_pb * lp))
       }
@@ -322,9 +409,12 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
     p0 = plogis(m0$intercept + vapply(name, function(j) off(m0$offset, j), numeric(1)))
   )
 
-  # Extract v2 transcript/structural features
+  # Extract transcript/structural features
   cues <- argument_turn_cues(p)
   sg_net <- argument_sg_net(p, caption = caption)
+  tot_words <- if (is.data.frame(p$turns) && "words" %in% names(p$turns)) {
+    sum(p$turns$words, na.rm = TRUE)
+  } else NA_real_
   out <- out |>
     left_join(cues$per_j, by = "name") |>
     mutate(
@@ -343,6 +433,9 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
 
   if (has_jev) {
     m <- model$justice_v2
+    log_words_c <- if (is.finite(tot_words) && tot_words > 0 && !is.null(m$log_words_c)) {
+      log(max(tot_words, 100)) - as.numeric(m$log_words_ref %||% 9.4202)
+    } else 0
     b1_raw <- vapply(out$name, function(j) {
       rec <- j_map[[j]]
       if (is.list(rec) && !is.null(rec$score) && is.finite(as.numeric(rec$score))) as.numeric(rec$score)
@@ -359,17 +452,23 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
     }, numeric(1))
     b1_opp_bloc <- ifelse(out$.bloc == "cons", b1_lib,
                           ifelse(out$.bloc == "lib", b1_cons, 0))
+    b1_sd <- if (sum(b1_has) >= 2L) stats::sd(b1_val[b1_has]) else 0
+    slope_j <- as.numeric(m$b1_score) +
+      if (is.list(m$b1_slope_offset)) vapply(out$name, function(j) off(m$b1_slope_offset, j), numeric(1)) else 0
     out <- out |> mutate(
       b1_score = b1_val,
       p = plogis(
         m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
-          m$b1_score     * b1_val +
-          m$b1_own_peers * b1_own_peers +
-          m$b1_opp_bloc  * b1_opp_bloc +
-          m$sg_net       * sg_net +
-          m$j_lcut       * j_lcut +
-          m$lw_own_bloc  * lw_own_bloc +
-          m$lw_opp_bloc  * lw_opp_bloc
+          slope_j                     * b1_val +
+          m$b1_own_peers              * b1_own_peers +
+          m$b1_opp_bloc               * b1_opp_bloc +
+          m$sg_net                    * sg_net +
+          m$j_lcut                    * j_lcut +
+          as.numeric(m$j_lsk %||% 0)  * j_lsk +
+          m$lw_own_bloc               * lw_own_bloc +
+          m$lw_opp_bloc               * lw_opp_bloc +
+          as.numeric(m$log_words_c %||% 0) * log_words_c +
+          as.numeric(m$b1_sd %||% 0)  * b1_sd
       )
     )
     out <- out |> select(-.bloc)
@@ -379,6 +478,9 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
 
   if (!is.null(model$justice_fallback)) {
     m <- model$justice_fallback
+    log_words_c <- if (is.finite(tot_words) && tot_words > 0 && !is.null(m$log_words_c)) {
+      log(max(tot_words, 100)) - as.numeric(m$log_words_ref %||% 9.4202)
+    } else 0
     out <- out |> mutate(
       p = plogis(
         m$intercept + vapply(name, function(j) off(m$offset, j), numeric(1)) +
@@ -386,7 +488,8 @@ justice_leans <- function(model, p, sides, caption = NULL, jev_scores = NULL, pa
           m$lw_opp_bloc * lw_opp_bloc +
           m$sg_net      * sg_net +
           m$j_lcut      * j_lcut +
-          m$j_lsk       * j_lsk
+          m$j_lsk       * j_lsk +
+          as.numeric(m$log_words_c %||% 0) * log_words_c
       )
     )
     out <- out |> select(-.bloc)

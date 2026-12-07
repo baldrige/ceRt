@@ -30,7 +30,9 @@ READERS_FILE <- "readers.json"
 # r4: a playback-speed control (1x-2x).
 # r5: argument lean v2 (per-Justice Jev questioning stance + bloc/SG/interruptions
 #     + bottom-up calibrated Poisson-binomial panel probability, with Option A fallback).
-READER_TEMPLATE_VERSION <- "r5"
+# r6: argument lean v3 (adds skepticism cues, argument length, bench dispersion,
+#     shrunk per-Justice Jev slopes, and Gauss-Hermite correlated-probit panel aggregation).
+READER_TEMPLATE_VERSION <- "r6"
 READER_ORDER <- c("Roberts", "Kennedy", "Thomas", "Ginsburg", "Breyer", "Alito", "Sotomayor",
                   "Kagan", "Gorsuch", "Kavanaugh", "Barrett", "Jackson")
 
