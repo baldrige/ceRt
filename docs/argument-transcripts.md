@@ -66,7 +66,7 @@ before the Navigator and the docket pages (both link the result):
    skipped; never fatal when `TYPESAFE_API_KEY` is absent). For a full
    backfill or rubric/model bump, dispatch `argument-lean-scores.yml` (~550
    arguments finish in under a minute).
-3. **`render_argument_readers()`** (`R/argument_reader.R`, template `r5`)
+3. **`render_argument_readers()`** (`R/argument_reader.R`, template `r6`)
    writes every page, the shared `arguments/reader.js`, `arguments/readers.json`
    (docket → page), `arguments/recent.json`, and `arguments/leans.json`
    (case-level and per-Justice leans plus questioning totals, consumed by the
@@ -79,7 +79,7 @@ before the Navigator and the docket pages (both link the result):
    fetch. The Justices' votes come from the Justices section's
    `justices/lineups.json`.
 4. The lean is scored with the coefficients in **`data/argument_lean.json`**
-   (`R/argument_lean.R`, `version: "v2"`), which `train_argument_lean.R`
+   (`R/argument_lean.R`, `version: "v3"`), which `train_argument_lean.R`
    writes. Retrain after a Term's decisions are in: `transcript_parse.R` →
    `transcript_backtest.R` → backfill `data-raw/argument_lean_jev.json` (or
    copy `arguments/lean_scores.json`) → `train_argument_lean.R`, then commit
@@ -309,19 +309,26 @@ published `justices/lineups.json` through `decision_votes()`. Every fit is
 | raw rule: side with more Justice **turns** loses | 54.6% | — | — |
 | raw rule: side with more Justice **words** loses | 56.8% | — | — |
 | v1: logistic on log(resp/pet) turns and words | 72.0% | 0.197 | 0.635 |
-| v2 fallback (zero-API): bloc + SG + cues → calibrated `P(≥5)` | 73.9% | 0.1753 | 0.750 |
-| **v2 full: Jev stance + bloc + SG + interrupts → calibrated `P(≥5)`** | **77.1%** | **0.1704** | **0.766** |
+| v2: Jev stance + bloc + SG + cuts → Platt `P(≥5)` | 77.1% | 0.1704 | 0.766 |
+| v3 fallback (zero-API): bloc + SG + cues + length → correlated probit | 73.7% | 0.1723 | 0.753 |
+| **v3 full: + skepticism + length + `b1_sd` + shrunk slopes → correlated probit** | **77.8%** | **0.1619** | **0.781** |
 
 - **v1** fit a separate aggregate logistic regression on case-level word and
   turn ratios (words carried the signal, turns n.s.). Because the base rate is
   ~70.5%, it rarely flipped a call and achieved 0.635 AUC.
-- **v2** (shipped 2026-12-07) drops the aggregate case model in favor of
-  **bottom-up panel aggregation**: each seated Justice gets an individual
-  petitioner-vote probability `p_j`, `pbinom_majority()` computes the exact
-  Poisson-binomial probability `P(≥5)` (generalized to `floor(n/2) + 1` for
-  eight-Justice benches), and a two-parameter Platt calibration (`panel_v2` /
-  `panel_fallback`) maps `qlogis(P(≥5))` to the case-level probability to
-  account for residual vote correlation across Justices.
+- **v2** switched to bottom-up aggregation via independent Poisson-binomial
+  `pbinom_majority()` plus Platt calibration. Residual diagnostics showed a
+  strong within-case, block-structured cross-Justice residual correlation
+  (`ICC = 0.484`: mean `r = 0.61` within the conservative bloc, `0.73` within
+  the liberal bloc, `0.34` cross-bloc), which made independent `P(≥5)`
+  overconfident.
+- **v3** (shipped 2026-12-07) replaces independent `pbinom_majority()` + Platt
+  with an exact deterministic **hierarchical correlated-probit** aggregator
+  (`correlated_majority()` via 15-node Gauss-Hermite quadrature over latent
+  case + bloc factors matching the observed residual covariance:
+  `rho_cons = 0.717`, `rho_lib = 0.872`, `rho_cross = 0.381`). It is naturally
+  calibrated without Platt compression and cuts case Brier from `0.1704` to
+  `0.1619` while raising case AUC from `0.766` to `0.781`.
 
 ### Justice level (4,408 votes, OT2017–OT2025, leave-one-Term-out)
 
@@ -329,10 +336,12 @@ published `justices/lineups.json` through `decision_votes()`. Every fit is
 | --- | --- | --- | --- |
 | Justice's own petitioner rate | 63.4% | 0.2319 | — |
 | v1: + own imbalance + bench imbalance | 67.5% | 0.208 | 0.696 |
-| v2 fallback (zero-API): bloc word ratios + SG + interruptions + skepticism | 73.5% | 0.1772 | 0.786 |
-| **v2 full: Jev questioning stance + bloc peers + SG + interruptions + bloc words** | **75.0%** | **0.1710** | **0.801** |
+| v2: Jev stance + bloc peers + SG + cuts + bloc words | 75.0% | 0.1710 | 0.801 |
+| v3 fallback (zero-API): bloc words + SG + cuts + skepticism + length | 73.7% | 0.1757 | 0.789 |
+| **v3 full: + skepticism + length + `b1_sd` + shrunk per-Justice slopes** | **76.0%** | **0.1654** | **0.813** |
 
-- **Per-Justice questioning stance (`b1_score`, `b1_own_peers`, `b1_opp_bloc`):**
+- **Per-Justice questioning stance (`b1_score`, `b1_slope_offset`,
+  `b1_own_peers`, `b1_opp_bloc`, `b1_sd`):**
   `.github/scripts/argument_lean/score_site.py` sends each speaking Justice's
   anonymized questioning turns (advocate names stripped, party captions omitted)
   grouped into petitioner vs. respondent phases to `typesafe:jev-1.13.0` on a
@@ -341,28 +350,35 @@ published `justices/lineups.json` through `decision_votes()`. Every fit is
   probabilities. Memorization checks on OT2024–OT2025 confirmed that isolated
   single-turn scoring matched full-Justice AUC (0.850) and post-cutoff OT2025
   scored higher than pre-cutoff OT2024 (0.873 Justice AUC / 0.880 Case AUC).
+  In v3, L2-shrunk per-Justice `b1_score` slope offsets (`lambda = 15`) capture
+  style differences — transparent questioners (Jackson `0.70`, Gorsuch `0.53`,
+  Thomas `0.50`) get higher weight while devil's-advocate questioners (Roberts
+  `0.14`, Kavanaugh `0.18`) get tempered weight, with unseen future Justices
+  shrinking cleanly to the global slope (`0.36`). Cross-bench tone dispersion
+  (`b1_sd`) captures polarization (`z = -7.4`).
 - **Structural & behavioral features:** Solicitor General net alignment
   (`argument_sg_net()`, `+1` supporting petitioner, `-1` supporting respondent,
   `0` neutral/absent), mid-sentence advocate interruptions (`--`, `j_lcut`),
-  skepticism phrases (`j_lsk`, used in the zero-API fallback), and
-  ideological-bloc log word ratios (`lw_own_bloc`, `lw_opp_bloc`), plus a
-  per-Justice intercept. Including silent seated Justices via `term_court()`
-  (filtered to the argument date) lets bloc peers and SG alignment inform silent
-  Justices rather than dropping them from the panel.
+  skepticism phrases (`j_lsk`, `z = +3.8` even alongside Jev), centered log
+  argument length (`log_words_c`, `z = +8.0` — short, quiet arguments tend to
+  affirm), and ideological-bloc log word ratios (`lw_own_bloc`, `lw_opp_bloc`),
+  plus a per-Justice intercept. Including silent seated Justices via
+  `term_court()` (filtered to the argument date) lets bloc peers and SG
+  alignment inform silent Justices rather than dropping them from the panel.
 - **Graceful fallback:** when `arguments/lean_scores.json` has no entry for an
   argument (e.g., if `TYPESAFE_API_KEY` is unavailable), `justice_leans()`
   automatically falls back to `justice_fallback` + `panel_fallback` (the
-  zero-API Option A model: 73.5% Justice / 73.9% Case accuracy), and retains the
-  v1 coefficients for minimal inputs.
+  zero-API Option A model: 73.7% Justice / 73.7% Case accuracy, `0.1723` case
+  Brier), and retains the v1 coefficients for minimal inputs.
 
 ### Reading
 
-With v2, the signal is strong at both the Justice level (0.801 AUC, Brier
-0.1710 vs. 0.2319 baseline) and the case level (0.766 AUC, 77.1% accuracy,
-Brier 0.1704 vs. 0.2097 baseline), and spreads cleanly across petitioner and
-respondent wins. It remains an estimate — not a prediction about any single
-case — and is always shown as a probability beside the historical petitioner
-win rate.
+With v3, the signal is strong at both the Justice level (0.813 AUC, 76.0%
+accuracy, Brier 0.1654 vs. 0.2319 baseline) and the case level (0.781 AUC,
+77.8% accuracy, Brier 0.1619 vs. 0.2097 baseline), and spreads cleanly across
+petitioner and respondent wins. It remains an estimate — not a prediction about
+any single case — and is always shown as a probability beside the historical
+petitioner win rate.
 
 Open: whether the post-OT2021 seriatim questioning round carries a distinct
 signal from the free-for-all phase; incorporating merits-brief / lower-court
