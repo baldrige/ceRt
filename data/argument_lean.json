@@ -1,5 +1,6 @@
 {
-  "fitted": "2026-10-02",
+  "version": "v2",
+  "fitted": "2026-12-07",
   "base_rate": 0.7045,
   "case": {
     "intercept": 0.984303,
@@ -42,17 +43,77 @@
       "Thomas": -0.066791
     }
   },
+  "justice_fallback": {
+    "intercept": 0.525346,
+    "offset": {
+      "Alito": 0,
+      "Barrett": 0.438071,
+      "Breyer": 0.250868,
+      "Ginsburg": 0.014252,
+      "Gorsuch": 0.076499,
+      "Jackson": 0.504998,
+      "Kagan": 0.22869,
+      "Kavanaugh": 0.287005,
+      "Kennedy": 0.506101,
+      "Roberts": 0.373264,
+      "Sotomayor": 0.234584,
+      "Thomas": -0.163594
+    },
+    "lw_own_bloc": 0.971445,
+    "lw_opp_bloc": -0.077655,
+    "sg_net": 0.640941,
+    "j_lcut": 0.354027,
+    "j_lsk": 0.323681
+  },
+  "panel_fallback": {
+    "intercept": 0.246124,
+    "logit_pb": 0.438377
+  },
   "backtest": {
     "terms": "OT2017–OT2025",
-    "case_n": 511,
-    "case_base_acc": 0.705,
-    "case_model_acc": 0.72,
-    "case_base_brier": 0.2094,
-    "case_model_brier": 0.1972,
+    "case_n": 510,
+    "case_base_acc": 0.704,
+    "case_model_acc": 0.771,
+    "case_base_brier": 0.2097,
+    "case_model_brier": 0.1704,
+    "case_model_auc": 0.766,
     "justice_n": 4408,
     "justice_base_acc": 0.634,
-    "justice_model_acc": 0.675,
+    "justice_model_acc": 0.75,
     "justice_base_brier": 0.2319,
-    "justice_model_brier": 0.2083
+    "justice_model_brier": 0.171,
+    "justice_model_auc": 0.801,
+    "fallback_case_acc": 0.739,
+    "fallback_case_brier": 0.1753,
+    "fallback_justice_acc": 0.735,
+    "fallback_justice_brier": 0.1772
+  },
+  "justice_v2": {
+    "intercept": 0.820519,
+    "offset": {
+      "Alito": 0,
+      "Barrett": 0.455548,
+      "Breyer": 0.392102,
+      "Ginsburg": 0.139251,
+      "Gorsuch": 0.099837,
+      "Jackson": 0.523858,
+      "Kagan": 0.344181,
+      "Kavanaugh": 0.328251,
+      "Kennedy": 0.613623,
+      "Roberts": 0.409436,
+      "Sotomayor": 0.292194,
+      "Thomas": -0.171724
+    },
+    "b1_score": 0.328248,
+    "b1_own_peers": 0.581766,
+    "b1_opp_bloc": 0.246669,
+    "sg_net": 0.609298,
+    "j_lcut": 0.252063,
+    "lw_own_bloc": 0.509341,
+    "lw_opp_bloc": -0.191829
+  },
+  "panel_v2": {
+    "intercept": 0.27353,
+    "logit_pb": 0.41509
   }
 }

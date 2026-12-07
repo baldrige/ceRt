@@ -105,7 +105,7 @@ DERIVED='cases/.manifest.json cases/search.json cases/grants.json cases/forecast
          dashboards/petition_signals_cache.json arguments/qp_cache.json
          conferences/sg_views_cache.json applications/applications.json
          cases/subjects.json arguments/transcripts.json arguments/readers.json arguments/recent.json
-         arguments/podcast_enclosures.json'
+         arguments/podcast_enclosures.json arguments/lean_scores.json'
 
 git config user.name  "github-actions[bot]"
 git config user.email "github-actions[bot]@users.noreply.github.com"

@@ -518,6 +518,8 @@ new_args <- tryCatch({
   if (length(nk)) {
     need <- setdiff(unique(unlist(lapply(idx_now[nk], function(e) c(e$dkt, unlist(e$dkts))))), ot$dkt)
     got <- if (length(need)) tryCatch(fetch_cases(need), error = function(e) NULL) else NULL
+    # Score newly parsed arguments with Jev (incremental, never fatal).
+    tryCatch(refresh_lean_scores(site_dir, max_new = 12L), error = function(e) NULL)
     render_argument_readers(site_dir, bind_rows(ot, got), only_keys = nk, fetch_max = 0L)
     # Their case pages, now that readers.json names the argument page: the link
     # ("Argued ... Listen and read") is in a case page's render key, but nothing

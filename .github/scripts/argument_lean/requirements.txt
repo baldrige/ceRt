@@ -1,0 +1,1 @@
+pydantic-ai-slim[typesafe]==2.51.0
