@@ -485,15 +485,32 @@ note_for <- function(days) sprintf(paste0(
 # renderers wrote -- see R/site_calendar.R for why this is a file and not a
 # computation. Filtered against today on every build, so a manifest written a
 # week ago cannot advertise a conference that has already happened.
+#
+# Opinion days live in dashboards/upcoming_opinions.json (owned exclusively by
+# daily.yml, which runs three times a day): the Court often adds "The Court may
+# announce opinions" to a sitting day's "Today at the Court" panel the afternoon
+# before, while leaving the calendar grid label as "Argument Day".
+source("R/court_calendar.R")
+up_op_path <- file.path(dash_dir, "upcoming_opinions.json")
+up_op <- tryCatch(
+  upcoming_opinions(fetch_upcoming_opinions(cal = read_court_calendar(site_dir))),
+  error = function(e) { cat("Upcoming opinion days skipped:", conditionMessage(e), "\n"); NULL }
+)
+if (!is.null(up_op)) {
+  write_upcoming(up_op, up_op_path)
+  cat("Upcoming opinion days:", nrow(up_op),
+      if (nrow(up_op)) paste0(" (next ", format(up_op$date[1], "%b %e"), ")") else "", "\n")
+}
 upcoming <- tryCatch(read_upcoming(c(
   file.path(site_dir, "conferences", "upcoming.json"),
   file.path(site_dir, "conferences", "upcoming_orders.json"),
+  up_op_path,
   file.path(site_dir, "arguments",   "upcoming.json"))), error = function(e) NULL)
 cat("Upcoming events on the landing page:",
     if (is.null(upcoming)) 0 else nrow(upcoming), "\n")
 calendar <- calendar_panel(
   upcoming,
-  note = "The next conferences, order lists and argument days on the Court's calendar.")
+  note = "The next conferences, order lists, opinion days and argument days on the Court's calendar.")
 
 # New oral arguments, the day they are heard. The Court posts each transcript
 # that afternoon; the weekly conferences run builds the argument pages, so an

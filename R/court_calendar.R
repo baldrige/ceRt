@@ -96,6 +96,57 @@ parse_court_calendar <- function(html) {
   stats::setNames(as.list(val[ok]), nm[ok])
 }
 
+# ---- Today at the Court (daily notice panel) -----------------------------------
+
+#' Plain text inside the home page's "Today at the Court" panel
+#' (`#ctl00_MainEditable_RadEditToday`), or "" when absent. Reading only this
+#' container avoids false positives from the static Calendar Info/Key legend
+#' lower on the page.
+parse_court_today <- function(html) {
+  if (is.null(html) || !length(html) || is.na(html[1]) || !nzchar(html[1])) return("")
+  m <- regmatches(html[1], regexpr(
+    '(?s)<div[^>]*id="ctl00_MainEditable_RadEditToday"[^>]*>.*?</div>',
+    html[1], perl = TRUE, ignore.case = TRUE
+  ))
+  if (!length(m)) return("")
+  txt <- gsub("<[^>]+>", " ", m[1])
+  txt <- gsub("&nbsp;", " ", txt, fixed = TRUE)
+  txt <- gsub("&amp;", "&", txt, fixed = TRUE)
+  txt <- gsub("&quot;", '"', txt, fixed = TRUE)
+  trimws(gsub("\\s+", " ", txt))
+}
+
+#' True when a "Today at the Court" panel announces that opinions may or will be
+#' issued on that day.
+court_today_has_opinions <- function(text) {
+  if (is.null(text) || !length(text) || is.na(text[1]) || !nzchar(text[1])) return(FALSE)
+  grepl(
+    "\\b(?:(?:may|will)\\s+announce|announc(?:e|ing|ement\\s+of)|issu(?:e|ing|ance\\s+of))\\s+opinions?\\b",
+    text[1], perl = TRUE, ignore.case = TRUE
+  )
+}
+
+#' Opinion days directly marked on a court calendar (`Opinion` or `Non-argument`
+#' labels, including combined labels like "Conference/Non-argument Day"):
+#' (date, detail, source).
+expected_opinion_days <- function(cal, as_of = Sys.Date()) {
+  empty <- data.frame(date = as.Date(character()), detail = character(),
+                      source = character(), stringsAsFactors = FALSE)
+  if (is.null(cal) || !nrow(cal)) return(empty)
+  hit <- !is.na(cal$date) & cal$date >= as.Date(as_of) &
+    grepl("Opinion|Non-argument", cal$label, ignore.case = TRUE)
+  if (!any(hit)) return(empty)
+  d <- cal[hit, , drop = FALSE]
+  d <- d[order(d$date), , drop = FALSE]
+  d <- d[!duplicated(d$date), , drop = FALSE]
+  data.frame(
+    date = as.Date(d$date),
+    detail = rep("Expected at 10 a.m.", nrow(d)),
+    source = rep("calendar", nrow(d)),
+    stringsAsFactors = FALSE
+  )
+}
+
 # ---- fetch ----------------------------------------------------------------------
 
 .months_between <- function(a, b) {
@@ -148,6 +199,98 @@ fetch_court_calendar <- function(from = Sys.Date(), to = as.Date("2100-01-01")) 
   cal <- cal[order(cal$date), , drop = FALSE]
   rownames(cal) <- NULL
   cal
+}
+
+#' Upcoming opinion days from two sources combined:
+#'   1. Standalone/combined "Opinion" and "Non-argument" days in the calendar.
+#'   2. The home page's "Today at the Court" notice (`RadEditToday`) for every
+#'      marked sitting/conference day in `[as_of, as_of + days]` -- the only
+#'      place the Court announces that an Argument Day (whose single calendar
+#'      label stays "Argument Day") may also begin with opinions.
+#'
+#' Makes 1 GET plus 1 postback per upcoming marked day in the window (typically
+#' 2-5 requests). Returns `(date, detail, source)` sorted by date.
+fetch_upcoming_opinions <- function(as_of = Sys.Date(), days = 14L, cal = NULL) {
+  as_of <- as.Date(as_of)
+  until <- as_of + as.integer(days)
+  base <- if (exists("scotus_req")) scotus_req(COURT_CAL_URL)
+          else httr2::req_user_agent(httr2::request(COURT_CAL_URL), "ceRt SCOTUS docketing dashboard (httr2)")
+  jar <- tempfile(fileext = ".cookies"); on.exit(unlink(jar), add = TRUE)
+  base <- httr2::req_cookie_preserve(base, jar)
+  html <- .court_cal_perform(base)
+
+  first <- function(d) as.Date(format(as.Date(d), "%Y-%m-01"))
+  months_want <- unique(c(first(as_of), first(until)))
+
+  live_cal_parts <- list()
+  found <- list()
+  add_hit <- function(d, detail, source) {
+    k <- format(as.Date(d), "%Y-%m-%d")
+    if (is.null(found[[k]])) found[[k]] <<- list(date = as.Date(d), detail = detail, source = source)
+  }
+
+  # Helper: check one day's RadEditToday panel (reusing the current HTML if already selected).
+  cur_selected <- function(h) {
+    m <- regmatches(h, regexec('Cal_SD"[^>]*value="\\[\\[(\\d{4}),(\\d{1,2}),(\\d{1,2})\\]\\]"', h, perl = TRUE))[[1]]
+    if (length(m) < 4L) return(as.Date(NA))
+    as.Date(sprintf("%s-%02d-%02d", m[2], as.integer(m[3]), as.integer(m[4])))
+  }
+
+  for (mi in seq_along(months_want)) {
+    mon <- months_want[mi]
+    view <- .court_cal_view(html)
+    if (view != mon) {
+      k <- .months_between(view, mon)
+      form <- .court_cal_hidden(html)
+      form[["__EVENTTARGET"]] <- COURT_CAL_TARGET
+      form[["__EVENTARGUMENT"]] <- sprintf("n:%d", k)
+      html <- .court_cal_perform(do.call(httr2::req_body_form, c(list(base), form)))
+      if (.court_cal_view(html) != mon) next
+    }
+    m <- parse_court_calendar(html)
+    m <- m[format(m$date, "%Y-%m") == format(mon, "%Y-%m"), , drop = FALSE]
+    live_cal_parts[[length(live_cal_parts) + 1L]] <- m
+
+    # Every marked non-holiday day in [as_of, until] inside this month (plus today if in this month).
+    cand <- sort(unique(c(
+      m$date[m$kind != "holiday" & m$date >= as_of & m$date <= until],
+      if (format(as_of, "%Y-%m") == format(mon, "%Y-%m")) as_of else as.Date(character())
+    )))
+    for (ci in seq_along(cand)) {
+      d <- cand[ci]
+      if (!identical(cur_selected(html), d)) {
+        form <- .court_cal_hidden(html)
+        form[["ctl00_MainEditable_Cal_SD"]] <- sprintf("[[%d,%d,%d]]",
+          as.integer(format(d, "%Y")), as.integer(format(d, "%m")), as.integer(format(d, "%d")))
+        form[["__EVENTTARGET"]] <- COURT_CAL_TARGET
+        form[["__EVENTARGUMENT"]] <- paste0("d:", format(d, "%Y-%m-%d"))
+        html <- .court_cal_perform(do.call(httr2::req_body_form, c(list(base), form)))
+      }
+      txt <- parse_court_today(html)
+      if (court_today_has_opinions(txt)) {
+        is_may <- grepl("\\bmay\\s+announce\\s+opinions?\\b", txt, perl = TRUE, ignore.case = TRUE)
+        add_hit(d, if (is_may) "May be announced at 10 a.m." else "Expected at 10 a.m.", "today_notice")
+      }
+    }
+  }
+
+  # Also include any standalone Opinion / Non-argument day from live or cached calendar.
+  all_cal <- do.call(rbind, c(live_cal_parts, if (is.data.frame(cal) && nrow(cal)) list(cal) else list()))
+  if (!is.null(all_cal) && nrow(all_cal)) {
+    cal_ops <- expected_opinion_days(all_cal, as_of = as_of)
+    for (i in seq_len(nrow(cal_ops))) add_hit(cal_ops$date[i], cal_ops$detail[i], cal_ops$source[i])
+  }
+
+  if (!length(found)) {
+    return(data.frame(date = as.Date(character()), detail = character(),
+                      source = character(), stringsAsFactors = FALSE))
+  }
+  out <- do.call(rbind, lapply(found, function(x) {
+    data.frame(date = x$date, detail = x$detail, source = x$source, stringsAsFactors = FALSE)
+  }))
+  out <- out[order(out$date), , drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 # ---- the order lists ------------------------------------------------------------
