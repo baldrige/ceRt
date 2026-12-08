@@ -5,8 +5,15 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-07T12:00:00-05:00</updated>
+  <updated>2026-12-08T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Docket for December 8, 2026</title>
+    <link href="https://supremecourt.report/dashboards/dash_2026-12-08.html"/>
+    <id>https://supremecourt.report/dashboards/dash_2026-12-08.html</id>
+    <updated>2026-12-08T12:00:00-05:00</updated>
+    <summary>Petitions and applications docketed on December 8, 2026.</summary>
+  </entry>
   <entry>
     <title>Order List, December 7, 2026</title>
     <link href="https://supremecourt.report/orders/2026-12-07.html"/>
@@ -202,13 +209,6 @@
     <id>https://supremecourt.report/dashboards/dash_2026-11-12.html</id>
     <updated>2026-11-12T12:00:00-05:00</updated>
     <summary>Petitions and applications docketed on November 12, 2026.</summary>
-  </entry>
-  <entry>
-    <title>Docket for November 10, 2026</title>
-    <link href="https://supremecourt.report/dashboards/dash_2026-11-10.html"/>
-    <id>https://supremecourt.report/dashboards/dash_2026-11-10.html</id>
-    <updated>2026-11-10T12:00:00-05:00</updated>
-    <summary>Petitions and applications docketed on November 10, 2026.</summary>
   </entry>
   <entry>
     <title>Order List, November 9, 2026</title>
