@@ -25497,6 +25497,57 @@
       }
     }
   },
+  "2026/25-1017": {
+    "by": "typesafe:jev-1.13.0|bfc55f9ec58c",
+    "hash": "e701983045b65c98",
+    "justices": {
+      "Alito": {
+        "confidence": 0.47,
+        "label": "much_harder_on_resp",
+        "score": 1.26
+      },
+      "Barrett": {
+        "confidence": 0.16,
+        "label": "harder_on_resp",
+        "score": 0.45
+      },
+      "Gorsuch": {
+        "confidence": 0.19,
+        "label": "harder_on_resp",
+        "score": 0.41
+      },
+      "Jackson": {
+        "confidence": 0.82,
+        "label": "much_harder_on_pet",
+        "score": -1.86
+      },
+      "Kagan": {
+        "confidence": 0.99,
+        "label": "much_harder_on_pet",
+        "score": -1.99
+      },
+      "Kavanaugh": {
+        "confidence": 0.86,
+        "label": "much_harder_on_pet",
+        "score": -1.89
+      },
+      "Roberts": {
+        "confidence": 0.59,
+        "label": "much_harder_on_resp",
+        "score": 1.4
+      },
+      "Sotomayor": {
+        "confidence": 0.94,
+        "label": "much_harder_on_pet",
+        "score": -1.93
+      },
+      "Thomas": {
+        "confidence": 0.2,
+        "label": "harder_on_pet",
+        "score": 0.08
+      }
+    }
+  },
   "2026/25-159": {
     "by": "typesafe:jev-1.13.0|bfc55f9ec58c",
     "hash": "2266ea137164e45b",
