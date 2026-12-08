@@ -20,7 +20,46 @@
     </itunes:category>
     <podcast:locked>no</podcast:locked>
     <itunes:image href="https://supremecourt.report/arguments/podcast-cover.png"/>
-    <lastBuildDate>Mon, 07 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <item>
+      <title>Republican National Committee v. Mi Familia Vota, et al. (No. 25-1017)</title>
+      <link>https://supremecourt.report/arguments/2026/25-1017.html</link>
+      <guid isPermaLink="false">scr-arg-2026-25-1017</guid>
+      <pubDate>Tue, 08 Dec 2026 12:00:00 -0500</pubDate>
+      <description>Republican National Committee v. Mi Familia Vota, et al. (No. 25-1017), argued 2026-12-08 (OT2026).
+
+Question presented: Does the National Voter Registration Act or a federal consent decree prohibit Arizona from requiring voter-registration applicants to produce &quot;satisfactory evidence&quot; of U.S. citizenship when registering with a state registration form?
+
+Bench lean: 83% chance petitioner prevails (usual rate: 70%; 6–3 bench split).
+Questioning split: 7,029 words (242 turns) to petitioner vs. 2,168 words (81 turns) to respondent.
+Leaning petitioner: Alito (93%), Roberts (91%), Barrett (91%), Gorsuch (89%), Kavanaugh (84%), Thomas (81%).
+Leaning respondent: Jackson (6%), Sotomayor (12%), Kagan (15%).
+
+Chapters:
+0:00 — Opening
+0:11 — Petitioner — Gilbert C. Dickey
+46:04 — Petitioner — Hashim M. Mooppan
+1:25:36 — Respondent — Danielle M. Lang
+2:08:28 — Rebuttal — Gilbert C. Dickey (Petitioner)
+
+Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2026/25-1017.html
+Case docket &amp; filings: https://supremecourt.report/cases/25-1017.html</description>
+      <content:encoded><![CDATA[<p><strong>Republican National Committee v. Mi Familia Vota, et al.</strong> (No. 25-1017), argued 2026-12-08 (OT2026).</p><p><em>Question presented:</em> Does the National Voter Registration Act or a federal consent decree prohibit Arizona from requiring voter-registration applicants to produce &quot;satisfactory evidence&quot; of U.S. citizenship when registering with a state registration form?</p><p><strong>Bench lean:</strong> 83% chance petitioner prevails (usual rate: 70%; 6–3 bench split). Questioning split: 7,029 words (242 turns) to petitioner vs. 2,168 words (81 turns) to respondent.<br/><em>Leaning petitioner:</em> Alito (93%), Roberts (91%), Barrett (91%), Gorsuch (89%), Kavanaugh (84%), Thomas (81%).<br/><em>Leaning respondent:</em> Jackson (6%), Sotomayor (12%), Kagan (15%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:11 &mdash; Petitioner — Gilbert C. Dickey</li><li>46:04 &mdash; Petitioner — Hashim M. Mooppan</li><li>1:25:36 &mdash; Respondent — Danielle M. Lang</li><li>2:08:28 &mdash; Rebuttal — Gilbert C. Dickey (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2026/25-1017.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/25-1017.html">Case docket &amp; filings</a></p>]]></content:encoded>
+      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/25-1017.mp3" length="62584914" type="audio/mpeg"/>
+      <itunes:duration>7822</itunes:duration>
+      <itunes:season>2026</itunes:season>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:chapters url="https://supremecourt.report/arguments/2026/25-1017.chapters.json" type="application/json+chapters"/>
+      <podcast:transcript url="https://supremecourt.report/arguments/2026/25-1017.vtt" type="text/vtt" language="en"/>
+      <psc:chapters version="1.2">
+        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2026/25-1017.html"/>
+        <psc:chapter start="00:00:11.000" title="Petitioner — Gilbert C. Dickey" href="https://supremecourt.report/arguments/2026/25-1017.html"/>
+        <psc:chapter start="00:46:04.000" title="Petitioner — Hashim M. Mooppan" href="https://supremecourt.report/arguments/2026/25-1017.html"/>
+        <psc:chapter start="01:25:36.000" title="Respondent — Danielle M. Lang" href="https://supremecourt.report/arguments/2026/25-1017.html"/>
+        <psc:chapter start="02:08:28.000" title="Rebuttal — Gilbert C. Dickey (Petitioner)" href="https://supremecourt.report/arguments/2026/25-1017.html"/>
+      </psc:chapters>
+    </item>
     <item>
       <title>International Partners for Ethical Care, Inc., et al. v. Bob Ferguson, Governor of Washington, et al. (No. 25-840)</title>
       <link>https://supremecourt.report/arguments/2026/25-840.html</link>
@@ -644,9 +683,9 @@ Case docket &amp; filings: https://supremecourt.report/cases/25-735.html</descri
 
 Question presented: Whether federal law precludes state-law claims seeking relief for injuries allegedly caused by the effects of interstate and international greenhouse-gas emissions on the global climate.
 
-Bench lean: 73% chance petitioner prevails (usual rate: 70%; 6–3 bench split).
+Bench lean: 65% chance petitioner prevails (usual rate: 70%; 5–3 bench split).
 Questioning split: 3,354 words (113 turns) to petitioner vs. 2,128 words (69 turns) to respondent.
-Leaning petitioner: Thomas (85%), Roberts (83%), Barrett (79%), Alito (76%), Kavanaugh (76%), Gorsuch (69%).
+Leaning petitioner: Thomas (85%), Roberts (83%), Barrett (79%), Kavanaugh (76%), Gorsuch (69%).
 Leaning respondent: Jackson (19%), Sotomayor (34%), Kagan (42%).
 
 Chapters:
@@ -657,7 +696,7 @@ Chapters:
 
 Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2026/25-170.html
 Case docket &amp; filings: https://supremecourt.report/cases/25-170.html</description>
-      <content:encoded><![CDATA[<p><strong>Suncor Energy (U.S.A.) Inc., et al. v. County Commissioners of Boulder County, et al.</strong> (No. 25-170), argued 2026-10-05 (OT2026).</p><p><em>Question presented:</em> Whether federal law precludes state-law claims seeking relief for injuries allegedly caused by the effects of interstate and international greenhouse-gas emissions on the global climate.</p><p><strong>Bench lean:</strong> 73% chance petitioner prevails (usual rate: 70%; 6–3 bench split). Questioning split: 3,354 words (113 turns) to petitioner vs. 2,128 words (69 turns) to respondent.<br/><em>Leaning petitioner:</em> Thomas (85%), Roberts (83%), Barrett (79%), Alito (76%), Kavanaugh (76%), Gorsuch (69%).<br/><em>Leaning respondent:</em> Jackson (19%), Sotomayor (34%), Kagan (42%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Petitioner — Kannon K. Shanmugam</li><li>51:26 &mdash; Amicus — Sarah M. Harris (for Petitioner)</li><li>1:11:39 &mdash; Respondent — Kevin K. Russell</li><li>1:43:45 &mdash; Rebuttal — Kannon K. Shanmugam (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2026/25-170.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/25-170.html">Case docket &amp; filings</a></p>]]></content:encoded>
+      <content:encoded><![CDATA[<p><strong>Suncor Energy (U.S.A.) Inc., et al. v. County Commissioners of Boulder County, et al.</strong> (No. 25-170), argued 2026-10-05 (OT2026).</p><p><em>Question presented:</em> Whether federal law precludes state-law claims seeking relief for injuries allegedly caused by the effects of interstate and international greenhouse-gas emissions on the global climate.</p><p><strong>Bench lean:</strong> 65% chance petitioner prevails (usual rate: 70%; 5–3 bench split). Questioning split: 3,354 words (113 turns) to petitioner vs. 2,128 words (69 turns) to respondent.<br/><em>Leaning petitioner:</em> Thomas (85%), Roberts (83%), Barrett (79%), Kavanaugh (76%), Gorsuch (69%).<br/><em>Leaning respondent:</em> Jackson (19%), Sotomayor (34%), Kagan (42%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Petitioner — Kannon K. Shanmugam</li><li>51:26 &mdash; Amicus — Sarah M. Harris (for Petitioner)</li><li>1:11:39 &mdash; Respondent — Kevin K. Russell</li><li>1:43:45 &mdash; Rebuttal — Kannon K. Shanmugam (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2026/25-170.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/25-170.html">Case docket &amp; filings</a></p>]]></content:encoded>
       <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/25-170.mp3" length="51240885" type="audio/mpeg"/>
       <itunes:duration>6404</itunes:duration>
       <itunes:season>2026</itunes:season>
@@ -3608,46 +3647,6 @@ Case docket &amp; filings: https://supremecourt.report/cases/19-1442.html</descr
         <psc:chapter start="00:00:11.000" title="Petitioner — Sarah M. Harris" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
         <psc:chapter start="00:29:35.000" title="Respondent — Austin Raynor" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
         <psc:chapter start="00:58:32.000" title="Rebuttal — Sarah M. Harris (Petitioner)" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
-      </psc:chapters>
-    </item>
-    <item>
-      <title>Mark Brnovich, Attorney General of Arizona, et al. v. Democratic National Committee, et al. (No. 19-1257)</title>
-      <link>https://supremecourt.report/arguments/2020/19-1257.html</link>
-      <guid isPermaLink="false">scr-arg-2020-19-1257</guid>
-      <pubDate>Tue, 02 Mar 2021 12:00:00 -0500</pubDate>
-      <description>Mark Brnovich, Attorney General of Arizona, et al. v. Democratic National Committee, et al. (No. 19-1257), argued 2021-03-02 (OT2020).
-
-Question presented: Does Arizona&apos;s out-of-precinct policy violate Section 2 of the Voting Rights Act?
-
-Bench lean: 85% chance petitioner prevails (usual rate: 70%; 9–0 bench split).
-Questioning split: 3,748 words (161 turns) to petitioner vs. 3,914 words (104 turns) to respondent.
-Leaning petitioner: Gorsuch (90%), Kavanaugh (89%), Roberts (87%), Alito (85%), Barrett (81%), Thomas (79%), Sotomayor (61%), Breyer (56%), Kagan (53%).
-
-Chapters:
-0:00 — Opening
-0:11 — Petitioner — Michael A. Carvin
-33:37 — Petitioner — Gen. Mark Brnovich
-55:52 — Respondent — Jessica R. Amunson
-1:28:19 — Respondent — Bruce V. Spiva
-1:51:09 — Rebuttal — Michael A. Carvin (Petitioner)
-
-Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2020/19-1257.html
-Case docket &amp; filings: https://supremecourt.report/cases/19-1257.html</description>
-      <content:encoded><![CDATA[<p><strong>Mark Brnovich, Attorney General of Arizona, et al. v. Democratic National Committee, et al.</strong> (No. 19-1257), argued 2021-03-02 (OT2020).</p><p><em>Question presented:</em> Does Arizona&apos;s out-of-precinct policy violate Section 2 of the Voting Rights Act?</p><p><strong>Bench lean:</strong> 85% chance petitioner prevails (usual rate: 70%; 9–0 bench split). Questioning split: 3,748 words (161 turns) to petitioner vs. 3,914 words (104 turns) to respondent.<br/><em>Leaning petitioner:</em> Gorsuch (90%), Kavanaugh (89%), Roberts (87%), Alito (85%), Barrett (81%), Thomas (79%), Sotomayor (61%), Breyer (56%), Kagan (53%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:11 &mdash; Petitioner — Michael A. Carvin</li><li>33:37 &mdash; Petitioner — Gen. Mark Brnovich</li><li>55:52 &mdash; Respondent — Jessica R. Amunson</li><li>1:28:19 &mdash; Respondent — Bruce V. Spiva</li><li>1:51:09 &mdash; Rebuttal — Michael A. Carvin (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2020/19-1257.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/19-1257.html">Case docket &amp; filings</a></p>]]></content:encoded>
-      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/19-1257.mp3" length="54831379" type="audio/mpeg"/>
-      <itunes:duration>6853</itunes:duration>
-      <itunes:season>2020</itunes:season>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-      <podcast:chapters url="https://supremecourt.report/arguments/2020/19-1257.chapters.json" type="application/json+chapters"/>
-      <podcast:transcript url="https://supremecourt.report/arguments/2020/19-1257.vtt" type="text/vtt" language="en"/>
-      <psc:chapters version="1.2">
-        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-        <psc:chapter start="00:00:11.000" title="Petitioner — Michael A. Carvin" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-        <psc:chapter start="00:33:37.000" title="Petitioner — Gen. Mark Brnovich" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-        <psc:chapter start="00:55:52.000" title="Respondent — Jessica R. Amunson" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-        <psc:chapter start="01:28:19.000" title="Respondent — Bruce V. Spiva" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
-        <psc:chapter start="01:51:09.000" title="Rebuttal — Michael A. Carvin (Petitioner)" href="https://supremecourt.report/arguments/2020/19-1257.html"/>
       </psc:chapters>
     </item>
   </channel>
