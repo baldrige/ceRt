@@ -36,12 +36,13 @@ test_that("parse_court_today isolates #ctl00_MainEditable_RadEditToday and ignor
   ))
 })
 
-test_that("expected_opinion_days catches standalone and combined opinion/non-argument days", {
+test_that("expected_opinion_days catches standalone opinion/non-argument days but ignores Conference/Non-argument slots", {
   cal <- data.frame(
-    date  = as.Date(c("2026-12-08", "2026-12-09", "2026-12-11", "2027-05-18", "2027-06-17", "2027-06-21")),
+    date  = as.Date(c("2026-12-08", "2026-12-09", "2026-12-11", "2027-01-08", "2027-05-18", "2027-06-17", "2027-06-21")),
     label = c("Argument Day", "Argument Day", "Conference Day",
-              "Non-argument Day", "Conference/Non-argument Day", "Opinion Issuance Day"),
-    kind  = c("argument", "argument", "conference", "nonargument", "conference", "opinion"),
+              "Conference/Non-argument Day", "Non-argument Day",
+              "Conference/Opinion Issuance Day", "Opinion Issuance Day"),
+    kind  = c("argument", "argument", "conference", "conference", "nonargument", "conference", "opinion"),
     stringsAsFactors = FALSE
   )
   op <- expected_opinion_days(cal, as_of = as.Date("2026-12-08"))
