@@ -126,15 +126,18 @@ court_today_has_opinions <- function(text) {
   )
 }
 
-#' Opinion days directly marked on a court calendar (`Opinion` or `Non-argument`
-#' labels, including combined labels like "Conference/Non-argument Day"):
-#' (date, detail, source).
+#' Opinion days directly marked on a court calendar: explicit "Opinion" labels
+#' (including combined "Conference/Opinion Issuance Day") and standalone
+#' "Non-argument Day" entries. Excludes "Conference/Non-argument Day" slots
+#' printed months ahead on the Term calendar (those are only counted once the
+#' Court announces opinions in "Today at the Court").
 expected_opinion_days <- function(cal, as_of = Sys.Date()) {
   empty <- data.frame(date = as.Date(character()), detail = character(),
                       source = character(), stringsAsFactors = FALSE)
   if (is.null(cal) || !nrow(cal)) return(empty)
+  kind <- if ("kind" %in% names(cal)) cal$kind else .court_cal_kind(cal$label)
   hit <- !is.na(cal$date) & cal$date >= as.Date(as_of) &
-    grepl("Opinion|Non-argument", cal$label, ignore.case = TRUE)
+    (kind %in% c("opinion", "nonargument") | grepl("Opinion", cal$label, ignore.case = TRUE))
   if (!any(hit)) return(empty)
   d <- cal[hit, , drop = FALSE]
   d <- d[order(d$date), , drop = FALSE]
@@ -235,6 +238,11 @@ fetch_upcoming_opinions <- function(as_of = Sys.Date(), days = 14L, cal = NULL) 
     if (length(m) < 4L) return(as.Date(NA))
     as.Date(sprintf("%s-%02d-%02d", m[2], as.integer(m[3]), as.integer(m[4])))
   }
+  post_cal <- function(req_base, form_fields) {
+    req <- do.call(httr2::req_body_form, c(list(req_base), form_fields))
+    req <- httr2::req_headers(req, Referer = COURT_CAL_URL, Origin = "https://www.supremecourt.gov")
+    .court_cal_perform(req)
+  }
 
   for (mi in seq_along(months_want)) {
     mon <- months_want[mi]
@@ -244,7 +252,7 @@ fetch_upcoming_opinions <- function(as_of = Sys.Date(), days = 14L, cal = NULL) 
       form <- .court_cal_hidden(html)
       form[["__EVENTTARGET"]] <- COURT_CAL_TARGET
       form[["__EVENTARGUMENT"]] <- sprintf("n:%d", k)
-      html <- .court_cal_perform(do.call(httr2::req_body_form, c(list(base), form)))
+      html <- post_cal(base, form)
       if (.court_cal_view(html) != mon) next
     }
     m <- parse_court_calendar(html)
@@ -264,10 +272,14 @@ fetch_upcoming_opinions <- function(as_of = Sys.Date(), days = 14L, cal = NULL) 
           as.integer(format(d, "%Y")), as.integer(format(d, "%m")), as.integer(format(d, "%d")))
         form[["__EVENTTARGET"]] <- COURT_CAL_TARGET
         form[["__EVENTARGUMENT"]] <- paste0("d:", format(d, "%Y-%m-%d"))
-        html <- .court_cal_perform(do.call(httr2::req_body_form, c(list(base), form)))
+        html <- post_cal(base, form)
       }
+      sel <- cur_selected(html)
       txt <- parse_court_today(html)
-      if (court_today_has_opinions(txt)) {
+      has_op <- identical(sel, d) && court_today_has_opinions(txt)
+      cat(sprintf("Court calendar day %s: selected=%s, opinion_notice=%s (%d chars)\n",
+                  format(d), if (is.na(sel)) "NA" else format(sel), has_op, nchar(txt)))
+      if (has_op) {
         is_may <- grepl("\\bmay\\s+announce\\s+opinions?\\b", txt, perl = TRUE, ignore.case = TRUE)
         add_hit(d, if (is_may) "May be announced at 10 a.m." else "Expected at 10 a.m.", "today_notice")
       }
