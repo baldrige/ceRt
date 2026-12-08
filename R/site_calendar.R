@@ -123,6 +123,21 @@ upcoming_order_lists <- function(ol, as_of = Sys.Date()) {
           rep("orders/", nrow(d)))
 }
 
+#' Upcoming opinion days from expected_opinion_days() / fetch_upcoming_opinions()
+#' (R/court_calendar.R). Covers both standalone Opinion/Non-argument calendar days
+#' and sitting days whose "Today at the Court" panel notes that opinions may be
+#' announced.
+upcoming_opinions <- function(op, as_of = Sys.Date()) {
+  if (is.null(op) || !nrow(op) || !("date" %in% names(op))) return(.cal_df())
+  d <- op[!is.na(op$date) & as.Date(op$date) >= as.Date(as_of), , drop = FALSE]
+  if (!nrow(d)) return(.cal_df())
+  d <- d[order(as.Date(d$date)), , drop = FALSE]
+  d <- d[!duplicated(as.Date(d$date)), , drop = FALSE]
+  det <- if ("detail" %in% names(d)) as.character(d$detail) else rep("May be announced at 10 a.m.", nrow(d))
+  det[is.na(det) | !nzchar(det)] <- "May be announced at 10 a.m."
+  .cal_df(as.Date(d$date), "opinion", "Opinions", det, rep("opinions/", nrow(d)))
+}
+
 #' Write a manifest. Always writes, even empty: an absent file and an empty one
 #' mean different things, and only one of them is "this pipeline ran and there
 #' is nothing upcoming".
@@ -158,8 +173,9 @@ read_upcoming <- function(paths, as_of = Sys.Date(), n = 6L) {
   all <- do.call(rbind, rows)
   all <- all[!is.na(all$date) & all$date >= as_of, , drop = FALSE]
   if (!nrow(all)) return(.cal_df())
-  # A conference and an argument can fall on one day; conference first, because
-  # it is the Court acting on the docket this site is about.
-  all <- all[order(all$date, all$kind != "conference"), , drop = FALSE]
+  # Events on the same date follow the Court's day: 9:30 a.m. order list,
+  # 10:00 a.m. opinion announcements, then conference / oral arguments.
+  kind_ord <- match(all$kind, c("orders", "opinion", "conference", "argument"), nomatch = 9L)
+  all <- all[order(all$date, kind_ord), , drop = FALSE]
   utils::head(all, n)
 }
