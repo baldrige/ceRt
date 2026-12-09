@@ -5,8 +5,22 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-08T12:00:00-05:00</updated>
+  <updated>2026-12-09T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Docket for December 9, 2026</title>
+    <link href="https://supremecourt.report/dashboards/dash_2026-12-09.html"/>
+    <id>https://supremecourt.report/dashboards/dash_2026-12-09.html</id>
+    <updated>2026-12-09T12:00:00-05:00</updated>
+    <summary>Petitions and applications docketed on December 9, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Decided: Michael Salazar v. Paramount Global, dba 247Sports (No. 25-459)</title>
+    <link href="https://supremecourt.report/cases/25-459.html"/>
+    <id>https://supremecourt.report/cases/25-459.html#decision</id>
+    <updated>2026-12-09T12:00:00-05:00</updated>
+    <summary>Opinion by Gorsuch. An individual qualifies as a “consumer” under the Video Privacy Protection Act of 1988 if he rents, purchases, or subscribes to any good or service from a video tape service provider; the statute does not require that the good or service be a video good or service.</summary>
+  </entry>
   <entry>
     <title>Docket for December 8, 2026</title>
     <link href="https://supremecourt.report/dashboards/dash_2026-12-08.html"/>
@@ -204,13 +218,6 @@
     <summary>Petition GRANTED limited to the following question: Whether an issuer can be found liable under the misleading-omissions prong of Section 11(a) of the Securities Act of 1933, 15 U.S.C. 77a et seq., based on a determination that the issuer failed to disclose interim financial information that is material within the meaning of Section 11(a), without an additional inquiry to determine whether the omission rendered any affirmative statement misleading.</summary>
   </entry>
   <entry>
-    <title>Docket for November 12, 2026</title>
-    <link href="https://supremecourt.report/dashboards/dash_2026-11-12.html"/>
-    <id>https://supremecourt.report/dashboards/dash_2026-11-12.html</id>
-    <updated>2026-11-12T12:00:00-05:00</updated>
-    <summary>Petitions and applications docketed on November 12, 2026.</summary>
-  </entry>
-  <entry>
     <title>Order List, November 9, 2026</title>
     <link href="https://supremecourt.report/orders/2026-11-09.html"/>
     <id>https://supremecourt.report/orders/2026-11-09.html</id>
@@ -346,13 +353,6 @@
     <title>Certiorari granted: Philip L. Rhoney, Acting Director of the Buffalo Field Office of U.S. Immigration and Customs Enforcement v. Ricardo Aparecido Barbosa da Cunha (No. 26-104)</title>
     <link href="https://supremecourt.report/cases/26-104.html"/>
     <id>https://supremecourt.report/cases/26-104.html</id>
-    <updated>2026-10-01T12:00:00-04:00</updated>
-    <summary>Petition GRANTED.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Roxane M. Marschner v. Richard A. Marschner (No. 25-1349)</title>
-    <link href="https://supremecourt.report/cases/25-1349.html"/>
-    <id>https://supremecourt.report/cases/25-1349.html</id>
     <updated>2026-10-01T12:00:00-04:00</updated>
     <summary>Petition GRANTED.</summary>
   </entry>
