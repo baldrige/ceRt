@@ -629,8 +629,8 @@ sharpest_panel <- forecast_panel(
   note_long  = note_for(FORECAST_WINDOW_LONG),
   all = pend_all,
   note_all = sprintf(paste0(
-    "Every pending paid-docket case the site holds, whenever filed, against a %.1f%% ",
-    "base rate; each re-checked against its docket today. An estimate, not a prediction about any case."),
+    "The pending paid-docket cases with the highest odds of being granted. ",
+    "The average is %.1f%%."),
     100 * grant_model$base_rate),
   links = paste0(
     "<a href='dashboards/'>All petitions this week &rarr;</a>",
