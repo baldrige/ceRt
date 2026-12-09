@@ -298,7 +298,7 @@ short_date <- function(f) { d <- date_key(f)
 arg_label  <- function(f) paste0("OT", str_extract(f, "\\d{4}"))
 
 items <- list(list(href = "dashboards/", label = "Daily Petitions & Applications",
-                   meta = "daily", group = "docket", recent_grouped = TRUE,
+                   meta = "new filings", group = "docket", recent_grouped = TRUE,
                    recent = recent_children(
                      dash_dir, "^dash_\\d{4}-\\d{2}-\\d{2}\\.html$",
                      date_key, short_date, "dashboards/")))
