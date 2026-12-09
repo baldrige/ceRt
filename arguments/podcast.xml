@@ -20,7 +20,44 @@
     </itunes:category>
     <podcast:locked>no</podcast:locked>
     <itunes:image href="https://supremecourt.report/arguments/podcast-cover.png"/>
-    <lastBuildDate>Tue, 08 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 12:00:00 -0500</lastBuildDate>
+    <item>
+      <title>Department of Homeland Security, et al. v. D. V. D., et al. (No. 26-426)</title>
+      <link>https://supremecourt.report/arguments/2026/26-426.html</link>
+      <guid isPermaLink="false">scr-arg-2026-26-426</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 -0500</pubDate>
+      <description>Department of Homeland Security, et al. v. D. V. D., et al. (No. 26-426), argued 2026-12-09 (OT2026).
+
+Question presented: Whether the district court had jurisdiction over Respondents’ claims.
+
+Bench lean: 56% chance petitioner prevails (usual rate: 70%; 6–3 bench split).
+Questioning split: 5,096 words (141 turns) to petitioner vs. 3,195 words (96 turns) to respondent.
+Leaning petitioner: Roberts (76%), Alito (73%), Kavanaugh (65%), Gorsuch (59%), Barrett (59%), Thomas (56%).
+Leaning respondent: Jackson (10%), Sotomayor (24%), Kagan (34%).
+
+Chapters:
+0:00 — Opening
+0:18 — Petitioner — Gen. D. John Sauer
+57:25 — Respondent — Matthew H. Adams
+1:36:25 — Rebuttal — Gen. D. John Sauer (Petitioner)
+
+Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2026/26-426.html
+Case docket &amp; filings: https://supremecourt.report/cases/26-426.html</description>
+      <content:encoded><![CDATA[<p><strong>Department of Homeland Security, et al. v. D. V. D., et al.</strong> (No. 26-426), argued 2026-12-09 (OT2026).</p><p><em>Question presented:</em> Whether the district court had jurisdiction over Respondents’ claims.</p><p><strong>Bench lean:</strong> 56% chance petitioner prevails (usual rate: 70%; 6–3 bench split). Questioning split: 5,096 words (141 turns) to petitioner vs. 3,195 words (96 turns) to respondent.<br/><em>Leaning petitioner:</em> Roberts (76%), Alito (73%), Kavanaugh (65%), Gorsuch (59%), Barrett (59%), Thomas (56%).<br/><em>Leaning respondent:</em> Jackson (10%), Sotomayor (24%), Kagan (34%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:18 &mdash; Petitioner — Gen. D. John Sauer</li><li>57:25 &mdash; Respondent — Matthew H. Adams</li><li>1:36:25 &mdash; Rebuttal — Gen. D. John Sauer (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2026/26-426.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/26-426.html">Case docket &amp; filings</a></p>]]></content:encoded>
+      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/26-426.mp3" length="47597587" type="audio/mpeg"/>
+      <itunes:duration>5949</itunes:duration>
+      <itunes:season>2026</itunes:season>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <podcast:chapters url="https://supremecourt.report/arguments/2026/26-426.chapters.json" type="application/json+chapters"/>
+      <podcast:transcript url="https://supremecourt.report/arguments/2026/26-426.vtt" type="text/vtt" language="en"/>
+      <psc:chapters version="1.2">
+        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2026/26-426.html"/>
+        <psc:chapter start="00:00:18.000" title="Petitioner — Gen. D. John Sauer" href="https://supremecourt.report/arguments/2026/26-426.html"/>
+        <psc:chapter start="00:57:25.000" title="Respondent — Matthew H. Adams" href="https://supremecourt.report/arguments/2026/26-426.html"/>
+        <psc:chapter start="01:36:25.000" title="Rebuttal — Gen. D. John Sauer (Petitioner)" href="https://supremecourt.report/arguments/2026/26-426.html"/>
+      </psc:chapters>
+    </item>
     <item>
       <title>Republican National Committee v. Mi Familia Vota, et al. (No. 25-1017)</title>
       <link>https://supremecourt.report/arguments/2026/25-1017.html</link>
@@ -3610,43 +3647,6 @@ Case docket &amp; filings: https://supremecourt.report/cases/20-107.html</descri
         <psc:chapter start="00:00:00.000" title="Petitioner — Joshua P. Thompson" href="https://supremecourt.report/arguments/2020/20-107.html"/>
         <psc:chapter start="00:34:28.000" title="Respondent — Michael J. Mongan" href="https://supremecourt.report/arguments/2020/20-107.html"/>
         <psc:chapter start="01:07:09.000" title="Rebuttal — Joshua P. Thompson (Petitioner)" href="https://supremecourt.report/arguments/2020/20-107.html"/>
-      </psc:chapters>
-    </item>
-    <item>
-      <title>Willie Earl Carr, et al. v. Andrew M. Saul, Commissioner of Social Security (No. 19-1442)</title>
-      <link>https://supremecourt.report/arguments/2020/19-1442.html</link>
-      <guid isPermaLink="false">scr-arg-2020-19-1442</guid>
-      <pubDate>Wed, 03 Mar 2021 12:00:00 -0500</pubDate>
-      <description>Willie Earl Carr, et al. v. Andrew M. Saul, Commissioner of Social Security (No. 19-1442), argued 2021-03-03 (OT2020).
-
-Question presented: Whether claimants seeking disability benefits under the Social Security Act must exhaust Appointments Clause challenges before the Administrative Law Judge as a prerequisite to obtaining judicial review.
-
-Bench lean: 54% chance petitioner prevails (usual rate: 70%; 6–3 bench split).
-Questioning split: 1,476 words (52 turns) to petitioner vs. 1,245 words (38 turns) to respondent.
-Leaning petitioner: Kavanaugh (65%), Roberts (62%), Barrett (61%), Thomas (56%), Breyer (54%), Kagan (51%).
-Leaning respondent: Alito (32%), Gorsuch (44%), Sotomayor (50%).
-
-Chapters:
-0:00 — Opening
-0:11 — Petitioner — Sarah M. Harris
-29:35 — Respondent — Austin Raynor
-58:32 — Rebuttal — Sarah M. Harris (Petitioner)
-
-Interactive transcript &amp; bench lean: https://supremecourt.report/arguments/2020/19-1442.html
-Case docket &amp; filings: https://supremecourt.report/cases/19-1442.html</description>
-      <content:encoded><![CDATA[<p><strong>Willie Earl Carr, et al. v. Andrew M. Saul, Commissioner of Social Security</strong> (No. 19-1442), argued 2021-03-03 (OT2020).</p><p><em>Question presented:</em> Whether claimants seeking disability benefits under the Social Security Act must exhaust Appointments Clause challenges before the Administrative Law Judge as a prerequisite to obtaining judicial review.</p><p><strong>Bench lean:</strong> 54% chance petitioner prevails (usual rate: 70%; 6–3 bench split). Questioning split: 1,476 words (52 turns) to petitioner vs. 1,245 words (38 turns) to respondent.<br/><em>Leaning petitioner:</em> Kavanaugh (65%), Roberts (62%), Barrett (61%), Thomas (56%), Breyer (54%), Kagan (51%).<br/><em>Leaning respondent:</em> Alito (32%), Gorsuch (44%), Sotomayor (50%).</p><p><strong>Chapters</strong></p><ul><li>0:00 &mdash; Opening</li><li>0:11 &mdash; Petitioner — Sarah M. Harris</li><li>29:35 &mdash; Respondent — Austin Raynor</li><li>58:32 &mdash; Rebuttal — Sarah M. Harris (Petitioner)</li></ul><p><a href="https://supremecourt.report/arguments/2020/19-1442.html">Interactive transcript &amp; bench lean</a> &middot; <a href="https://supremecourt.report/cases/19-1442.html">Case docket &amp; filings</a></p>]]></content:encoded>
-      <enclosure url="https://www.supremecourt.gov/media/audio/mp3files/19-1442.mp3" length="29585484" type="audio/mpeg"/>
-      <itunes:duration>3697</itunes:duration>
-      <itunes:season>2020</itunes:season>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-      <podcast:chapters url="https://supremecourt.report/arguments/2020/19-1442.chapters.json" type="application/json+chapters"/>
-      <podcast:transcript url="https://supremecourt.report/arguments/2020/19-1442.vtt" type="text/vtt" language="en"/>
-      <psc:chapters version="1.2">
-        <psc:chapter start="00:00:00.000" title="Opening" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
-        <psc:chapter start="00:00:11.000" title="Petitioner — Sarah M. Harris" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
-        <psc:chapter start="00:29:35.000" title="Respondent — Austin Raynor" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
-        <psc:chapter start="00:58:32.000" title="Rebuttal — Sarah M. Harris (Petitioner)" href="https://supremecourt.report/arguments/2020/19-1442.html"/>
       </psc:chapters>
     </item>
   </channel>
