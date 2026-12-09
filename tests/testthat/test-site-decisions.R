@@ -1,6 +1,43 @@
 source_repo("R/cert_funnel.R")
 source_repo("R/original_dockets.R")
 source_repo("R/applications.R")
+# argument_nav.R loads gt/gtExtras/pdftools, which pr-tests.yml does not install.
+# Provide a minimal classify_argument() / argument_term() stub if not already
+# loaded so R/site_decisions.R can be sourced in the lightweight CI environment.
+if (!exists("classify_argument", envir = globalenv(), inherits = FALSE)) {
+  assign("classify_argument", function(events, application = FALSE) {
+    empty <- tibble::tibble(
+      scheduled_date = as.Date(NA), argued_date = as.Date(NA),
+      decided_date = as.Date(NA), dismissed_date = as.Date(NA),
+      n_settings = 0L, vided = FALSE, dig = FALSE,
+      argued_text = NA_character_, first_argued_date = as.Date(NA),
+      first_argued_text = NA_character_, opinion_author = NA_character_,
+      opinion_url = NA_character_, status = "granted"
+    )
+    if (!is.data.frame(events) || !nrow(events)) return(empty)
+    txt <- events[["Proceedings and Orders"]]; txt[is.na(txt)] <- ""
+    edate <- suppressWarnings(lubridate::mdy(events$Date))
+    ord <- order(edate); txt <- txt[ord]; edate <- edate[ord]
+    arg_i <- which(stringr::str_detect(txt, stringr::regex("^Argued\\.", ignore_case = TRUE)))
+    arg_d <- if (length(arg_i)) tail(edate[arg_i], 1) else as.Date(NA)
+    dec_i <- which(stringr::str_detect(txt, stringr::regex(
+      "Judgment (AFFIRMED|REVERSED|VACATED)|delivered the opinion of the Court|Opinion per curiam",
+      ignore_case = TRUE)))
+    if (!is.na(arg_d)) dec_i <- dec_i[edate[dec_i] >= arg_d]
+    dec_d <- if (length(dec_i)) edate[dec_i[1]] else as.Date(NA)
+    st <- if (!is.na(dec_d)) "Decided" else if (!is.na(arg_d)) "Argued" else "granted"
+    empty$argued_date <- arg_d
+    empty$decided_date <- dec_d
+    empty$status <- st
+    empty
+  }, envir = globalenv())
+}
+if (!exists("argument_term", envir = globalenv(), inherits = FALSE)) {
+  assign("argument_term", function(d) {
+    d <- as.Date(d)
+    as.integer(format(d, "%Y")) - as.integer(as.integer(format(d, "%m")) < 10L)
+  }, envir = globalenv())
+}
 source_repo("R/site_decisions.R")
 
 mk_dec_case <- function(dkt, caption, dates, texts) {
