@@ -304,7 +304,7 @@ items <- list(list(href = "dashboards/", label = "Daily Petitions & Applications
                      date_key, short_date, "dashboards/")))
 if (dir.exists(file.path(site_dir, "conferences"))) {
   items <- c(items, list(list(href = "conferences/", label = "Conference Reports",
-                              meta = "Cases distributed for consideration", group = "docket",
+                              meta = "cases distributed for consideration", group = "docket",
                               recent_grouped = TRUE,
                               recent = recent_children(
                                 file.path(site_dir, "conferences"),
@@ -328,7 +328,7 @@ if (file.exists(file.path(site_dir, "relists", "index.html"))) {
 # guarded on the file like the Relist Tracker.
 if (file.exists(file.path(site_dir, "applications", "index.html"))) {
   items <- c(items, list(list(href = "applications/", label = "Emergency Applications",
-                              meta = "Requests for stays and injunctions", group = "docket")))
+                              meta = "requests for stays and injunctions", group = "docket")))
 }
 if (dir.exists(file.path(site_dir, "arguments"))) {
   items <- c(items, list(list(href = "arguments/", label = "Oral Argument Navigator",
@@ -358,7 +358,7 @@ if (file.exists(file.path(site_dir, "cases", "index.html"))) {
 # this finds petitions by issue. Written above by write_qp_index().
 if (file.exists(file.path(site_dir, "questions", "index.html"))) {
   items <- c(items, list(list(href = "questions/", label = "Search by Issue",
-                              meta = "Search by question presented", group = "docket")))
+                              meta = "search by question presented", group = "docket")))
 }
 # The advocates, after the case-shaped sections and before the two explainers:
 # it is a view onto the same petitions cut a different way, not a guide to the
