@@ -12,18 +12,32 @@ name: Retry a failed Pages deploy
 #
 # So this checks the deploy itself, for every publisher at once (15 workflows
 # push to gh-pages): if the newest deploy of the gh-pages tip failed and
-# nothing is in flight, it asks Pages to build again (POST /pages/builds, the
-# legacy-build rebuild of the branch tip). At most MAX_FAILS deploys of one
-# commit are attempted; past that it fails loudly instead of looping.
+# nothing is in flight, it pushes an empty fast-forward commit on gh-pages
+# (identical tree SHA, new commit SHA) and ensures Pages starts a build for
+# that new tip.
 #
-# Stateless on purpose -- it reads the deploy history every time -- so it can
-# run from both triggers without coordinating:
+# WHY A NEW COMMIT SHA, NOT JUST POST /pages/builds ON THE SAME TIP.
+# GitHub Pages keys deployments by commit SHA (`pages_build_version` /
+# `ID: <sha>`). When a deploy wedges with an empty `Current status:` and hits
+# the 10-minute timeout, calling POST /pages/builds on the SAME commit SHA
+# re-hits the same wedged deployment ID and times out again -- observed four
+# times in a row on gh-pages commit 2925b137 (2026-12-09), whereas the very
+# next fresh commit SHA deployed cleanly in ~2 minutes. Pushing a fast-forward
+# empty commit (force=false, so a concurrent publisher push wins cleanly) gives
+# Pages a fresh deployment ID without checking out the 230 MB gh-pages branch.
+#
+# At most MAX_FAILS deploys of one tree SHA are attempted across the original
+# commit plus any empty retry commits sharing its tree; past that it fails
+# loudly instead of looping.
+#
+# Stateless on purpose -- it reads the commit and deploy history every time --
+# so it can run from both triggers without coordinating:
 #   * workflow_run on the Pages workflow's completion: the fast path.
 #   * a 10-minute schedule: the backstop, in case workflow_run does not fire
 #     for GitHub's dynamic Pages workflow, and for a failure that lands while
 #     a run of this one is already going.
-# A newer commit supersedes an older failure: only the tip matters, because
-# deploying the tip deploys everything before it.
+# A newer real publish supersedes an older failure: only the tip tree matters,
+# because deploying the tip deploys everything before it.
 
 on:
   workflow_run:
@@ -34,9 +48,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  pages: write      # POST /repos/{repo}/pages/builds
+  pages: write      # POST /repos/{repo}/pages/builds (fallback if API ref update does not fire Pages)
   actions: read     # the Pages workflow's run history
-  contents: read
+  contents: write   # fast-forward empty retry commit on gh-pages for a fresh deployment ID
 
 concurrency:
   group: pages-retry
@@ -47,16 +61,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Rebuild if the gh-pages tip's deploy failed
+      - name: Rebuild with a fresh commit SHA if the gh-pages tip's deploy failed
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
-          MAX_FAILS: "3"          # the original deploy + two retries
+          MAX_FAILS: "3"          # the original deploy + two retries per tree SHA
           LOUD_WINDOW_MIN: "30"   # error (and so notify) only for a fresh give-up
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
-          tip=$(gh api "repos/$repo/branches/gh-pages" --jq .commit.sha)
+
+          # Read the tip and any consecutive empty retry commits sharing its exact tree.
+          commits=$(gh api "repos/$repo/commits?sha=gh-pages&per_page=10")
+          tip=$(jq -r '.[0].sha' <<<"$commits")
+          tip_tree=$(jq -r '.[0].commit.tree.sha' <<<"$commits")
+          tree_shas=$(jq --arg tree "$tip_tree" '
+            reduce .[] as $c ({ok: true, shas: []};
+              if .ok and ($c.commit.tree.sha == $tree)
+              then .shas += [$c.sha]
+              else .ok = false
+              end) | .shas' <<<"$commits")
+
           runs=$(gh run list -R "$repo" --workflow pages-build-deployment --limit 40 \
                    --json databaseId,headSha,status,conclusion,createdAt,updatedAt)
 
@@ -75,15 +100,45 @@ jobs:
             echo "gh-pages tip ${tip:0:10} is deployed"; exit 0
           fi
 
-          fails=$(jq '[.[] | select(.conclusion != "success")] | length' <<<"$mine")
-          echo "gh-pages tip ${tip:0:10}: latest deploy $last, $fails of $n attempt(s) unsuccessful"
+          # Count unsuccessful deploys across every commit sharing this tree SHA so
+          # pushing fresh empty-commit SHAs can never bypass MAX_FAILS.
+          tree_runs=$(jq --argjson shas "$tree_shas" \
+            '[.[] | select(.headSha as $h | $shas | index($h))] | sort_by(.createdAt)' <<<"$runs")
+          fails=$(jq '[.[] | select(.conclusion != "success")] | length' <<<"$tree_runs")
+          same_tree_n=$(jq length <<<"$tree_shas")
+          echo "gh-pages tip ${tip:0:10} (tree ${tip_tree:0:10}, ${same_tree_n} commit(s)): latest deploy $last, $fails unsuccessful attempt(s)"
           if [ "$fails" -ge "$MAX_FAILS" ]; then
             ended=$(jq -r '.[-1].updatedAt' <<<"$mine")
             age=$(( ( $(date -u +%s) - $(date -u -d "$ended" +%s) ) / 60 ))
-            msg="Pages deploy of gh-pages ${tip:0:10} failed $fails times; giving up until the next push. Rebuild by hand: gh api -X POST repos/$repo/pages/builds"
+            msg="Pages deploy of gh-pages tree ${tip_tree:0:10} (tip ${tip:0:10}) failed $fails times; giving up until the next publish. Unstick by pushing a new gh-pages commit (or dispatching daily.yml), not POST /pages/builds on the same wedged SHA."
             if [ "$age" -le "$LOUD_WINDOW_MIN" ]; then echo "::error::$msg"; exit 1; fi
             echo "::warning::$msg (last failure ${age} min ago)"; exit 0
           fi
 
-          gh api -X POST "repos/$repo/pages/builds" --jq '"requested a Pages rebuild: " + .status'
-          echo "::notice::Pages deploy of ${tip:0:10} was $last; requested rebuild (attempt $((n + 1)))"
+          # Create an empty commit with the identical tree so GitHub Pages allocates a
+          # fresh deployment ID instead of reusing the wedged one. force=false lets any
+          # concurrent publisher push win the race cleanly.
+          new_sha=$(gh api -X POST "repos/$repo/git/commits" \
+            -f message="Retry stuck Pages deploy (parent ${tip:0:10})" \
+            -f tree="$tip_tree" \
+            -f "parents[]=$tip" \
+            --jq .sha)
+
+          if ! gh api -X PATCH "repos/$repo/git/refs/heads/gh-pages" \
+                 -f sha="$new_sha" -F force=false >/dev/null 2>&1; then
+            echo "gh-pages moved while creating retry commit; another publisher already pushed a fresh SHA"; exit 0
+          fi
+          echo "advanced gh-pages ${tip:0:10} -> ${new_sha:0:10} (identical tree ${tip_tree:0:10})"
+
+          # Give Pages a moment to pick up the ref update automatically; if the Git Data
+          # API update did not fire the Pages push hook, request a build for the new tip.
+          sleep 15
+          started=$(gh run list -R "$repo" --workflow pages-build-deployment --limit 5 \
+                      --json headSha,status \
+                      | jq --arg s "$new_sha" '[.[] | select(.headSha == $s)] | length')
+          if [ "$started" -eq 0 ]; then
+            gh api -X POST "repos/$repo/pages/builds" --jq '"requested a Pages rebuild for new tip: " + .status'
+          else
+            echo "Pages already picked up ${new_sha:0:10}"
+          fi
+          echo "::notice::Pages deploy of ${tip:0:10} was $last; pushed empty retry commit ${new_sha:0:10} (attempt $((fails + 1)))"
