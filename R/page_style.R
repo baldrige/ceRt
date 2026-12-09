@@ -1060,7 +1060,6 @@ arguments_panel <- function(site_dir, heading = "Recent arguments", n = 6L,
   rows <- Filter(function(r) !is.null(r$date) && as.Date(r$date) >= Sys.Date() - 21, unname(rows))
   if (!length(rows)) return(NULL)
   rows <- utils::head(rows[order(vapply(rows, function(r) r$date, ""), decreasing = TRUE)], n)
-  base <- tryCatch(jsonlite::fromJSON(lean_path)$base_rate, error = function(e) NULL)
   lis <- lapply(rows, function(r) {
     d <- as.Date(r$date)
     adv <- unlist(r$advocates)
@@ -1076,10 +1075,8 @@ arguments_panel <- function(site_dir, heading = "Recent arguments", n = 6L,
                 tags$span(class = "ckind", tags$a(href = r$href, smarten(r$caption %||% r$dkt))),
                 tags$span(class = "cdet", do.call(tagList, .interleave(bits, HTML(" &middot; ")))))))
   })
-  note <- paste0("Oral arguments of the last three weeks, with the Court's recording and transcript. ",
-                 "The lean is the chance the petitioner prevails, read from how the bench divided its words",
-                 if (!is.null(base)) sprintf(" (petitioners usually win %d%%)", as.integer(round(100 * base))) else "",
-                 "; an estimate, not a prediction about any case.")
+  note <- paste0("Most recent oral arguments, with recorded audio and official transcripts, ",
+                 "plus an estimate of the Court's eventual ruling.")
   tags$section(
     class = "panel cal",
     tags$h2(heading),
@@ -1146,9 +1143,8 @@ live_argument_panel <- function(site_dir, as_of = Sys.Date(), days = 21L, daycal
       id = "live-arg", class = "panel cal live", hidden = NA,
       `aria-live` = "polite",
       tags$h2(tags$span(class = "ldot", `aria-hidden` = "true"), "Live now"),
-      tags$p(class = "pnote", smarten(paste(
-        "The Court is hearing oral argument. Its live audio, from supremecourt.gov;",
-        "today's cases in the order the Court takes them."))),
+      tags$p(class = "pnote", smarten(
+        "The Court is hearing oral argument. Listen to the official audio stream here.")),
       unname(lists),
       tags$div(class = "lplay",
         tags$button(type = "button", id = "live-go", "Listen live"),

@@ -298,13 +298,13 @@ short_date <- function(f) { d <- date_key(f)
 arg_label  <- function(f) paste0("OT", str_extract(f, "\\d{4}"))
 
 items <- list(list(href = "dashboards/", label = "Daily Petitions & Applications",
-                   meta = "new, daily", group = "docket", recent_grouped = TRUE,
+                   meta = "daily", group = "docket", recent_grouped = TRUE,
                    recent = recent_children(
                      dash_dir, "^dash_\\d{4}-\\d{2}-\\d{2}\\.html$",
                      date_key, short_date, "dashboards/")))
 if (dir.exists(file.path(site_dir, "conferences"))) {
   items <- c(items, list(list(href = "conferences/", label = "Conference Reports",
-                              meta = "weekly, by relists", group = "docket",
+                              meta = "Cases distributed for consideration", group = "docket",
                               recent_grouped = TRUE,
                               recent = recent_children(
                                 file.path(site_dir, "conferences"),
@@ -328,11 +328,11 @@ if (file.exists(file.path(site_dir, "relists", "index.html"))) {
 # guarded on the file like the Relist Tracker.
 if (file.exists(file.path(site_dir, "applications", "index.html"))) {
   items <- c(items, list(list(href = "applications/", label = "Emergency Applications",
-                              meta = "stays and injunctions, pending and decided", group = "docket")))
+                              meta = "Requests for stays and injunctions", group = "docket")))
 }
 if (dir.exists(file.path(site_dir, "arguments"))) {
   items <- c(items, list(list(href = "arguments/", label = "Oral Argument Navigator",
-                              meta = "granted cases, by sitting", group = "court",
+                              meta = "granted cases by sitting", group = "court",
                               recent_grouped = TRUE,
                               recent = recent_children(
                                 file.path(site_dir, "arguments"),
@@ -344,7 +344,7 @@ if (dir.exists(file.path(site_dir, "arguments"))) {
 # render-justices.yml, never by this run.
 if (file.exists(file.path(site_dir, "justices", "index.html"))) {
   items <- c(items, list(list(href = "justices/", label = "The Justices",
-                              meta = "opinions and agreement, by Term", group = "court",
+                              meta = "opinions and agreement by Term", group = "court",
                               recent = recent_children(
                                 file.path(site_dir, "justices"),
                                 "^ot\\d{4}\\.html$",
@@ -358,7 +358,7 @@ if (file.exists(file.path(site_dir, "cases", "index.html"))) {
 # this finds petitions by issue. Written above by write_qp_index().
 if (file.exists(file.path(site_dir, "questions", "index.html"))) {
   items <- c(items, list(list(href = "questions/", label = "Search by Issue",
-                              meta = "petitions by issue, granted and denied", group = "docket")))
+                              meta = "Search by question presented", group = "docket")))
 }
 # The advocates, after the case-shaped sections and before the two explainers:
 # it is a view onto the same petitions cut a different way, not a guide to the
@@ -388,7 +388,7 @@ if (file.exists("docs/cert_model_methods.html")) {
 # listed from the next run on.
 if (file.exists(file.path(site_dir, "scorecard", "index.html"))) {
   items <- c(items, list(list(href = "scorecard/", label = "Forecast Scorecard",
-                              meta = "the forecasts, held to the orders", group = "forecast")))
+                              meta = "grading the forecasts", group = "forecast")))
 }
 # The About page: authorship, the repository, and the address to send corrections
 # to. Written unconditionally (it has no external dependency) and listed last, so
@@ -477,8 +477,8 @@ note_for <- function(days) sprintf(paste0(
   # 1253 direct appeals alongside petitions, and the first two entries this panel
   # ever published were the Allen redistricting APPEALS. Calling them petitions
   # on the front page was wrong in the same way the model's cue text was.
-  "Paid-docket cases filed in the last %d days, against a %.1f%% base rate. ",
-  "An estimate, not a prediction about any case."),
+  "The paid-docket cases filed in the last %d days with the highest odds of being granted. ",
+  "The average is %.1f%%."),
   days, 100 * grant_model$base_rate)
 
 # "Upcoming at the Court". Read from manifests the conference and argument
@@ -593,7 +593,7 @@ cat("Opinion pages the panel can link:", length(opinion_pages), "\n")
 decisions <- decisions_panel(
   decided,
   opinions = as.list(opinion_pages),
-  note = "The Court's most recent written opinions, argued or not.",
+  note = "The Court's most recent written opinions.",
   more = "<a href='arguments/'>All argued cases &rarr;</a>")
 
 # The Court's order lists: fetched and parsed further up, before the docket
