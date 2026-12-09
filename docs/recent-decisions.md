@@ -327,6 +327,19 @@ To decide in the build:
   with no script, the same mechanism as the forecast panel's 7/28-day window
   and its "Questions" control (on by default, since the question is what a
   forecast row is for). Where `:has()` is unsupported the lines simply show.
+- **Opinion published at 10 a.m. before the docket JSON catches up.** On opinion
+  mornings `/opinions/slipopinion/<term>` and `slipopinion_rss.aspx?TYear=<term>`
+  carry the slip opinion PDF, author, and Reporter's holding immediately, while
+  the per-docket JSON (`rss/cases/JSON/<dkt>.json`) can lag by hours without a
+  judgment entry (seen on 2026-12-09 with `25-459`, *Salazar v. Paramount
+  Global*). `fetch_opinion_listing()` therefore merges both slip-opinion sources
+  — keeping the HTML table's authoritative decision date (since the RSS
+  `pubDate` moves forward on later U.S. Reports reprints) while pulling holdings
+  and any companion dockets from the feed — and `recent_decisions()` emits a
+  fallback row for any recent `slipopinion` docket present in `cases` whose
+  docket JSON has not yet recorded the judgment (`disposition = NA` until the
+  docket JSON catches up on a later run). `relatingtoorders` and `inchambers`
+  entries are excluded so a dissent from denial never becomes a Court decision.
 - **Opinion link missing from the entry.** Common for applications, occasional
   for argued cases. 26A274 (NRCC v. Brown, 4 Sep 2026) was granted "Opinion
   per curiam. Detached Opinion." with no anchor and an empty `Links[]`, while
