@@ -247,9 +247,10 @@ OPINION_RSS_URL <- "https://www.supremecourt.gov/rss/slipopinion_rss.aspx?TYear=
 OPINION_INCHAMBERS_URL <- "https://www.supremecourt.gov/opinions/in-chambers.aspx"
 
 .listing_df <- function(dkt = character(), date = as.Date(character()), url = character(),
-                        holding = rep(NA_character_, length(dkt)), author = rep(NA_character_, length(dkt)))
+                        holding = rep(NA_character_, length(dkt)), author = rep(NA_character_, length(dkt)),
+                        kind = rep(NA_character_, length(dkt)))
   data.frame(dkt = dkt, date = as.Date(date), url = url, holding = holding, author = author,
-             stringsAsFactors = FALSE)
+             kind = as.character(kind), stringsAsFactors = FALSE)
 
 # One slip-opinion RSS feed -> (dkt, date, url, holding, author). An item:
 #   <title><![CDATA[National Republican Congressional Committee v. Brown (26A274) - (per curiam) ]]></title>
@@ -441,24 +442,73 @@ slip_url_superseded <- function(old, new) {
   !is.na(o) && !is.na(n) && grepl("/opinions/\\d{2}pdf/", o) && grepl("/opinions/\\d{2}pdf/", n) && o != n
 }
 
-#' The Court's opinion listings for `terms` ("25", "26"), as (dkt, date, url).
+# Combine the slip-opinion RSS feed and HTML table for one Term. The feed
+# carries the Reporter's one-paragraph holding and any companion dockets named
+# in the title, while its pubDate moves forward whenever an opinion is revised
+# or reprinted in a U.S. Reports preliminary print. The HTML table carries the
+# authoritative decision date. Merge both: keep the table's decision date,
+# enrich each row with the feed's holding/author, and append any feed-only
+# docket (a companion or an opinion posted to RSS moments before the table).
+.merge_slip_listing <- function(rss, tbl) {
+  has_rss <- !is.null(rss) && nrow(rss) > 0
+  has_tbl <- !is.null(tbl) && nrow(tbl) > 0
+  if (!has_rss && !has_tbl) return(.listing_df())
+  if (!has_tbl) { rss$kind <- rep("slipopinion", nrow(rss)); return(rss) }
+  if (!has_rss) { tbl$kind <- rep("slipopinion", nrow(tbl)); return(tbl) }
+  norm_u <- function(u) ifelse(is.na(u), "", sub("^http:", "https:", sub("#.*$", "", u)))
+  out <- tbl
+  out$kind <- rep("slipopinion", nrow(out))
+  out_u <- norm_u(out$url)
+  rss_u <- norm_u(rss$url)
+  for (i in seq_len(nrow(out))) {
+    j <- which(rss$dkt == out$dkt[i])
+    if (!length(j)) next
+    same_u <- j[nzchar(out_u[i]) & rss_u[j] == out_u[i]]
+    k <- if (length(same_u)) same_u[1] else j[1]
+    if ((is.na(out$holding[i]) || !nzchar(out$holding[i])) && !is.na(rss$holding[k]))
+      out$holding[i] <- rss$holding[k]
+    if ((is.na(out$author[i]) || !nzchar(out$author[i])) && !is.na(rss$author[k]))
+      out$author[i] <- rss$author[k]
+    if ((is.na(out$url[i]) || !nzchar(out$url[i])) && !is.na(rss$url[k]))
+      out$url[i] <- rss$url[k]
+  }
+  extra <- rss[!(rss$dkt %in% out$dkt), , drop = FALSE]
+  if (nrow(extra)) {
+    extra$kind <- rep("slipopinion", nrow(extra))
+    ex_u <- norm_u(extra$url)
+    for (i in seq_len(nrow(extra))) {
+      m <- which(nzchar(ex_u[i]) & out_u == ex_u[i] & !is.na(out$date))
+      if (length(m)) extra$date[i] <- out$date[m[1]]
+    }
+    out <- rbind(out, extra)
+  }
+  out
+}
+
+#' The Court's opinion listings for `terms` ("25", "26"), as (dkt, date, url, holding, author, kind).
 #' A page that cannot be fetched or parsed contributes nothing and says so.
 fetch_opinion_listing <- function(terms, kinds = OPINION_LISTING_KINDS) {
   parts <- list()
   for (t in unique(terms)) for (k in kinds) {
     got <- NULL
     if (k == "slipopinion") {
-      # The feed first; the table only if the feed is down or empty.
-      url <- sprintf(OPINION_RSS_URL, t)
-      got <- tryCatch(.parse_slip_rss(.fetch_listing_page(url)), error = function(e) {
-        cat("Opinion feed", url, "unavailable:", conditionMessage(e), "-- falling back to the listing page\n"); NULL
+      # Read both the feed (holdings, companion dockets) and the HTML table
+      # (authoritative decision dates that do not drift on reprints).
+      rss_url <- sprintf(OPINION_RSS_URL, t)
+      rss <- tryCatch(.parse_slip_rss(.fetch_listing_page(rss_url)), error = function(e) {
+        cat("Opinion feed", rss_url, "unavailable:", conditionMessage(e), "\n"); NULL
       })
-    }
-    if (is.null(got) || !nrow(got)) {
+      tbl_url <- sprintf(OPINION_LISTING_URL, k, t)
+      tbl <- tryCatch(.parse_opinion_listing(.fetch_listing_page(tbl_url)), error = function(e) {
+        cat("Opinion listing", tbl_url, "unavailable:", conditionMessage(e), "\n"); NULL
+      })
+      got <- .merge_slip_listing(rss, tbl)
+    } else {
       url <- sprintf(OPINION_LISTING_URL, k, t)
       got <- tryCatch(.parse_opinion_listing(.fetch_listing_page(url)), error = function(e) {
         cat("Opinion listing", url, "unavailable:", conditionMessage(e), "\n"); NULL
       })
+      if (!is.null(got) && nrow(got)) got$kind <- rep(k, nrow(got))
     }
     if (!is.null(got) && nrow(got)) parts[[length(parts) + 1L]] <- got
   }
@@ -467,7 +517,10 @@ fetch_opinion_listing <- function(terms, kinds = OPINION_LISTING_KINDS) {
   # as of 2026-09-07). Same table shape as the other listings; one request.
   got <- tryCatch(.parse_opinion_listing(.fetch_listing_page(OPINION_INCHAMBERS_URL)), error = function(e) {
     cat("In-chambers listing unavailable:", conditionMessage(e), "\n"); NULL })
-  if (!is.null(got) && nrow(got)) parts[[length(parts) + 1L]] <- got
+  if (!is.null(got) && nrow(got)) {
+    got$kind <- rep("inchambers", nrow(got))
+    parts[[length(parts) + 1L]] <- got
+  }
   if (!length(parts)) return(.listing_df())
   do.call(rbind, parts)
 }
@@ -685,16 +738,75 @@ fetch_opinion_listing <- function(terms, kinds = OPINION_LISTING_KINDS) {
   NULL
 }
 
+# Slip opinions published by the Court whose per-docket JSON has not yet added
+# the judgment entry. On opinion mornings the slip-opinion page and RSS feed
+# carry the PDF, author, and holding at 10 a.m. while the Clerk's docket JSON
+# can lag by hours. Only slip opinions of the Court (never relatingtoorders
+# dissents from denial or in-chambers writings) and only dockets present in
+# `cases` (so the case page exists and we know whether the case was argued)
+# qualify. Once the docket JSON catches up, `.classify_decision()` takes over
+# with the full disposition text.
+.listing_decisions <- function(cases, out, listing, as_of, days) {
+  if (is.null(listing) || !is.data.frame(listing) || !nrow(listing) ||
+      is.null(cases) || !nrow(cases)) return(.dec_df())
+  is_slip <- if ("kind" %in% names(listing))
+    (is.na(listing$kind) | listing$kind == "slipopinion") else rep(TRUE, nrow(listing))
+  in_win <- !is.na(listing$date) & listing$date >= as_of - days & listing$date <= as_of + 1L
+  cand <- listing[is_slip & in_win & !is.na(listing$dkt) & nzchar(listing$dkt), , drop = FALSE]
+  cand <- cand[!(cand$dkt %in% out$dkt) & !duplicated(cand$dkt), , drop = FALSE]
+  if (!nrow(cand)) return(.dec_df())
+  idx <- match(cand$dkt, cases$dkt)
+  keep <- which(!is.na(idx))
+  if (!length(keep)) return(.dec_df())
+  caps <- if ("caption" %in% names(cases)) cases$caption else rep(NA_character_, nrow(cases))
+  rows <- lapply(keep, function(k) {
+    i <- idx[k]; dkt <- cand$dkt[k]; ev <- cases$events[[i]]
+    cap <- strip_caption_roles(caps[i] %||% dkt)
+    if (is.na(cap) || !nzchar(cap)) cap <- dkt
+    type <- funnel_case_type(dkt)
+    if (identical(type, "app")) {
+      if (.events_ok(ev)) {
+        txt <- ev[["Proceedings and Orders"]]; txt[is.na(txt)] <- ""
+        r <- tryCatch(classify_application_events(.strip_tags(txt),
+                                                  suppressWarnings(lubridate::mdy(ev$Date)), dkt),
+                      error = function(e) NULL)
+        # Guard against a reprint timestamp if the HTML table was unavailable.
+        if (!is.null(r) && !is.na(r$outcome) &&
+            r$outcome %in% c("granted", "denied", "partial", "dismissed") &&
+            !is.na(r$date) && r$date < as_of - days) return(NULL)
+      }
+      kind <- "application"; argued <- as.Date(NA); term <- NA_integer_
+    } else {
+      arg <- if (.events_ok(ev)) tryCatch(classify_argument(ev), error = function(e) NULL) else NULL
+      if (!is.null(arg) && identical(arg$status, "Decided") &&
+          !is.na(arg$decided_date) && arg$decided_date < as_of - days) return(NULL)
+      if (!is.null(arg) && !is.na(arg$argued_date)) {
+        kind <- "argued"
+        argued <- arg$argued_date
+        term <- if (exists("argument_term")) as.integer(argument_term(arg$argued_date)) else NA_integer_
+      } else {
+        kind <- "summary"; argued <- as.Date(NA); term <- NA_integer_
+      }
+    }
+    .dec_df(cand$date[k], dkt, cap, kind, cand$author[k], NA_character_,
+            cand$url[k], argued, term, holding = cand$holding[k], court_opinion = TRUE)
+  })
+  rows <- rows[!vapply(rows, is.null, logical(1))]
+  if (!length(rows)) .dec_df() else do.call(rbind, rows)
+}
+
 #' Every decision by opinion in `cases` within the last `days`, newest first.
 #'
 #' Prefiltered on the date of each docket's LAST entry: an opinion is always the
 #' newest thing on its docket, so a docket quiet for longer than the window
 #' cannot hold one. That turns a pass over the whole back-catalogue (~80k
-#' dockets on the conferences run) into a pass over a few hundred.
+#' dockets on the conferences run) into a pass over a few hundred. Slip opinions
+#' posted to the Court's listing ahead of the Clerk's docket JSON are still
+#' picked up for any docket present in `cases` (such as the daily watch list).
 #'
-#' `listing`: the Court's opinion listing as (dkt, date, url), for rows whose
-#' docket entry links no PDF. `NULL` fetches it for the Terms those rows fall in,
-#' and only if there are any; pass `.listing_df()` to forbid the lookup.
+#' `listing`: the Court's opinion listing as (dkt, date, url, holding, author,
+#' kind). `NULL` fetches it for the Terms covering `[as_of - days, as_of]` and
+#' any classified rows; pass `.listing_df()` to forbid the lookup.
 recent_decisions <- function(cases, as_of = Sys.Date(), days = DECIDED_KEEP_DAYS,
                              listing = NULL, gn = NULL) {
   if (is.null(cases) || !nrow(cases) || !all(c("dkt", "events") %in% names(cases)))
@@ -703,50 +815,60 @@ recent_decisions <- function(cases, as_of = Sys.Date(), days = DECIDED_KEEP_DAYS
   last <- as.Date(vapply(cases$events, function(e) as.numeric(.last_event(e)), numeric(1)),
                   origin = "1970-01-01")
   keep <- which(!is.na(last) & last >= as_of - days & last <= as_of + 1L)
-  if (!length(keep)) return(.dec_df())
   caps <- if ("caption" %in% names(cases)) cases$caption else rep(NA_character_, nrow(cases))
-  rows <- lapply(keep, function(i)
-    tryCatch(.classify_decision(cases$dkt[i], caps[i], cases$events[[i]]),
-             error = function(e) NULL))
-  hit <- !vapply(rows, is.null, logical(1))
-  if (!any(hit)) return(.dec_df())
-  # The dockets each decision entry names, for .borrow_urls() below. Kept beside
-  # the rows rather than in them: it is a list-column the manifest has no use for.
-  named <- lapply(which(hit), function(k) {
-    i <- keep[k]
-    .named_dockets(.entries_on(cases$events[[i]], rows[[k]]$date)$stripped, cases$dkt[i])
-  })
-  out <- do.call(rbind, rows[hit])
-  out <- .borrow_urls(out, named)
-  ok <- !is.na(out$date) & out$date >= as_of - days & out$date <= as_of + 1L & !duplicated(out$dkt)
-  out <- out[ok, , drop = FALSE]; named <- named[ok]
+  out <- .dec_df()
+  named <- list()
+  if (length(keep)) {
+    rows <- lapply(keep, function(i)
+      tryCatch(.classify_decision(cases$dkt[i], caps[i], cases$events[[i]]),
+               error = function(e) NULL))
+    hit <- !vapply(rows, is.null, logical(1))
+    if (any(hit)) {
+      # The dockets each decision entry names, for .borrow_urls() below. Kept beside
+      # the rows rather than in them: it is a list-column the manifest has no use for.
+      named <- lapply(which(hit), function(k) {
+        i <- keep[k]
+        .named_dockets(.entries_on(cases$events[[i]], rows[[k]]$date)$stripped, cases$dkt[i])
+      })
+      out <- do.call(rbind, rows[hit])
+      out <- .borrow_urls(out, named)
+      ok <- !is.na(out$date) & out$date >= as_of - days & out$date <= as_of + 1L & !duplicated(out$dkt)
+      out <- out[ok, , drop = FALSE]; named <- named[ok]
+    }
+  }
+  if (is.null(listing))
+    listing <- fetch_opinion_listing(.listing_terms(c(as_of, as_of - days, out$date)))
   # The listing failsafe, then the companions borrow again: the listing names
   # the lead docket, and a companion still needs the lead's URL.
-  need <- is.na(out$opinion_url) | !nzchar(out$opinion_url)
-  # The listing is read whenever a row lacks a URL or a holding -- which is every
-  # run with rows, since the holding comes only from the feed. Two to four
-  # requests, for the Terms the rows fall in.
-  need_hold <- is.na(out$holding) | !nzchar(out$holding)
-  if (any(need) || any(need_hold)) {
-    if (is.null(listing)) listing <- fetch_opinion_listing(.listing_terms(out$date[need | need_hold]))
-    out <- .listing_urls(out, listing)
-    out <- .borrow_urls(out, named)
-    out <- .listing_holdings(out, listing)
-    out <- .writing_urls(out, listing)
-    # A companion decided by the lead's opinion (26A139 by 26A124's) is not in
-    # the feed under its own number; it shares the lead's URL, so it shares the
-    # lead's holding.
-    lack <- which(is.na(out$holding) | !nzchar(out$holding))
-    for (i in lack) {
-      j <- which(!is.na(out$opinion_url) & out$opinion_url == (out$opinion_url[i] %||% NA) &
-                 !is.na(out$holding) & nzchar(out$holding))
-      if (length(j)) out$holding[i] <- out$holding[j[1]]
+  if (nrow(out)) {
+    need <- is.na(out$opinion_url) | !nzchar(out$opinion_url)
+    need_hold <- is.na(out$holding) | !nzchar(out$holding)
+    if (any(need) || any(need_hold)) {
+      out <- .listing_urls(out, listing)
+      out <- .borrow_urls(out, named)
+      out <- .listing_holdings(out, listing)
+      out <- .writing_urls(out, listing)
+      # A companion decided by the lead's opinion (26A139 by 26A124's) is not in
+      # the feed under its own number; it shares the lead's URL, so it shares the
+      # lead's holding.
+      lack <- which(is.na(out$holding) | !nzchar(out$holding))
+      for (i in lack) {
+        j <- which(!is.na(out$opinion_url) & out$opinion_url == (out$opinion_url[i] %||% NA) &
+                   !is.na(out$holding) & nzchar(out$holding))
+        if (length(j)) out$holding[i] <- out$holding[j[1]]
+      }
+      filled <- sum(need) - sum(is.na(out$opinion_url) | !nzchar(out$opinion_url))
+      if (filled > 0) cat("Opinion listing filled", filled, "URL(s) the docket entry lacked\n")
+      got_h <- sum(!is.na(out$holding) & nzchar(out$holding))
+      if (got_h > 0) cat("Opinion feed supplied", got_h, "holding(s)\n")
     }
-    filled <- sum(need) - sum(is.na(out$opinion_url) | !nzchar(out$opinion_url))
-    if (filled > 0) cat("Opinion listing filled", filled, "URL(s) the docket entry lacked\n")
-    got_h <- sum(!is.na(out$holding) & nzchar(out$holding))
-    if (got_h > 0) cat("Opinion feed supplied", got_h, "holding(s)\n")
   }
+  extra <- .listing_decisions(cases, out, listing, as_of, days)
+  if (nrow(extra)) {
+    cat("Opinion listing supplied", nrow(extra), "decision(s) ahead of docket JSON\n")
+    out <- rbind(out, extra)
+  }
+  if (!nrow(out)) return(.dec_df())
   had_w <- !is.na(out$writings) & nzchar(out$writings)   # applications carry their own
   out <- .gn_fill(out, gn)
   got_w <- sum(!is.na(out$writings) & nzchar(out$writings) & !had_w)
