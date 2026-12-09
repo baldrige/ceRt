@@ -684,7 +684,7 @@ orders_docket_index <- function(site_dir) {
 #' its docket page). NULL when there is nothing in the window, which is the
 #' normal state for a stretch of the summer.
 orders_panel <- function(site_dir, as_of = Sys.Date(), heading = "Latest orders",
-                         note = "What the Court granted, sent back and turned away, from its order lists.",
+                         note = "Grants, denials, and other orders.",
                          days = ORDERS_PANEL_DAYS, max_rows = ORDERS_PANEL_MAX) {
   idx <- read_orders_manifest(site_dir)
   if (!length(idx)) return(NULL)
