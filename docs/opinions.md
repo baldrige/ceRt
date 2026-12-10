@@ -22,17 +22,23 @@ page or a Justices page.
 ## The pipeline
 
 ```
-justices/lineups.json  ──►  build_opinions.R  ──►  download the PDF (paced)
- (docket → PDF URL)             │
-                                ├─ extract_opinion.py   PDF  → <docket>.json
-                                ├─ render_opinion.py    JSON → .md, .epub, HTML body
-                                └─ R/opinion_page.R     body → the site's page; index
+justices/lineups.json  ──┐
+  + decided.json (argued)├──►  build_opinions.R  ──►  download the PDF (paced)
+ (docket → PDF URL)      │          │
+                                    ├─ extract_opinion.py   PDF  → <docket>.json
+                                    ├─ render_opinion.py    JSON → .md, .epub, HTML body
+                                    └─ R/opinion_page.R     body → the site's page; index
 ```
 
 `opinions.yml` runs it on dispatch (`max_new` PDFs a run; resumable): the
 back-catalogue, and the repair tool. The nightly `conferences.yml` runs the
 same script with a cap of 25 after the Justices render, which is what names a
-new decision's PDF.
+new decision's PDF once the Court updates its Granted & Noted List. Because
+that list can lag behind a 10 a.m. slip-opinion release by several days
+(`25-459` on 9 Dec 2026), `opinion_worklist()` also pulls any argued decision
+with a PDF URL from `dashboards/decided.json` and `arguments/decided.json`
+that is not in `justices/lineups.json` yet, so new merits pages build without
+waiting for the Granted & Noted List.
 
 **Links in.** A case page whose docket is in `opinions/index.json` links its
 "Decided" to the opinion page and adds "Read the opinion · EPUB · the Court's
