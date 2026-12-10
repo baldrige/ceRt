@@ -59,7 +59,6 @@ opinion_term <- function(decided) {
 opinion_worklist <- function(site_dir) {
   lu <- tryCatch(fromJSON(file.path(site_dir, "justices", "lineups.json"), simplifyVector = FALSE),
                  error = function(e) list())
-  if (!length(lu)) return(tibble::tibble())
   cap <- tryCatch(fromJSON(file.path(site_dir, "cases", "search.json"), simplifyVector = FALSE),
                   error = function(e) list())
   rows <- lapply(names(lu), function(d) {
@@ -72,6 +71,24 @@ opinion_worklist <- function(site_dir) {
     also <- intersect(setdiff(as.character(unlist(e$also)), d), names(cap))
     tibble::tibble(dkt = d, url = e$url, decided = e$decided, also = list(also[grepl("^[0-9]{2}-[0-9]{1,5}$", also)]))
   })
+  # Argued merits decisions from decided.json that are not in justices/lineups.json
+  # yet: lineups.json is driven by the Court's Granted & Noted List PDF, which can
+  # lag behind a slip-opinion release by several days (25-459 on 2026-12-09).
+  # refresh_orders_cache() skips kind == "argued", so pulling those rows in here
+  # lets build_opinions.R build their HTML/Markdown/EPUB pages immediately.
+  seen <- names(lu)
+  dec_caps <- list()
+  for (f in c("dashboards/decided.json", "arguments/decided.json")) {
+    for (r in .op_read_json(file.path(site_dir, f))) {
+      if (!identical(r$kind, "argued")) next
+      d <- as.character(r$dkt %||% ""); u <- as.character(r$opinion_url %||% ""); dt <- as.character(r$date %||% "")
+      if (!nzchar(d) || !nzchar(u) || !nzchar(dt) || d %in% seen) next
+      seen <- c(seen, d)
+      if (!is.null(r$caption) && nzchar(r$caption)) dec_caps[[d]] <- as.character(r$caption)
+      rows[[length(rows) + 1L]] <- tibble::tibble(
+        dkt = d, url = sub("^http:", "https:", u), decided = dt, also = list(character()))
+    }
+  }
   df <- dplyr::bind_rows(rows)
   if (!nrow(df)) return(df)
   # A case is either its own file or a page range of a whole volume; a row
@@ -84,7 +101,7 @@ opinion_worklist <- function(site_dir) {
                    volume = if (in_vol) sub("#.*$", "", g$url[1]) else NA_character_,
                    anchor = suppressWarnings(as.integer(str_match(g$url[1], "#page=(\\d+)")[1, 2])),
                    term = opinion_term(g$decided[1]),
-                   caption = as.character(cap[[lead]] %||% paste("No.", lead)), class = "merits")
+                   caption = as.character(cap[[lead]] %||% dec_caps[[lead]] %||% paste("No.", lead)), class = "merits")
   })
   df <- dplyr::bind_rows(out)
   # One decision, one row. The listing can name the same opinion twice -- as a
