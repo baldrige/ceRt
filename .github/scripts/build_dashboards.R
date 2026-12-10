@@ -245,6 +245,19 @@ daily_dec <- recent_decisions(seen, gn = read_granted_noted(site_dir))
 write_decided(daily_dec, file.path(dash_dir, DECIDED_FILE))
 cat("Decisions seen by the daily:", nrow(daily_dec), "\n")
 
+# Opinion Watch (R/opinion_watch.R): refresh on the daily run using the Granted
+# & Noted manifest overlaid with dashboards/decided.json so a 10 a.m. opinion
+# drops off the watch list and credits its author the same morning. Never fatal.
+tryCatch({
+  source("R/justices.R")
+  source("R/opinion_watch.R")
+  gn_ow <- read_granted_noted(site_dir)
+  if (nrow(gn_ow)) {
+    ow <- write_opinion_watch(site_dir, gn_ow)
+    if (!is.null(ow)) cat("Opinion Watch refreshed:", nrow(ow$out), "case(s) awaiting decision\n")
+  }
+}, error = function(e) cat("Opinion Watch refresh skipped:", conditionMessage(e), "\n"))
+
 # The Interim page (R/applications.R): rebuilt from the nightly's snapshot,
 # with every application it lists as undecided re-read by name -- a few dozen
 # requests -- and the applications this run already holds laid over it. Their

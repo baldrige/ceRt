@@ -180,7 +180,7 @@ resolve_derived() {
   # correct page and the next run of either rebuilds it.
   local sc
   for sc in scorecard/scorecard.json scorecard/index.html scorecard/scorecard.js \
-            applications/index.html; do
+            applications/index.html justices/opinion-watch.html; do
     if git ls-files -u -- "$sc" | grep -q .; then
       git show ":3:$sc" > "$sc" && git add "$sc" &&
         echo "  resolved $sc by keeping this run's render" || ok=0
