@@ -2,11 +2,25 @@
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog">
 <id>https://supremecourt.report/opinions/opds/new.xml</id>
 <title>Newest opinions</title>
-<updated>2026-12-07T00:00:00Z</updated>
+<updated>2026-12-09T00:00:00Z</updated>
 <author><name>Supreme Court Report</name><uri>https://supremecourt.report/</uri></author>
 <link rel="self" href="https://supremecourt.report/opinions/opds/new.xml" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
 <link rel="start" href="https://supremecourt.report/opinions/opds.xml" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
 <link rel="up" href="https://supremecourt.report/opinions/opds.xml" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+<entry>
+<id>urn:supremecourt-report:opinion:2026:25-459</id>
+<title>Salazar v. Paramount Global</title>
+<author><name>Supreme Court of the United States</name></author>
+<updated>2026-12-09T00:00:00Z</updated>
+<published>2026-12-09T00:00:00Z</published>
+<dc:language>en</dc:language>
+<dc:issued>2026-12-09</dc:issued>
+<category term="ot2026" label="October Term 2026"/>
+<summary type="text">No. 25-459 · decided December 9, 2026 · 610 U. S. ___ · 6,047 words</summary>
+<link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2026/25-459.epub" type="application/epub+zip"/>
+<link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2026/25-459.md" type="text/markdown"/>
+<link rel="alternate" href="https://supremecourt.report/opinions/2026/25-459.html" type="text/html"/>
+</entry>
 <entry>
 <id>urn:supremecourt-report:opinion:2026:25-6911</id>
 <title>Pheasant v. United States</title>
@@ -692,20 +706,6 @@
 <link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2025/24-7351.epub" type="application/epub+zip"/>
 <link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2025/24-7351.md" type="text/markdown"/>
 <link rel="alternate" href="https://supremecourt.report/opinions/2025/24-7351.html" type="text/html"/>
-</entry>
-<entry>
-<id>urn:supremecourt-report:opinion:2025:24-556</id>
-<title>Fernandez v. United States</title>
-<author><name>Supreme Court of the United States</name></author>
-<updated>2026-05-28T00:00:00Z</updated>
-<published>2026-05-28T00:00:00Z</published>
-<dc:language>en</dc:language>
-<dc:issued>2026-05-28</dc:issued>
-<category term="ot2025" label="October Term 2025"/>
-<summary type="text">No. 24-556 · decided May 28, 2026 · 608 U. S. 411 · 12,246 words</summary>
-<link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2025/24-556.epub" type="application/epub+zip"/>
-<link rel="http://opds-spec.org/acquisition/open-access" href="https://supremecourt.report/opinions/2025/24-556.md" type="text/markdown"/>
-<link rel="alternate" href="https://supremecourt.report/opinions/2025/24-556.html" type="text/html"/>
 </entry>
 </feed>
 
