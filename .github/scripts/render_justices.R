@@ -49,6 +49,7 @@ gn_fetch <- tryCatch({
 }, error = function(e) { cat("Granted & Noted List refresh skipped:", conditionMessage(e), "\n"); FALSE })
 gn <- read_granted_noted(site_dir)
 if (!nrow(gn)) stop("no Granted & Noted manifest at ", file.path(site_dir, "arguments"), " -- run render_arguments.R first")
+gn <- ow_overlay_decided(gn, site_dir)
 terms <- sort(unique(gn$term[!is.na(gn$decided)]))
 cat("Granted & Noted List:", nrow(gn), "rows;", sum(!is.na(gn$decided)), "decided across Terms",
     paste(terms, collapse = ", "), "\n")

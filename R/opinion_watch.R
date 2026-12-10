@@ -266,9 +266,59 @@ ow_current_term <- function(gn, as_of = Sys.Date()) {
   if (length(t)) max(t) else NA_integer_
 }
 
+# Overlay newly decided argued cases from dashboards/decided.json and
+# arguments/decided.json onto `gn` wherever the Granted & Noted List has not
+# caught up yet. The Court's Granted & Noted List PDF can lag a 10 a.m. slip
+# opinion by several days (25-459 on 2026-12-09), leaving the case on Opinion
+# Watch and missing from the Term's Justices page until the PDF refreshes.
+# Propagates to sibling rows sharing the same non-NA (term, group) so
+# consolidated decisions stay intact in both ow_decisions() and gn_decisions().
+# Never overwrites a decided date or author that `gn` already carries.
+ow_overlay_decided <- function(gn, site_dir) {
+  if (is.null(gn) || !is.data.frame(gn) || !nrow(gn) ||
+      !all(c("dkt", "decided", "author") %in% names(gn))) return(gn)
+  dec_rows <- list()
+  seen <- character()
+  for (rel in c("dashboards/decided.json", "arguments/decided.json")) {
+    p <- file.path(site_dir, rel)
+    if (!file.exists(p)) next
+    j <- tryCatch(jsonlite::fromJSON(p, simplifyVector = FALSE), error = function(e) list())
+    if (!length(j)) next
+    for (r in j) {
+      if (!identical(r$kind, "argued")) next
+      d <- as.character(r$dkt %||% ""); dt <- as.character(r$date %||% "")
+      if (!nzchar(d) || !nzchar(dt) || d %in% seen) next
+      seen <- c(seen, d)
+      au <- as.character(r$author %||% NA_character_)
+      if (!is.na(au) && !nzchar(au)) au <- NA_character_
+      dec_rows[[d]] <- list(date = dt, author = au)
+    }
+  }
+  if (!length(dec_rows)) return(gn)
+  is_date <- inherits(gn$decided, "Date")
+  has_grp <- all(c("term", "group") %in% names(gn))
+  norm_dkt <- str_replace(as.character(gn$dkt), "^(\\d{2}-\\d{4})\\d$", "\\1")
+  for (i in seq_len(nrow(gn))) {
+    hit <- dec_rows[[norm_dkt[i]]]
+    if (is.null(hit)) next
+    targets <- i
+    if (has_grp && !is.na(gn$group[i])) {
+      sibs <- which(gn$term == gn$term[i] & !is.na(gn$group) & gn$group == gn$group[i])
+      if (length(sibs)) targets <- unique(c(i, sibs))
+    }
+    for (k in targets) {
+      if (is.na(gn$decided[k])) gn$decided[k] <- if (is_date) as.Date(hit$date) else hit$date
+      if ((is.na(gn$author[k]) || !nzchar(gn$author[k])) && !is.na(hit$author))
+        gn$author[k] <- hit$author
+    }
+  }
+  gn
+}
+
 # Render the page into the Justices section; returns the state (for the index
 # row) or NULL when there is no Term to show. Never fatal to the caller.
 write_opinion_watch <- function(site_dir, gn, as_of = Sys.Date()) {
+  gn <- ow_overlay_decided(gn, site_dir)
   term <- ow_current_term(gn, as_of)
   if (is.na(term)) return(NULL)
   pend <- gn$dkt[gn$term == term & !is.na(gn$argued) & is.na(gn$decided)]
