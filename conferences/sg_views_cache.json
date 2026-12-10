@@ -89,6 +89,42 @@
     "source": "regex",
     "sg_v": 1
   },
+  "25-1004": {
+    "cvsg": "2026-10-05",
+    "filed": "2026-12-08",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-1004/435052/20261208165211374_25-1004tsacUnitedStates.pdf",
+    "rec": "hold",
+    "quote": "Conti, No. 25-1004 (filed May 11, 2026), also should be held pending the Court’s disposition of Cantero and then disposed of as appropriate.",
+    "source": "regex",
+    "sg_v": 1
+  },
+  "25-1018": {
+    "cvsg": "2026-06-22",
+    "filed": "2026-12-08",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-1018/434922/20261208130846563_25-1018_PhRMA_CVSG.pdf",
+    "rec": "grant_limited",
+    "quote": "The petition for a writ of certiorari should be granted limited to the first question presented.",
+    "source": "regex",
+    "sg_v": 1
+  },
+  "25-1313": {
+    "cvsg": "2026-10-05",
+    "filed": "2026-12-08",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-1313/435056/20261208170057640_25-1004tsacUnitedStates.pdf",
+    "rec": "grant",
+    "quote": "Bank of America, N.A., No. 25-1313 (filed May 22, 2026), should be granted.",
+    "source": "regex",
+    "sg_v": 1
+  },
+  "25-1350": {
+    "cvsg": "2026-10-05",
+    "filed": "2026-12-08",
+    "url": "https://www.supremecourt.gov/DocketPDF/25/25-1350/435058/20261208170910465_25-1004tsacUnitedStates.pdf",
+    "rec": "hold",
+    "quote": "Kivett, No. 25-1350 (filed June 1, 2026), should be held pending the Court’s disposition of Cantero and then disposed of as appropriate.",
+    "source": "regex",
+    "sg_v": 1
+  },
   "25-442": {
     "cvsg": "2026-06-30",
     "filed": "2026-09-25",
