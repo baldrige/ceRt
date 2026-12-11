@@ -721,7 +721,6 @@ cat("\nShared leaf assets\n")
 leaf_pages <- c(
   list.files(file.path(site, "conferences"), pattern = "^conf_\\d{4}-\\d{2}-\\d{2}\\.html$", full.names = TRUE),
   list.files(file.path(site, "dashboards"), pattern = "^dash_\\d{4}-\\d{2}-\\d{2}\\.html$", full.names = TRUE),
-  list.files(file.path(site, "arguments"), pattern = "^arg_\\d{4}\\.html$", full.names = TRUE),
   Filter(file.exists, file.path(site, c("relists", "applications"), "index.html")))
 if (length(leaf_pages)) {
   # The <head> ends well inside 32 KB on a shared page (the social block and the

@@ -16,8 +16,7 @@
 # argument-stage extraction and rendering.
 
 suppressPackageStartupMessages({
-  library(gt); library(gtExtras); library(tidyverse); library(lubridate); library(htmltools)
-  library(httr2)
+  library(tidyverse); library(lubridate); library(htmltools); library(httr2)
 })
 
 # Shared modules: classify_petitions()/term_label() from cert_funnel.R and the
@@ -29,10 +28,9 @@ local({
     else if (file.exists(file.path("R", f))) file.path("R", f)
     else f
   }
-  sys.source(find("cert_funnel.R"), envir = globalenv())
-  sys.source(find("page_style.R"), envir = globalenv())
-  sys.source(find("interactive_theme.R"), envir = globalenv())
-  sys.source(find("qp_extract.R"), envir = globalenv())   # find_opening_doc_url()
+  if (!exists("classify_petitions")) sys.source(find("cert_funnel.R"), envir = globalenv())
+  if (!exists("page_head"))          sys.source(find("page_style.R"), envir = globalenv())
+  if (!exists("find_opening_doc_url")) sys.source(find("qp_extract.R"), envir = globalenv())
 })
 
 # ---- argument-stage classification --------------------------------------------
@@ -187,6 +185,133 @@ extract_advocates <- function(argued_text) {
   segs <- str_match_all(t, "For [^:]+:\\s*([A-Z][^,;]+)")[[1]]
   if (nrow(segs) == 0) return(str_trunc(str_squish(t), 70))
   str_trunc(paste(unique(str_squish(segs[, 2])), collapse = " · "), 70)
+}
+
+# Clean one advocate name from an "Argued." entry ("Joshua I. Hammack,
+# Washington, D. C." -> "Joshua I. Hammack"; keeps ", Jr." / ", III").
+.arg_clean_adv <- function(x) {
+  x <- str_squish(gsub("<[^>]+>", " ", x %||% ""))
+  if (!nzchar(x)) return(NA_character_)
+  parts <- str_squish(strsplit(x, ",", fixed = TRUE)[[1]])
+  if (!length(parts) || !nzchar(parts[1])) return(NA_character_)
+  nm <- sub("(?<=[a-z]{2})\\.\\s+.*$", "", parts[1], perl = TRUE)
+  if (length(parts) >= 2 && grepl("^(Jr|Sr|II|III|IV)\\.?$", parts[2], ignore.case = TRUE))
+    nm <- paste0(nm, ", ", parts[2])
+  nm <- str_remove(nm, "\\s*\\([^)]*\\)$")
+  nm <- str_squish(nm)
+  if (grepl("(?<=[a-z]{2})\\.$", nm, perl = TRUE) && !grepl("(Jr|Sr)\\.$", nm))
+    nm <- sub("\\.$", "", nm)
+  if (!nzchar(nm)) NA_character_ else nm
+}
+
+# Parse per-side advocates from the docket's "Argued. For <side>: ..." entry.
+.arg_parse_argued_counsel <- function(argued_text) {
+  empty <- list(pet = NA_character_, resp = NA_character_, amicus = NA_character_, kind = NA_character_)
+  if (is.null(argued_text) || is.na(argued_text) || !nzchar(str_squish(argued_text))) return(empty)
+  t <- str_squish(str_remove(gsub("<[^>]+>", " ", argued_text), regex("^Argued\\.\\s*", ignore_case = TRUE)))
+  locs <- str_locate_all(t, "For [^:]{1,120}:")[[1]]
+  if (!nrow(locs)) return(empty)
+  pet <- character(); resp <- character(); amic <- character()
+  for (k in seq_len(nrow(locs))) {
+    hdr <- substr(t, locs[k, 1], locs[k, 2] - 1L)
+    body_end <- if (k < nrow(locs)) locs[k + 1L, 1] - 1L else nchar(t)
+    body <- str_squish(substr(t, locs[k, 2] + 1L, body_end))
+    chunks <- str_split(body, ";\\s*(?:and\\s+)?")[[1]]
+    nms <- unique(stats::na.omit(vapply(chunks, .arg_clean_adv, character(1))))
+    if (!length(nms)) next
+    if (str_detect(hdr, regex("amicus|invited|appointed", ignore_case = TRUE))) {
+      sup <- if (str_detect(hdr, regex("supporting\\s+(?:the\\s+)?(?:petitioner|appellant|plaintiff|applicant)", ignore_case = TRUE)))
+               " (for pet.)"
+             else if (str_detect(hdr, regex("supporting\\s+(?:the\\s+)?(?:respondent|appellee|defendant)", ignore_case = TRUE)))
+               " (for resp.)"
+             else ""
+      amic <- c(amic, paste0(nms, sup))
+    } else if (str_detect(hdr, regex("petitioner|appellant|plaintiff|applicant", ignore_case = TRUE))) {
+      pet <- c(pet, nms)
+    } else if (str_detect(hdr, regex("respondent|appellee|defendant", ignore_case = TRUE))) {
+      resp <- c(resp, nms)
+    } else {
+      amic <- c(amic, nms)
+    }
+  }
+  pet <- unique(pet); resp <- unique(resp); amic <- unique(amic)
+  if (!length(pet) && !length(resp) && !length(amic)) return(empty)
+  list(
+    pet    = if (length(pet)) paste(pet, collapse = ", ") else NA_character_,
+    resp   = if (length(resp)) paste(resp, collapse = ", ") else NA_character_,
+    amicus = if (length(amic)) paste(amic, collapse = ", ") else NA_character_,
+    kind   = "argued"
+  )
+}
+
+# Parse per-side advocates from a Day Call slice for one docket.
+.arg_parse_daycall_counsel <- function(dc_rows) {
+  empty <- list(pet = NA_character_, resp = NA_character_, amicus = NA_character_, kind = NA_character_)
+  if (is.null(dc_rows) || !is.data.frame(dc_rows) || !nrow(dc_rows)) return(empty)
+  pet <- character(); resp <- character(); amic <- character()
+  for (i in seq_len(nrow(dc_rows))) {
+    nm <- str_squish(as.character(dc_rows$name[i] %||% ""))
+    # Repair str_to_title() quirks from Day Call PDFs ("Mccloud" -> "McCloud", "W.h." -> "W.H.")
+    nm <- gsub("\\bMc([a-z])", "Mc\\U\\1", nm, perl = TRUE)
+    nm <- gsub("(?<=\\.)([a-z])(?=\\.)", "\\U\\1", nm, perl = TRUE)
+    sd <- tolower(as.character(dc_rows$side[i] %||% ""))
+    if (!nzchar(nm)) next
+    if (startsWith(sd, "amicus")) {
+      sup <- if (grepl("petitioner|appellant|plaintiff|applicant", sd)) " (for pet.)"
+             else if (grepl("respondent|appellee|defendant", sd)) " (for resp.)" else ""
+      amic <- c(amic, paste0(nm, sup))
+    } else if (identical(sd, "petitioner")) {
+      pet <- c(pet, nm)
+    } else if (identical(sd, "respondent")) {
+      resp <- c(resp, nm)
+    }
+  }
+  pet <- unique(pet); resp <- unique(resp); amic <- unique(amic)
+  if (!length(pet) && !length(resp) && !length(amic)) return(empty)
+  list(
+    pet    = if (length(pet)) paste(pet, collapse = ", ") else NA_character_,
+    resp   = if (length(resp)) paste(resp, collapse = ", ") else NA_character_,
+    amicus = if (length(amic)) paste(amic, collapse = ", ") else NA_character_,
+    kind   = "daycall"
+  )
+}
+
+# Extract Counsel of Record for each side from `cases$parties` (both live JSON
+# and archive schemas) for granted cases not yet argued or on a Day Call.
+.arg_parse_parties_counsel <- function(parties) {
+  empty <- list(pet = NA_character_, resp = NA_character_, amicus = NA_character_, kind = NA_character_)
+  if (!is.data.frame(parties) || !nrow(parties) || !("attys" %in% names(parties))) return(empty)
+  role <- if ("type" %in% names(parties)) parties$type
+          else if ("party" %in% names(parties)) parties$party else NULL
+  if (is.null(role)) return(empty)
+  role <- as.character(role); role[is.na(role)] <- ""
+  one_side <- function(rx) {
+    sub_df <- parties[str_detect(role, regex(rx, ignore_case = TRUE)), , drop = FALSE]
+    if (!nrow(sub_df)) return(NA_character_)
+    atts <- vapply(seq_len(nrow(sub_df)), function(k) {
+      a <- sub_df$attys[[k]]
+      if (is.null(a) || !length(a)) "" else paste(unlist(a, use.names = FALSE), collapse = ", ")
+    }, character(1))
+    atts[is.na(atts)] <- ""
+    idx <- if ("counsel_of_record" %in% names(sub_df)) which(sub_df$counsel_of_record %in% TRUE)
+           else which(str_detect(atts, regex("counsel of record", ignore_case = TRUE)))
+    if (!length(idx)) idx <- 1L
+    nms <- unique(str_squish(str_remove(atts[idx], regex("\\s*Counsel of Record.*$", ignore_case = TRUE))))
+    nms <- nms[nzchar(nms)]
+    if (!length(nms)) NA_character_ else paste(head(nms, 2L), collapse = ", ")
+  }
+  pet  <- one_side("petition|appellant|applicant|plaintiff")
+  resp <- one_side("respond|appellee|defendant")
+  if (is.na(pet) && is.na(resp)) return(empty)
+  list(pet = pet, resp = resp, amicus = NA_character_, kind = "cor")
+}
+
+.arg_counsel_sides <- function(argued_text, dc_rows = NULL, parties = NULL) {
+  res <- .arg_parse_argued_counsel(argued_text)
+  if (!is.na(res$kind)) return(res)
+  res <- .arg_parse_daycall_counsel(dc_rows)
+  if (!is.na(res$kind)) return(res)
+  .arg_parse_parties_counsel(parties)
 }
 
 # Petition-for-certiorari URL from a case's events -- or, for a direct appeal,
@@ -482,6 +607,19 @@ build_argument_table <- function(cases, qp_map = NULL, calendar = NULL, daycalls
       mutate(minutes_total = if_else(is.finite(minutes_total), minutes_total, NA_integer_))
     arg0 <- arg0 |> left_join(dcl, by = "dkt")
   } else arg0$advocates_dc <- NA_character_
+  # Per-side counsel: Argued. entry -> Day Call -> Counsel of Record from parties.
+  has_parties <- "parties" %in% names(g)
+  dc_by_dkt <- if (!is.null(daycalls) && is.data.frame(daycalls) && nrow(daycalls))
+    split(daycalls, daycalls$dkt) else list()
+  csides <- lapply(seq_len(nrow(arg0)), function(i) {
+    .arg_counsel_sides(arg0$argued_text[i], dc_by_dkt[[arg0$dkt[i]]],
+                       if (has_parties) g$parties[[i]] else NULL)
+  })
+  arg0$counsel_pet    <- vapply(csides, `[[`, character(1), "pet")
+  arg0$counsel_resp   <- vapply(csides, `[[`, character(1), "resp")
+  arg0$counsel_amicus <- vapply(csides, `[[`, character(1), "amicus")
+  arg0$counsel_kind   <- vapply(csides, `[[`, character(1), "kind")
+
   arg <- arg0 |>
     left_join(granted, by = "dkt") |>
     mutate(
@@ -533,6 +671,10 @@ build_argument_table <- function(cases, qp_map = NULL, calendar = NULL, daycalls
              sitting = format(first_argued_date, "%B %Y"),
              argued_text = first_argued_text,
              advocates = map_chr(first_argued_text, extract_advocates),
+             counsel_pet = vapply(first_argued_text, function(x) .arg_parse_argued_counsel(x)$pet, character(1)),
+             counsel_resp = vapply(first_argued_text, function(x) .arg_parse_argued_counsel(x)$resp, character(1)),
+             counsel_amicus = vapply(first_argued_text, function(x) .arg_parse_argued_counsel(x)$amicus, character(1)),
+             counsel_kind = if_else(!is.na(counsel_pet) | !is.na(counsel_resp), "argued", NA_character_),
              status = "Reargued", decided_date = as.Date(NA),
              opinion_author = NA_character_, opinion_url = NA_character_)
     if (nrow(early)) arg <- bind_rows(arg, early)
@@ -549,155 +691,561 @@ build_argument_table <- function(cases, qp_map = NULL, calendar = NULL, daycalls
 
 # ---- rendering ----------------------------------------------------------------
 
-# Parchment-toned status tints, in status-factor-level order, applied to the
-# reactable Status column via data_color(target_columns=).
-# Must list every status classify_argument() can return. It omitted "Dismissed"
-# -- granted, then withdrawn before scheduling (Rule 46, or removed from the
-# docket) -- so factor() turned that case into NA and it rendered with an empty
-# Status cell and the na_color fill. Silent, and only on a Term that happened to
-# contain one, which is why it went unnoticed.
+# Parchment-toned status tints, in status-factor-level order.
+# Must list every status classify_argument() can return.
 STATUS_LEVELS <- c("Granted", "Scheduled", "Argued", "Reargued", "Decided", "DIG'd", "Dismissed",
                    "Not argued")
 # STATUS_FILL itself lives in palette.R; STATUS_LEVELS above is the legend order.
 
-# Render one Term's argument calendar as the interactive editorial table (matches
-# the daily/conference dashboards): a flat, sortable/filterable reactable with a
-# Sitting column (October, November, …) instead of row-group bands. When is a real
-# date so it value-sorts; Status is colour-scaled by state and links decided cases
-# to the slip opinion.
+.an_esc <- function(x) htmltools::htmlEscape(as.character(x %||% ""))
+.an_date <- function(d) {
+  if (is.null(d) || is.na(d)) return(NA_character_)
+  str_squish(format(as.Date(d), "%b %e, %Y"))
+}
+
+# Shorten a raw QP text if qp_line() returned NA or wasn't precomputed.
+.an_short_qp <- function(raw_txt, pre_short = NA_character_, max_chars = 360L) {
+  if (!is.na(pre_short) && nzchar(str_squish(pre_short))) return(str_squish(pre_short))
+  if (is.na(raw_txt) || !nzchar(str_squish(raw_txt))) return(NA_character_)
+  if (exists("qp_line")) {
+    s <- tryCatch(qp_line(raw_txt, max_chars = max_chars), error = function(e) NA_character_)
+    if (!is.na(s) && nzchar(s)) return(s)
+  }
+  s <- str_squish(gsub("<[^>]+>", " ", raw_txt))
+  if (!nzchar(s)) return(NA_character_)
+  if (nchar(s) <= max_chars) return(s)
+  cut <- substr(s, 1L, max_chars)
+  cut <- sub("\\s+\\S*$", "", cut)
+  paste0(cut, "\u2026")
+}
+
+.an_status_slug <- function(st) {
+  tolower(gsub("[^a-z0-9]+", "-", as.character(st %||% "")))
+}
+
+.an_status_css <- function() {
+  # Map STATUS_FILL from R/palette.R into CSS rules so no hex literal ever
+  # lives in argument_nav.R.
+  rules <- vapply(STATUS_LEVELS, function(st) {
+    col <- unname(STATUS_FILL[[st]] %||% GRANT_NA)
+    sprintf(".an-st-%s{background:%s}", .an_status_slug(st), col)
+  }, character(1))
+  paste(rules, collapse = "")
+}
+
+ARG_TERM_CSS <- fill_palette("
+  :root{--stripe:@stripe@;--field:@field@;--link-hover:@link-hover@;
+    --side-pet:@side-pet@;--side-resp:@side-resp@;
+    --side-pet-tint:@side-pet-tint@;--side-resp-tint:@side-resp-tint@}
+  main.wrap{max-width:60rem}
+  .an-stats{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:.55rem 0 0;
+    font-size:.88rem;color:var(--faint);font-variant-numeric:tabular-nums}
+  .an-stats b{color:var(--ink);font-weight:600}
+
+  /* Filter toolbar */
+  .an-bar{display:flex;flex-wrap:wrap;gap:.55rem .75rem;align-items:end;
+    padding:.75rem .9rem;margin:0 0 1.6rem;background:var(--field);
+    border:1px solid var(--rule);border-radius:3px}
+  .an-ctl{display:flex;flex-direction:column;gap:.2rem;min-width:8.5rem}
+  .an-ctl.grow{flex:1 1 13rem}
+  .an-ctl label{font:600 .66rem/1 'Newsreader',Georgia,serif;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--faint)}
+  .an-ctl select,.an-ctl input{font:400 .9rem/1.3 'Newsreader',Georgia,serif;
+    color:var(--ink);background:var(--panel);border:1px solid var(--rule);
+    border-radius:2px;padding:.38rem .55rem;min-height:2.05rem}
+  .an-ctl select:focus,.an-ctl input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .an-bar-end{display:flex;align-items:center;gap:.65rem;margin-left:auto}
+  .an-count{font-size:.84rem;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .an-toggle{font:600 .8rem/1 'Newsreader',Georgia,serif;letter-spacing:.03em;
+    color:var(--ink-soft);background:var(--panel);border:1px solid var(--rule);
+    border-radius:2px;padding:.45rem .7rem;cursor:pointer;white-space:nowrap}
+  .an-toggle:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* Sitting sections */
+  .an-sit{margin:0 0 2.2rem}
+  .an-sit[hidden]{display:none}
+  .an-sit-hd{display:flex;align-items:baseline;gap:.7rem;margin:0 0 .55rem;
+    padding-bottom:.3rem;border-bottom:2px solid var(--ink)}
+  .an-sit-hd h2{font-family:'Fraunces',Georgia,serif;font-weight:600;
+    font-size:1.32rem;letter-spacing:-.01em;margin:0;color:var(--ink)}
+  .an-sit-hd .an-cnt{font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--faint);font-variant-numeric:tabular-nums}
+
+  /* Grid header + summary row share identical column tracks on desktop */
+  .an-grid{display:grid;
+    grid-template-columns:minmax(15rem,1.6fr) 7rem minmax(7.2rem,.72fr) 10.6rem 10.6rem 2.2rem;
+    align-items:stretch}
+  .an-nosubj .an-grid{
+    grid-template-columns:minmax(16rem,1.8fr) 7rem 11rem 11rem 2.2rem}
+  .an-cols{border:1px solid var(--rule);border-bottom:0;background:var(--stripe)}
+  .an-cols>div{padding:.42rem .65rem;font:600 .68rem/1.2 'Newsreader',Georgia,serif;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .an-cols>div+div{border-left:1px solid var(--rule)}
+
+  /* Case cards (<details open>) */
+  .an-card{border:1px solid var(--rule);margin-top:-1px;background:var(--panel);
+    position:relative;transition:border-color .12s}
+  .an-card[hidden]{display:none}
+  .an-card:hover{border-color:rgba(@accent:rgb@,.55);z-index:2}
+  .an-card>summary{list-style:none;cursor:pointer;display:block}
+  .an-card>summary::-webkit-details-marker{display:none}
+  .an-sum>div{padding:.68rem .65rem;min-width:0;display:flex;flex-direction:column;
+    justify-content:center;align-items:flex-start}
+  .an-sum>div+div{border-left:1px solid var(--rule)}
+
+  /* Cells */
+  .an-dkt{display:block;font:600 .74rem/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
+    letter-spacing:.03em;color:var(--faint);margin-bottom:.16rem}
+  .an-name{display:block;font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.02rem;
+    line-height:1.28;color:var(--ink);text-decoration:none}
+  .an-name:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  .an-pill{display:inline-block;padding:.18rem .46rem;border-radius:2px;
+    font:600 .7rem/1.2 'Newsreader',Georgia,serif;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  .an-pill a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(@ink:rgb@,.35)}
+  .an-pill a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  .an-subj{font-size:.86rem;line-height:1.35;color:var(--ink-soft)}
+  .an-dt{display:block;font-size:.88rem;line-height:1.3;color:var(--ink);
+    font-style:italic;font-variant-numeric:tabular-nums}
+  .an-au{display:block;font-weight:600;font-size:.9rem;line-height:1.25;color:var(--ink)}
+  .an-sub{display:flex;flex-wrap:wrap;gap:.2rem .45rem;align-items:baseline;
+    margin-top:.22rem;font-size:.82rem;line-height:1.35}
+  .an-sub a{color:var(--link);text-decoration:none;
+    border-bottom:1px solid rgba(@link:rgb@,.35)}
+  .an-sub a:hover{color:var(--link-hover);border-bottom-color:var(--link-hover)}
+  .an-lean{display:inline-block;padding:.05rem .36rem;border-radius:2px;
+    font:600 .72rem/1.35 'Newsreader',Georgia,serif;font-variant-numeric:tabular-nums;
+    white-space:nowrap}
+  .an-lean.pet{background:var(--side-pet-tint);color:var(--side-pet)}
+  .an-lean.resp{background:var(--side-resp-tint);color:var(--side-resp)}
+  .an-wr{display:block;margin-top:.2rem;font-size:.78rem;line-height:1.35;color:var(--faint)}
+  .an-dash{color:var(--faint);font-size:.9rem}
+  .an-chev-cell{display:flex;align-items:center;justify-content:center;padding:.65rem .3rem!important}
+  .an-chev{display:inline-flex;align-items:center;justify-content:center;
+    width:1.45rem;height:1.45rem;border:1px solid var(--rule);border-radius:2px;
+    color:var(--faint);font-size:.78rem;line-height:1;transition:transform .14s,border-color .14s}
+  .an-card[open]>summary .an-chev{transform:rotate(90deg);border-color:rgba(@accent:rgb@,.4);color:var(--accent)}
+
+  /* Expanded detail panel */
+  .an-body{border-top:1px solid var(--rule);background:var(--paper);
+    padding:.85rem 1.05rem .95rem;display:flex;flex-direction:column;gap:.72rem}
+  .an-blk{max-width:48rem}
+  .an-k{display:block;font:600 .66rem/1.2 'Newsreader',Georgia,serif;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--faint);margin-bottom:.22rem}
+  .an-k.hold{color:var(--accent)}
+  .an-qp{margin:0;font-size:.94rem;line-height:1.5;color:var(--ink)}
+  .an-hold{margin:0;font-size:.92rem;line-height:1.5;color:var(--ink-soft)}
+  .an-fullqp{margin-top:.32rem}
+  .an-fullqp>summary{display:inline-block;cursor:pointer;font-size:.82rem;
+    color:var(--link);border-bottom:1px solid rgba(@link:rgb@,.35);list-style:none}
+  .an-fullqp>summary::-webkit-details-marker{display:none}
+  .an-fullqp>summary:hover{color:var(--link-hover)}
+  .an-qptxt{margin:.42rem 0 0;padding:.55rem .75rem;border-left:2px solid var(--rule);
+    background:var(--panel);font-size:.88rem;line-height:1.5;color:var(--ink-soft)}
+  .an-qptxt p{margin:0 0 .45rem}.an-qptxt p:last-child{margin-bottom:0}
+
+  /* Counsel line */
+  .an-csl{display:flex;flex-wrap:wrap;gap:.3rem 1.25rem;align-items:baseline;
+    font-size:.87rem;line-height:1.4;color:var(--ink-soft)}
+  .an-csl-item b{font-weight:600;color:var(--ink)}
+  .an-csl-role{font:600 .68rem/1 'Newsreader',Georgia,serif;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--faint);margin-right:.35rem}
+  .an-csl-note{font-size:.78rem;font-style:italic;color:var(--faint)}
+
+  /* Action links */
+  .an-acts{display:flex;flex-wrap:wrap;gap:.45rem .55rem;align-items:center;padding-top:.1rem}
+  .an-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.32rem .68rem;
+    font:600 .83rem/1.2 'Newsreader',Georgia,serif;text-decoration:none;border-radius:2px;
+    border:1px solid var(--rule);background:var(--panel);color:var(--ink-soft)}
+  .an-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .an-btn.pri{border-color:rgba(@accent:rgb@,.65);background:rgba(@accent:rgb@,.05);color:var(--accent)}
+  .an-btn.pri:hover{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+
+  .an-empty{padding:1.6rem 1rem;text-align:center;font-style:italic;color:var(--faint);
+    border:1px solid var(--rule);background:var(--panel);margin:0 0 1.6rem}
+  .an-empty[hidden]{display:none}
+  .an-foot{margin:2rem 0 0;padding-top:1rem;border-top:1px solid var(--rule);
+    font-size:.88rem;line-height:1.55;color:var(--faint)}
+  .an-foot a{color:var(--link);text-decoration:none;border-bottom:1px solid rgba(@link:rgb@,.35)}
+  .an-foot a:hover{color:var(--link-hover)}
+  .an-back{margin:1.4rem 0 0;font-size:.92rem}
+  .an-back a{color:var(--link);text-decoration:none;border-bottom:1px solid rgba(@link:rgb@,.35)}
+  .an-back a:hover{color:var(--link-hover)}
+
+  /* Mobile stacked card header */
+  .an-mob-lbl{display:none}
+  @media (max-width:52rem){
+    .an-cols{display:none!important}
+    .an-grid,.an-nosubj .an-grid{display:flex;flex-wrap:wrap;gap:.55rem 1.25rem;padding:.72rem .85rem}
+    .an-sum>div{padding:0;border-left:0!important;justify-content:flex-start}
+    .an-sum .an-case-cell{flex:1 1 100%;padding-right:2.2rem}
+    .an-sum .an-st-cell{align-self:center}
+    .an-sum .an-chev-cell{position:absolute;top:.7rem;right:.7rem;padding:0!important}
+    .an-mob-lbl{display:block;font:600 .64rem/1.2 'Newsreader',Georgia,serif;
+      letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 .14rem}
+    .an-body{padding:.75rem .85rem .85rem}
+    .an-bar-end{margin-left:0;width:100%;justify-content:space-between}
+  }
+")
+
+ARG_TERM_JS <- "
+(function(){
+  var fSit = document.getElementById('an-sit');
+  var fSt  = document.getElementById('an-st');
+  var fSub = document.getElementById('an-subj');
+  var fQ   = document.getElementById('an-q');
+  var cnt  = document.getElementById('an-cnt');
+  var emp  = document.getElementById('an-empty');
+  var btn  = document.getElementById('an-exp');
+  var sits = Array.prototype.slice.call(document.querySelectorAll('.an-sit'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.an-card'));
+  var total = cards.length;
+
+  function apply() {
+    var s = fSit ? fSit.value : '';
+    var st = fSt ? fSt.value : '';
+    var sb = fSub ? fSub.value : '';
+    var q = fQ ? fQ.value.trim().toLowerCase() : '';
+    var shown = 0;
+    sits.forEach(function(sec){
+      var secCards = Array.prototype.slice.call(sec.querySelectorAll('.an-card'));
+      var secShown = 0;
+      secCards.forEach(function(c){
+        var ok = (!s || c.dataset.sit === s)
+              && (!st || c.dataset.st === st)
+              && (!sb || c.dataset.subj === sb)
+              && (!q || (c.dataset.q || '').indexOf(q) !== -1);
+        c.hidden = !ok;
+        if (ok) { secShown++; shown++; }
+      });
+      sec.hidden = secShown === 0;
+      var sc = sec.querySelector('.an-cnt');
+      if (sc) sc.textContent = secShown + (secShown === 1 ? ' case' : ' cases');
+    });
+    if (cnt) cnt.textContent = shown === total ? (total + (total === 1 ? ' case' : ' cases')) : ('Showing ' + shown + ' of ' + total);
+    if (emp) emp.hidden = shown > 0;
+    syncBtn();
+  }
+
+  function syncBtn() {
+    if (!btn) return;
+    var vis = cards.filter(function(c){ return !c.hidden; });
+    var anyOpen = vis.some(function(c){ return c.open; });
+    btn.textContent = anyOpen ? 'Collapse all' : 'Expand all';
+    btn.setAttribute('aria-pressed', anyOpen ? 'true' : 'false');
+  }
+
+  if (btn) btn.addEventListener('click', function(){
+    var vis = cards.filter(function(c){ return !c.hidden; });
+    var anyOpen = vis.some(function(c){ return c.open; });
+    vis.forEach(function(c){ c.open = !anyOpen; });
+    syncBtn();
+  });
+
+  document.querySelectorAll('.an-card > summary a').forEach(function(a){
+    a.addEventListener('click', function(e){ e.stopPropagation(); });
+  });
+  cards.forEach(function(c){ c.addEventListener('toggle', syncBtn); });
+  [fSit, fSt, fSub].forEach(function(el){ if (el) el.addEventListener('change', apply); });
+  if (fQ) fQ.addEventListener('input', apply);
+  syncBtn();
+})();
+"
+
+# Render one Term's argument dashboard as a native editorial HTML page:
+# grouped by sitting, expandable cards open by default with shortened QP,
+# holding (when decided), per-side counsel, status, argument/opinion links,
+# and instant client-side filtering.
 argument_term_page <- function(tbl, term, out_dir) {
   d <- tbl |>
     filter(term == !!term) |>
-    # Scheduled cases order by when they are heard. Unscheduled ones have no
-    # date to order by any more -- the grant date was doing that job and is no
-    # longer shown -- so they go alphabetical on the caption the reader can
-    # actually see. Scheduled rows all take "" on that key, so it is inert for
-    # them and the later keys still decide ties within a sitting.
     arrange(is.na(sitting_date), sitting_date, arg_ref,
             if_else(is.na(arg_ref), str_to_lower(strip_caption_roles(caption)), ""),
             desc(grant_date), as.integer(str_extract(dkt, "\\d+$")))
   if (nrow(d) == 0) return(invisible(NULL))
-  if (!"reargued_term" %in% names(d)) d$reargued_term <- NA_integer_
-  all_unscheduled <- all(is.na(d$arg_ref))
 
-  d <- d |>
-    mutate(
-      Sitting = if_else(is.na(sitting), "Not yet scheduled", sitting),
-      # The argument date, and nothing else. This used to fall back to the grant
-      # date, which put two different quantities in one column under one heading:
-      # a row reading "March 3, 2026" might mean argued that day or merely
-      # granted that day, and nothing on the page said which. A case with no
-      # argument date now reads "—" (sub_missing below).
-      When = arg_ref,                                # Date -> value-sorts
-      Case = str_c(
-        "<a href='../cases/", dkt, ".html' target='_blank'>",
-        strip_caption_roles(caption), "</a>"),
-      Docket = dkt,
-      status = factor(status, levels = STATUS_LEVELS),
-      # Decided cases show the majority author and link to the slip opinion;
-      # other states show the plain status word. `status` (hidden) drives colour.
-      status_disp = case_when(
-        status == "Decided" & !is.na(opinion_url) & !is.na(opinion_author) ~
-          str_c("[Decided · ", opinion_author, "](", opinion_url, ")"),
-        status == "Decided" & !is.na(opinion_url) ~ str_c("[Decided](", opinion_url, ")"),
-        status == "Decided" & !is.na(opinion_author) ~ str_c("Decided · ", opinion_author),
-        # Linked to the Term it was reargued in, where the case (and its
-        # decision) is listed again.
-        status == "Not argued" ~ "Not argued &middot; removed from the calendar",
-        status == "Reargued" & !is.na(reargued_term) ~
-          str_c("[Reargued in OT", reargued_term, "](arg_", reargued_term, ".html)"),
-        TRUE ~ as.character(status)
-      ),
-      # The docket's "Argued." entry names the advocates after the fact; the
-      # Day Call names them the morning of. For a case not yet argued, the
-      # Day Call's line stands in.
-      argued_by = coalesce(advocates, if ("advocates_dc" %in% names(d)) advocates_dc else NA_character_, "—"),
-      # The site's own argument page (R/argument_reader.R) where there is one:
-      # the recording and transcript together, and the bench's lean. The
-      # Court's PDF stays beside it; its audio page is then redundant.
-      media = pmap_chr(list(transcript_url, audio_url,
-                            if ("reader_href" %in% names(d)) reader_href else NA_character_,
-                            if ("lean_p" %in% names(d)) lean_p else NA_real_), function(tr, au, rd, lp) {
-        parts <- c(if (!is.na(rd)) str_c("[Listen and read](", rd, ")",
-                                         if (!is.na(lp)) str_c(" · lean ", round(100 * lp), "%") else ""),
-                   if (!is.na(tr)) str_c("[", if (!is.na(rd)) "PDF" else "Transcript", "](", tr, ")"),
-                   if (!is.na(au) && is.na(rd)) str_c("[Audio](", au, ")"))
-        if (length(parts) == 0) "—" else paste(parts, collapse = " · ")
-      }),
-      qp = if_else(is.na(qp), "—", qp)
+  col_or <- function(nm, fill) if (nm %in% names(d)) d[[nm]] else rep(fill, nrow(d))
+  d$reargued_term  <- col_or("reargued_term", NA_integer_)
+  d$reader_href    <- col_or("reader_href", NA_character_)
+  d$lean_p         <- col_or("lean_p", NA_real_)
+  d$transcript_url <- col_or("transcript_url", NA_character_)
+  d$audio_url      <- col_or("audio_url", NA_character_)
+  d$gn_writings    <- col_or("gn_writings", NA_character_)
+  d$gn_author      <- col_or("gn_author", NA_character_)
+  d$gn_decided     <- as.Date(col_or("gn_decided", as.Date(NA)))
+  d$subject        <- col_or("subject", NA_character_)
+  d$opinion_page   <- col_or("opinion_page", NA_character_)
+  d$holding        <- col_or("holding", NA_character_)
+  d$qp_raw         <- col_or("qp_raw", NA_character_)
+  d$qp_short       <- col_or("qp_short", NA_character_)
+  d$counsel_pet    <- col_or("counsel_pet", NA_character_)
+  d$counsel_resp   <- col_or("counsel_resp", NA_character_)
+  d$counsel_amicus <- col_or("counsel_amicus", NA_character_)
+  d$counsel_kind   <- col_or("counsel_kind", NA_character_)
+
+  # Fill missing opinion author/date from Granted & Noted List when docket lacks them
+  no_au <- d$status == "Decided" & (is.na(d$opinion_author) | !nzchar(d$opinion_author)) &
+           !is.na(d$gn_author) & nzchar(d$gn_author)
+  d$opinion_author[no_au] <- d$gn_author[no_au]
+  no_dt <- d$status == "Decided" & is.na(d$decided_date) & !is.na(d$gn_decided)
+  d$decided_date[no_dt] <- d$gn_decided[no_dt]
+  d$gn_writings[d$status %in% "Reargued"] <- NA_character_
+
+  d$Sitting <- if_else(is.na(d$sitting), "Not yet scheduled", d$sitting)
+  all_unscheduled <- all(is.na(d$arg_ref))
+  has_subjects <- any(!is.na(d$subject) & nzchar(d$subject))
+
+  render_card <- function(i) {
+    r <- d[i, ]
+    dkt <- r$dkt
+    cap <- strip_caption_roles(r$caption)
+    if (is.na(cap) || !nzchar(cap)) cap <- dkt
+    case_href <- paste0("../cases/", dkt, ".html")
+    st <- as.character(r$status)
+    st_slug <- .an_status_slug(st)
+    st_html <- if (identical(st, "Reargued") && !is.na(r$reargued_term)) {
+      sprintf("<span class='an-pill an-st-%s'><a href='arg_%d.html'>Reargued in OT%d</a></span>",
+              st_slug, r$reargued_term, r$reargued_term)
+    } else if (identical(st, "Not argued")) {
+      sprintf("<span class='an-pill an-st-%s'>Not argued</span>", st_slug)
+    } else {
+      sprintf("<span class='an-pill an-st-%s'>%s</span>", st_slug, .an_esc(st))
+    }
+
+    subj <- if (!is.na(r$subject) && nzchar(r$subject)) r$subject else ""
+    subj_cell <- if (has_subjects) {
+      sprintf("<div class='an-subj'><span class='an-mob-lbl'>Subject</span>%s</div>",
+              if (nzchar(subj)) .an_esc(subj) else "<span class='an-dash'>&mdash;</span>")
+    } else ""
+
+    arg_dt <- .an_date(r$arg_ref)
+    has_rd <- !is.na(r$reader_href) && nzchar(r$reader_href)
+    has_tr <- !is.na(r$transcript_url) && nzchar(r$transcript_url)
+    has_au <- !is.na(r$audio_url) && nzchar(r$audio_url)
+    arg_links <- character()
+    if (has_rd) {
+      arg_links <- c(arg_links, sprintf("<a href='%s'>Listen &amp; read</a>", .an_esc(r$reader_href)))
+      if (!is.na(r$lean_p) && is.finite(r$lean_p)) {
+        pct <- as.integer(round(100 * as.numeric(r$lean_p)))
+        lcls <- if (pct >= 50L) "pet" else "resp"
+        arg_links <- c(arg_links, sprintf("<span class='an-lean %s'>%d%% pet.</span>", lcls, pct))
+      }
+    } else {
+      if (has_tr) arg_links <- c(arg_links, sprintf("<a href='%s' target='_blank' rel='noopener'>Transcript</a>", .an_esc(r$transcript_url)))
+      if (has_au) arg_links <- c(arg_links, sprintf("<a href='%s' target='_blank' rel='noopener'>Audio</a>", .an_esc(r$audio_url)))
+    }
+    arg_cell <- sprintf(
+      "<div class='an-arg-cell'><span class='an-mob-lbl'>Argument</span>%s%s</div>",
+      if (!is.na(arg_dt)) sprintf("<span class='an-dt'>%s</span>", .an_esc(arg_dt)) else "<span class='an-dash'>&mdash;</span>",
+      if (length(arg_links)) paste0("<div class='an-sub'>", paste(arg_links, collapse = " "), "</div>") else ""
     )
 
-  # Drop columns with no content this Term (all-unscheduled Terms lack advocates
-  # and media; historical Terms may lack QP).
-  has_argued <- any(d$argued_by != "—")
-  has_media  <- any(d$media != "—")
-  has_qp     <- any(d$qp != "—")
-  # Separate writings, from the Court's Granted & Noted List (R/granted_noted.R):
-  # "Thomas and Alito dissenting; Kagan concurring in the judgment". Joined in
-  # by render_arguments.R as gn_writings; the column appears only where a Term
-  # has any.
-  if ("gn_writings" %in% names(d)) d$writings <- if_else(is.na(d$gn_writings), "—", d$gn_writings)
-  # The writings are the decision's, joined by docket: not the first argument's.
-  if ("writings" %in% names(d)) d$writings[d$status %in% "Reargued"] <- "—"
-  has_writings <- "writings" %in% names(d) && any(d$writings != "—")
-  keep <- c("Sitting", if (!all_unscheduled) "When", "Case", "Docket", "status_disp",
-            if (has_writings) "writings",
-            if (has_argued) "argued_by", if (has_media) "media", if (has_qp) "qp",
-            "status")
-  tb <- d |> select(all_of(keep))
+    is_dec <- identical(st, "Decided")
+    au_txt <- if (is_dec && !is.na(r$opinion_author) && nzchar(r$opinion_author)) {
+      if (identical(tolower(r$opinion_author), "per curiam")) "Per curiam" else r$opinion_author
+    } else NA_character_
+    dec_dt <- if (is_dec) .an_date(r$decided_date) else NA_character_
+    has_op_page <- is_dec && !is.na(r$opinion_page) && nzchar(r$opinion_page)
+    has_op_pdf  <- is_dec && !is.na(r$opinion_url) && nzchar(r$opinion_url)
+    op_links <- character()
+    if (has_op_page) op_links <- c(op_links, sprintf("<a href='%s'>Opinion</a>", .an_esc(r$opinion_page)))
+    if (has_op_pdf)  op_links <- c(op_links, sprintf("<a href='%s' target='_blank' rel='noopener'>%s</a>",
+                                                     .an_esc(r$opinion_url), if (has_op_page) "PDF" else "Opinion PDF"))
+    wr_html <- if (is_dec && !is.na(r$gn_writings) && nzchar(r$gn_writings))
+      sprintf("<span class='an-wr'>%s</span>", .an_esc(r$gn_writings)) else ""
 
-  # Left-aligned DATA cells (headers stay centered); status is hidden, so measure
-  # nth-child over the visible columns only.
-  vis <- setdiff(names(tb), "status")
-  left_cols <- match(intersect(c("Sitting", "Case", "status_disp", "writings", "argued_by", "media", "qp"), vis), vis)
+    op_inner <- if (!is_dec || (is.na(au_txt) && is.na(dec_dt) && !length(op_links))) {
+      "<span class='an-dash'>&mdash;</span>"
+    } else {
+      paste0(
+        if (!is.na(au_txt)) sprintf("<span class='an-au'>%s</span>", .an_esc(au_txt)) else "",
+        if (!is.na(dec_dt)) sprintf("<span class='an-dt'>%s</span>", .an_esc(dec_dt)) else "",
+        if (length(op_links)) paste0("<div class='an-sub'>", paste(op_links, collapse = " &middot; "), "</div>") else "",
+        wr_html
+      )
+    }
+    op_cell <- sprintf("<div class='an-op-cell'><span class='an-mob-lbl'>Opinion</span>%s</div>", op_inner)
 
-  labels <- list(status_disp = "Status", writings = "Separate writings", argued_by = "Argued by",
-                 media = "Argument", qp = "Questions Presented")
-  labels <- labels[names(labels) %in% names(tb)]
-  gt_tbl <- tb |>
-    gt() |>
-    fmt_markdown(columns = any_of(c("Case", "status_disp", "media", "qp"))) |>
-    fmt_date(columns = any_of("When"), date_style = "m_day_year") |>
-    sub_missing(columns = any_of("When"), missing_text = "—") |>
-    data_color(columns = status, target_columns = status_disp, method = "factor",
-               palette = unname(STATUS_FILL[STATUS_LEVELS]), na_color = GRANT_NA) |>
-    cols_hide(columns = status) |>
-    cols_align("center", columns = everything()) |>
-    cols_label(.list = labels) |>
-    cols_width(Case ~ px(240))
-  if (has_qp) gt_tbl <- gt_tbl |> cols_width(qp ~ px(190))
-  if (has_writings) gt_tbl <- gt_tbl |> cols_width(writings ~ px(170))
+    raw_qp <- r$qp_raw
+    if ((is.na(raw_qp) || !nzchar(raw_qp)) && "qp" %in% names(r) && !is.na(r$qp) && nzchar(r$qp) && r$qp != "\u2014") {
+      raw_qp <- str_squish(gsub("<[^>]+>", " ", sub("^.*?<div[^>]*>", "", r$qp)))
+    }
+    short_qp <- .an_short_qp(raw_qp, r$qp_short)
+    qp_html <- if (!is.na(short_qp) && nzchar(short_qp)) {
+      full_clean <- if (!is.na(raw_qp)) str_squish(raw_qp) else ""
+      full_btn <- if (nzchar(full_clean) && nchar(full_clean) > nchar(str_squish(short_qp)) + 25L) {
+        paras <- strsplit(str_trim(raw_qp), "\\n\\s*\\n+")[[1]]
+        paras <- paras[nzchar(str_squish(paras))]
+        phtml <- paste0("<p>", .an_esc(str_squish(paras)), "</p>", collapse = "")
+        paste0("<details class='an-fullqp'><summary>Full question</summary><div class='an-qptxt'>", phtml, "</div></details>")
+      } else ""
+      paste0("<div class='an-blk'><span class='an-k'>Question presented</span><p class='an-qp'>",
+             .an_esc(short_qp), "</p>", full_btn, "</div>")
+    } else ""
+
+    hold_html <- if (is_dec && !is.na(r$holding) && nzchar(str_squish(r$holding))) {
+      paste0("<div class='an-blk'><span class='an-k hold'>Holding</span><p class='an-hold'>",
+             .an_esc(str_squish(r$holding)), "</p></div>")
+    } else ""
+
+    c_items <- character()
+    if (!is.na(r$counsel_pet) && nzchar(r$counsel_pet))
+      c_items <- c(c_items, sprintf("<span class='an-csl-item'><span class='an-csl-role'>Petitioner</span><b>%s</b></span>",
+                                    .an_esc(r$counsel_pet)))
+    if (!is.na(r$counsel_resp) && nzchar(r$counsel_resp))
+      c_items <- c(c_items, sprintf("<span class='an-csl-item'><span class='an-csl-role'>Respondent</span><b>%s</b></span>",
+                                    .an_esc(r$counsel_resp)))
+    if (!is.na(r$counsel_amicus) && nzchar(r$counsel_amicus))
+      c_items <- c(c_items, sprintf("<span class='an-csl-item'><span class='an-csl-role'>Amicus</span>%s</span>",
+                                    .an_esc(r$counsel_amicus)))
+    if (!length(c_items)) {
+      fb <- coalesce(if ("advocates" %in% names(r)) r$advocates else NA_character_,
+                     if ("advocates_dc" %in% names(r)) r$advocates_dc else NA_character_)
+      if (!is.na(fb) && nzchar(fb) && fb != "\u2014")
+        c_items <- c(c_items, sprintf("<span class='an-csl-item'><span class='an-csl-role'>Argued by</span>%s</span>", .an_esc(fb)))
+    }
+    c_note <- if (identical(r$counsel_kind, "cor"))
+      "<span class='an-csl-note'>(counsel of record)</span>"
+    else if (identical(r$counsel_kind, "daycall"))
+      "<span class='an-csl-note'>(scheduled counsel)</span>"
+    else ""
+    csl_html <- if (length(c_items)) {
+      paste0("<div class='an-csl'>", paste(c_items, collapse = ""), c_note, "</div>")
+    } else ""
+
+    acts <- c(sprintf("<a class='an-btn pri' href='%s'>View case page &rarr;</a>", .an_esc(case_href)))
+    if (has_rd) acts <- c(acts, sprintf("<a class='an-btn' href='%s'>Listen &amp; read argument</a>", .an_esc(r$reader_href)))
+    else if (has_tr) acts <- c(acts, sprintf("<a class='an-btn' href='%s' target='_blank' rel='noopener'>Transcript PDF</a>", .an_esc(r$transcript_url)))
+    if (has_op_page) acts <- c(acts, sprintf("<a class='an-btn' href='%s'>Read opinion</a>", .an_esc(r$opinion_page)))
+    if (has_op_pdf)  acts <- c(acts, sprintf("<a class='an-btn' href='%s' target='_blank' rel='noopener'>Opinion PDF</a>", .an_esc(r$opinion_url)))
+    acts_html <- paste0("<div class='an-acts'>", paste(acts, collapse = ""), "</div>")
+
+    q_text <- tolower(str_squish(paste(
+      dkt, cap, st, subj, r$Sitting, au_txt %||% "",
+      r$counsel_pet %||% "", r$counsel_resp %||% "", r$counsel_amicus %||% "",
+      short_qp %||% "", r$holding %||% ""
+    )))
+
+    paste0(
+      sprintf("<details class='an-card' open data-sit='%s' data-st='%s' data-subj='%s' data-q='%s'>",
+              .an_esc(r$Sitting), .an_esc(st), .an_esc(subj), .an_esc(q_text)),
+      "<summary><div class='an-grid an-sum'>",
+      sprintf("<div class='an-case-cell'><span class='an-dkt'>No. %s</span><a class='an-name' href='%s'>%s</a></div>",
+              .an_esc(dkt), .an_esc(case_href), .an_esc(cap)),
+      sprintf("<div class='an-st-cell'>%s</div>", st_html),
+      subj_cell,
+      arg_cell,
+      op_cell,
+      "<div class='an-chev-cell'><span class='an-chev' aria-hidden='true'>&#9656;</span></div>",
+      "</div></summary>",
+      "<div class='an-body'>", qp_html, hold_html, csl_html, acts_html, "</div>",
+      "</details>"
+    )
+  }
+
+  sit_order <- unique(d$Sitting)
+  col_hdr <- paste0(
+    "<div class='an-grid an-cols' aria-hidden='true'>",
+    "<div>Case</div><div>Status</div>",
+    if (has_subjects) "<div>Subject</div>" else "",
+    "<div>Argument</div><div>Opinion</div><div></div>",
+    "</div>"
+  )
+  sections <- vapply(sit_order, function(sit) {
+    idx <- which(d$Sitting == sit)
+    cards <- paste(vapply(idx, render_card, character(1)), collapse = "\n")
+    sprintf(
+      "<section class='an-sit' data-sit='%s'><div class='an-sit-hd'><h2>%s</h2><span class='an-cnt'>%d %s</span></div>%s%s</section>",
+      .an_esc(sit), .an_esc(sit), length(idx), if (length(idx) == 1L) "case" else "cases",
+      col_hdr, cards
+    )
+  }, character(1))
+
+  st_counts <- table(factor(d$status, levels = STATUS_LEVELS))
+  st_counts <- st_counts[st_counts > 0]
+  stat_bits <- paste(sprintf("<span><b>%d</b> %s</span>",
+                             as.integer(st_counts), tolower(names(st_counts))), collapse = " &middot; ")
+
+  sit_opts <- paste0("<option value=''>All sittings</option>",
+                     paste(sprintf("<option value='%s'>%s</option>", .an_esc(sit_order), .an_esc(sit_order)), collapse = ""))
+  st_present <- names(st_counts)
+  st_opts <- paste0("<option value=''>All statuses</option>",
+                    paste(sprintf("<option value='%s'>%s</option>", .an_esc(st_present), .an_esc(st_present)), collapse = ""))
+  subj_ctl <- if (has_subjects) {
+    subjs <- sort(unique(d$subject[!is.na(d$subject) & nzchar(d$subject)]))
+    sopts <- paste0("<option value=''>All subjects</option>",
+                    paste(sprintf("<option value='%s'>%s</option>", .an_esc(subjs), .an_esc(subjs)), collapse = ""))
+    paste0("<div class='an-ctl'><label for='an-subj'>Subject</label><select id='an-subj'>", sopts, "</select></div>")
+  } else ""
 
   n <- nrow(d)
+  filter_bar <- paste0(
+    "<div class='an-bar' role='region' aria-label='Filter cases'>",
+    "<div class='an-ctl'><label for='an-sit'>Sitting</label><select id='an-sit'>", sit_opts, "</select></div>",
+    "<div class='an-ctl'><label for='an-st'>Status</label><select id='an-st'>", st_opts, "</select></div>",
+    subj_ctl,
+    "<div class='an-ctl grow'><label for='an-q'>Search</label>",
+    "<input id='an-q' type='search' placeholder='Case, docket, counsel, or question\u2026'></div>",
+    "<div class='an-bar-end'>",
+    sprintf("<span class='an-count' id='an-cnt'>%d %s</span>", n, if (n == 1L) "case" else "cases"),
+    "<button type='button' class='an-toggle' id='an-exp' aria-pressed='true'>Collapse all</button>",
+    "</div></div>"
+  )
+
   dek <- if (all_unscheduled)
     paste0(n, if (n == 1) " granted case" else " granted cases",
-           " awaiting an argument date &mdash; sortable and filterable.")
+           " awaiting an argument date &mdash; filterable by status or search.")
   else
     paste0(n, if (n == 1) " case" else " cases",
-           " argued or scheduled &mdash; sortable and filterable. Sort by any column, ",
-           "or filter by <em>Sitting</em> or <em>Status</em>.")
+           " argued or scheduled, grouped by sitting.")
 
-  scr_interactive(gt_tbl, n_rows = n) |>
-    scr_write_page(
-      file.path(out_dir, str_c("arg_", term, ".html")),
-      kicker = "Supreme Court of the United States",
-      title = paste0(term_label(term - 2000L), " &mdash; Oral Arguments"),
-      dek = dek, n_rows = n, left_cols = left_cols,
-      footer = paste0("Status tracks each grant from Granted through Scheduled, ",
-                      "Argued, and Decided (with the majority author, linked to the ",
-                      "slip opinion). <em>Listen and read</em> opens the argument with its ",
-                      "recording and transcript; the <em>lean</em> is the chance the petitioner ",
-                      "prevails, read from how the bench divided its words.",
-                      # The Justices page for the same Term: who wrote these
-                      # opinions and who joined whom. The Granted & Noted List
-                      # starts at OT16, so earlier Terms have no page to link.
-                      if (term >= 2016L) paste0(" <a href='/justices/ot", term, ".html'>",
-                                                "The Justices in OT", term, ": opinions written and agreement &rarr;</a>") else ""),
-      active = "/arguments/",
-      crumb = list(label = paste0("October Term ", term),
-                   section = list(href = "/arguments/", label = "Arguments")),
-      back = list(href = "index.html", label = "&larr; All argument Terms"))
-  invisible(file.path(out_dir, str_c("arg_", term, ".html")))
+  footer_html <- paste0(
+    "<p class='an-foot'>Status tracks each grant from Granted through Scheduled, ",
+    "Argued, and Decided (with the majority author and opinion links). ",
+    "<em>Listen &amp; read</em> opens the argument with its recording and transcript; ",
+    "the percentage badge is the bench&rsquo;s estimated lean toward petitioner from oral argument. ",
+    "Counsel names who argued each side, or counsel of record before argument.",
+    if (term >= 2016L) paste0(
+      " <a href='/justices/ot", term, ".html'>The Justices in OT", term, " &rarr;</a>",
+      " &middot; <a href='/justices/opinion-watch.html'>Opinion Watch &rarr;</a>"
+    ) else "",
+    "</p>"
+  )
+
+  crumb <- list(href = "/arguments/", label = "Arguments")
+  page_title <- paste0(term_label(term - 2000L), " — Oral Arguments — Supreme Court Report")
+  page_path  <- paste0("/arguments/arg_", term, ".html")
+  out_path   <- file.path(out_dir, str_c("arg_", term, ".html"))
+
+  html <- paste0(
+    "<!DOCTYPE html>\n<html lang=\"en\">\n",
+    page_head(page_title, site_breadcrumb_jsonld(paste0("October Term ", term), crumb),
+              extra_css = paste0(ARG_TERM_CSS, "\n", .an_status_css()),
+              description = paste0("October Term ", term, " oral arguments at the Supreme Court: ",
+                                   n, " cases with questions presented, counsel, argument audio/transcripts, and opinions."),
+              path = page_path),
+    "<body>",
+    site_masthead(active = "/arguments/"),
+    sprintf("<main class='wrap%s' id='main'>", if (has_subjects) "" else " an-nosubj"),
+    site_breadcrumb(paste0("October Term ", term), crumb),
+    "<p class='kicker'>Supreme Court of the United States</p>",
+    "<h1>", term_label(term - 2000L), " &mdash; Oral Arguments</h1>",
+    "<p class='dek'>", dek, "</p>",
+    if (nzchar(stat_bits)) paste0("<div class='an-stats'>", stat_bits, "</div>") else "",
+    "<hr class='brule'>",
+    filter_bar,
+    paste(sections, collapse = "\n"),
+    "<div class='an-empty' id='an-empty' hidden>No cases match the current filter.</div>",
+    footer_html,
+    "<!--PNAV--><!--/PNAV-->",
+    "<p class='an-back'><a href='index.html'>&larr; All argument Terms</a></p>",
+    "</main>",
+    "<script>", ARG_TERM_JS, "</script>",
+    "</body>\n</html>\n"
+  )
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  writeLines(enc2utf8(smarten_html(html)), out_path, useBytes = TRUE)
+  invisible(out_path)
 }
 
 # Styled Term index over the arg_*.html pages (case counts read back from each).
