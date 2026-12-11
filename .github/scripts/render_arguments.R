@@ -111,8 +111,14 @@ qp_max <- as.integer(Sys.getenv("QP_MAX_NEW", unset = "0"))
 cache <- file.path(arg_dir, "qp_cache.json")
 if (nrow(tbl) > 0) {
   qp_raw <- resolve_granted_qps(tbl$dkt, cache_path = cache, max_new = qp_max)
-  tbl <- tbl |> mutate(qp = ifelse(qp_raw == "-", NA_character_, qp_details(qp_raw)))
-  cat("QP attached for", sum(!is.na(tbl$qp)), "of", nrow(tbl), "cases",
+  qp_clean <- ifelse(qp_raw == "-", NA_character_, qp_raw)
+  tbl <- tbl |> mutate(
+    qp_raw = qp_clean,
+    qp_short = ifelse(is.na(qp_clean), NA_character_,
+                      vapply(qp_clean, function(x) tryCatch(qp_line(x), error = function(e) NA_character_), character(1))),
+    qp = ifelse(is.na(qp_clean), NA_character_, qp_details(qp_clean))
+  )
+  cat("QP attached for", sum(!is.na(tbl$qp_raw)), "of", nrow(tbl), "cases",
       if (qp_max > 0) paste0(" (fetched up to ", qp_max, " new)") else " (cache-only)", "\n")
 }
 
@@ -184,6 +190,53 @@ rd <- tryCatch({
 if (!is.null(rd) && nrow(rd)) {
   tbl <- tbl |> left_join(rd |> transmute(dkt, term, reader_href = href, lean_p = p), by = c("dkt", "term"))
   cat("Argument pages:", nrow(rd), "|", sum(!is.na(tbl$reader_href)), "Navigator row(s) linked\n")
+}
+
+# Enrich Navigator rows with Subject Area, HTML opinion page links (where built
+# on disk), and Reporter holdings from the decision manifests. Never fatal.
+tryCatch({
+  source("R/subject_area.R")
+  subjects <- load_subjects(site_dir)
+  if (length(subjects)) {
+    tbl$subject <- unname(subjects[tbl$dkt])
+    cat("Subjects attached for", sum(!is.na(tbl$subject)), "Navigator row(s)\n")
+  }
+}, error = function(e) cat("Subjects skipped:", conditionMessage(e), "\n"))
+
+opinion_pages <- tryCatch({
+  oi <- jsonlite::fromJSON(file.path(site_dir, "opinions", "index.json"), simplifyVector = FALSE)
+  hrefs <- vapply(oi, function(e) e$href %||% NA_character_, character(1))
+  hrefs[!is.na(hrefs) & file.exists(file.path(site_dir, sub("^/", "", hrefs)))]
+}, error = function(e) character())
+if (length(opinion_pages)) {
+  tbl$opinion_page <- unname(opinion_pages[tbl$dkt])
+  cat("Opinion pages linked for", sum(!is.na(tbl$opinion_page)), "Navigator row(s)\n")
+}
+
+dec_all <- tryCatch(read_decided(c(
+  file.path(site_dir, "dashboards", DECIDED_FILE),
+  file.path(arg_dir, DECIDED_FILE)), n = 1000L, days = 4000L), error = function(e) NULL)
+if (!is.null(dec_all) && nrow(dec_all)) {
+  dec_arg <- dec_all |> filter(kind == "argued") |> distinct(dkt, .keep_all = TRUE)
+  if (nrow(dec_arg)) {
+    idx_m <- match(tbl$dkt, dec_arg$dkt)
+    hit <- which(!is.na(idx_m) & tbl$status != "Reargued")
+    if (!("holding" %in% names(tbl))) tbl$holding <- NA_character_
+    for (i in hit) {
+      j <- idx_m[i]
+      if (!is.na(dec_arg$holding[j]) && nzchar(dec_arg$holding[j])) tbl$holding[i] <- dec_arg$holding[j]
+      # Ahead-of-docket slip opinion fallback (e.g. 10 a.m. opinion before docket JSON updates)
+      if (!identical(tbl$status[i], "Decided")) {
+        tbl$status[i] <- "Decided"
+        tbl$decided_date[i] <- dec_arg$date[j]
+      }
+      if ((is.na(tbl$opinion_author[i]) || !nzchar(tbl$opinion_author[i])) && !is.na(dec_arg$author[j]))
+        tbl$opinion_author[i] <- dec_arg$author[j]
+      if ((is.na(tbl$opinion_url[i]) || !nzchar(tbl$opinion_url[i])) && !is.na(dec_arg$opinion_url[j]))
+        tbl$opinion_url[i] <- dec_arg$opinion_url[j]
+    }
+    cat("Holdings attached for", sum(!is.na(tbl$holding)), "Navigator row(s)\n")
+  }
 }
 
 # The Navigator starts with the first Term the transcripts cover (OT2017): the
