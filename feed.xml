@@ -5,8 +5,15 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-10T12:00:00-05:00</updated>
+  <updated>2026-12-11T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Conference of December 11, 2026</title>
+    <link href="https://supremecourt.report/conferences/conf_2026-12-11.html"/>
+    <id>https://supremecourt.report/conferences/conf_2026-12-11.html</id>
+    <updated>2026-12-11T12:00:00-05:00</updated>
+    <summary>Petitions distributed for the Conference of December 11, 2026, ranked by relists.</summary>
+  </entry>
   <entry>
     <title>Docket for December 10, 2026</title>
     <link href="https://supremecourt.report/dashboards/dash_2026-12-10.html"/>
@@ -348,13 +355,6 @@
     <id>https://supremecourt.report/orders/2026-10-01-misc.html</id>
     <updated>2026-10-01T12:00:00-04:00</updated>
     <summary>3 granted; 1 other order. Granted: Missionaries of Saint John the Baptist, Inc. v. Joel Frederic, et ux.; Roxane M. Marschner v. Richard A. Marschner; Philip L. Rhoney, Acting Director of the Buffalo Field Office of U.S. Immigration and Customs Enforcement v. Ricardo Aparecido Barbosa da Cunha.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Philip L. Rhoney, Acting Director of the Buffalo Field Office of U.S. Immigration and Customs Enforcement v. Ricardo Aparecido Barbosa da Cunha (No. 26-104)</title>
-    <link href="https://supremecourt.report/cases/26-104.html"/>
-    <id>https://supremecourt.report/cases/26-104.html</id>
-    <updated>2026-10-01T12:00:00-04:00</updated>
-    <summary>Petition GRANTED.</summary>
   </entry>
 </feed>
 
