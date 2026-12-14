@@ -5,8 +5,15 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-11T12:00:00-05:00</updated>
+  <updated>2026-12-14T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Order List, December 14, 2026</title>
+    <link href="https://supremecourt.report/orders/2026-12-14.html"/>
+    <id>https://supremecourt.report/orders/2026-12-14.html</id>
+    <updated>2026-12-14T12:00:00-05:00</updated>
+    <summary>97 denied; 34 other orders.</summary>
+  </entry>
   <entry>
     <title>Miscellaneous Order, December 11, 2026</title>
     <link href="https://supremecourt.report/orders/2026-12-11-misc.html"/>
@@ -348,13 +355,6 @@
     <id>https://supremecourt.report/orders/2026-10-13.html</id>
     <updated>2026-10-13T12:00:00-04:00</updated>
     <summary>3 granted; 4 granted, vacated and remanded; 166 denied; 22 other orders. Granted: U.S. DOGE Service, et al. v. United States District Court for the District of Columbia, et al.; Todd Blanche, Attorney General v. Izuchukwu Ozurumba; Corey Duran Berry v. United States.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Corey Duran Berry v. United States (No. 25-7026)</title>
-    <link href="https://supremecourt.report/cases/25-7026.html"/>
-    <id>https://supremecourt.report/cases/25-7026.html</id>
-    <updated>2026-10-13T12:00:00-04:00</updated>
-    <summary>Motion to proceed in forma pauperis and petition for a writ of certiorari GRANTED.</summary>
   </entry>
 </feed>
 
