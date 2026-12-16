@@ -5,8 +5,43 @@
   <link rel="self" href="https://supremecourt.report/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://supremecourt.report/"/>
   <id>https://supremecourt.report/feed.xml</id>
-  <updated>2026-12-15T12:00:00-05:00</updated>
+  <updated>2026-12-16T12:00:00-05:00</updated>
   <author><name>Supreme Court Report</name></author>
+  <entry>
+    <title>Miscellaneous Order, December 16, 2026</title>
+    <link href="https://supremecourt.report/orders/2026-12-16-misc.html"/>
+    <id>https://supremecourt.report/orders/2026-12-16-misc.html</id>
+    <updated>2026-12-16T12:00:00-05:00</updated>
+    <summary>4 granted; 1 other order. Granted: Department of the Interior, et al. v. Shoshone-Bannock Tribes of the Fort Hall Reservation, et al.; J.R. Simplot Company, LLC v. Shoshone-Bannock Tribes of the Fort Hall Reservation, et al.; United States v. E. Jean Carroll, et al.; Jennifer Davenport, Attorney General of New Jersey, et al. v. Association of New Jersey Rifle and Pistol Clubs, Inc., et al.</summary>
+  </entry>
+  <entry>
+    <title>Certiorari granted: Department of the Interior, et al. v. Shoshone-Bannock Tribes of the Fort Hall Reservation, et al. (No. 26-96)</title>
+    <link href="https://supremecourt.report/cases/26-96.html"/>
+    <id>https://supremecourt.report/cases/26-96.html</id>
+    <updated>2026-12-16T12:00:00-05:00</updated>
+    <summary>The Court granted review on December 16, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Certiorari granted: Jennifer Davenport, Attorney General of New Jersey, et al. v. Association of New Jersey Rifle and Pistol Clubs, Inc., et al. (No. 26-452)</title>
+    <link href="https://supremecourt.report/cases/26-452.html"/>
+    <id>https://supremecourt.report/cases/26-452.html</id>
+    <updated>2026-12-16T12:00:00-05:00</updated>
+    <summary>The Court granted review on December 16, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Certiorari granted: United States v. E. Jean Carroll, et al. (No. 26-142)</title>
+    <link href="https://supremecourt.report/cases/26-142.html"/>
+    <id>https://supremecourt.report/cases/26-142.html</id>
+    <updated>2026-12-16T12:00:00-05:00</updated>
+    <summary>The Court granted review on December 16, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Certiorari granted: J.R. Simplot Company, LLC v. Shoshone-Bannock Tribes of the Fort Hall Reservation, et al. (No. 26-109)</title>
+    <link href="https://supremecourt.report/cases/26-109.html"/>
+    <id>https://supremecourt.report/cases/26-109.html</id>
+    <updated>2026-12-16T12:00:00-05:00</updated>
+    <summary>The Court granted review on December 16, 2026.</summary>
+  </entry>
   <entry>
     <title>Docket for December 15, 2026</title>
     <link href="https://supremecourt.report/dashboards/dash_2026-12-15.html"/>
@@ -319,41 +354,6 @@
     <id>https://supremecourt.report/orders/2026-10-19.html</id>
     <updated>2026-10-19T12:00:00-04:00</updated>
     <summary>2 granted; 1 granted, vacated and remanded; 74 denied; 5 other orders. Granted: Association for Education Fairness v. Montgomery County Board of Education, et al.; Department of Justice, et al. v. Scott McNutt, et al.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Department of Justice v. Scott McNutt (No. 26-204)</title>
-    <link href="https://supremecourt.report/cases/26-204.html"/>
-    <id>https://supremecourt.report/cases/26-204.html</id>
-    <updated>2026-10-19T12:00:00-04:00</updated>
-    <summary>Petition GRANTED.</summary>
-  </entry>
-  <entry>
-    <title>Certiorari granted: Association for Education Fairness v. Montgomery County Board of Education (No. 26-12)</title>
-    <link href="https://supremecourt.report/cases/26-12.html"/>
-    <id>https://supremecourt.report/cases/26-12.html</id>
-    <updated>2026-10-19T12:00:00-04:00</updated>
-    <summary>Petition GRANTED limited to the following question: Whether a plaintiff challenging a facially neutral admissions policy as racially discriminatory must establish that the targeted racial group suffered an aggregate disparate impact relative to its share of the applicant pool.</summary>
-  </entry>
-  <entry>
-    <title>Conference of October 16, 2026</title>
-    <link href="https://supremecourt.report/conferences/conf_2026-10-16.html"/>
-    <id>https://supremecourt.report/conferences/conf_2026-10-16.html</id>
-    <updated>2026-10-16T12:00:00-04:00</updated>
-    <summary>Petitions distributed for the Conference of October 16, 2026, ranked by relists.</summary>
-  </entry>
-  <entry>
-    <title>Application decided: National Republican Congressional Committee v. Sherrod Brown (No. 26A477) (Denied as moot)</title>
-    <link href="https://supremecourt.report/cases/26A477.html"/>
-    <id>https://supremecourt.report/cases/26A477.html#decision</id>
-    <updated>2026-10-14T12:00:00-04:00</updated>
-    <summary>Per curiam. </summary>
-  </entry>
-  <entry>
-    <title>Application decided: Federal Communications Commission v. Sherrod Brown (No. 26A476) (Granted)</title>
-    <link href="https://supremecourt.report/cases/26A476.html"/>
-    <id>https://supremecourt.report/cases/26A476.html#decision</id>
-    <updated>2026-10-14T12:00:00-04:00</updated>
-    <summary>Per curiam. The Fourth Circuit’s mandamus order requiring the Federal Communications Commission to resolve an application for review within 48 hours of its entry is stayed because the order improperly interferes with the Commission’s discretion to determine the timing and procedures of its deliberative process. (Citation: 610 U.S. 1)</summary>
   </entry>
 </feed>
 
