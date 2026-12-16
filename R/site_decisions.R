@@ -135,9 +135,10 @@ DECIDED_KEEP_DAYS <- 90L
 # kind phrase is kept whole up to its period ("concurring in the judgment",
 # "dissenting from the denial of the application"). NA when none.
 .APP_WHO_RX <- "(?:[Tt]he Chief Justice|Justice [A-Z][A-Za-z'\u2019-]+)"
+# The Clerk occasionally types "which whom" for "with whom" (26A458, Dec 15 2026).
 .APP_WRITING_RX <- paste0(
   "(", .APP_WHO_RX, ")",
-  "(?:, (?:joined by|with whom) ((?:", .APP_WHO_RX, "(?:, | and |, and )?)+?)(?: joins?)?)?",
+  "(?:, (?:joined by|w(?:ith|hich) whom) ((?:", .APP_WHO_RX, "(?:, | and |, and )?)+?)(?: joins?)?)?",
   ",? ((?:concurring|dissenting|concurs|dissents)[^.()]*?)\\.")
 .app_writings <- function(stripped) {
   s <- paste(stripped, collapse = " ")
@@ -548,15 +549,21 @@ fetch_opinion_listing <- function(terms, kinds = OPINION_LISTING_KINDS) {
 .listing_urls <- function(out, listing) {
   if (is.null(listing) || !nrow(listing)) return(out)
   court <- if ("court_opinion" %in% names(out)) !(out$court_opinion %in% FALSE) else rep(TRUE, nrow(out))
+  has_w <- if ("writings" %in% names(out)) !is.na(out$writings) & nzchar(out$writings) else rep(FALSE, nrow(out))
   # A row without an opinion of the Court has nothing for this link to point
-  # at: the listing's same-day rows are the separate writings, and they are
-  # linked by name through .writing_urls() instead.
-  need <- which(court & (is.na(out$opinion_url) | !nzchar(out$opinion_url)))
+  # at when its separate writings parsed cleanly: the listing's same-day rows
+  # are linked by name through .writing_urls() instead. When writings failed
+  # to parse despite a detached-opinion marker (e.g. an unexpected Clerk typo),
+  # fall back to the same-day listing URL rather than publishing no link.
+  need <- which((court | !has_w) & (is.na(out$opinion_url) | !nzchar(out$opinion_url)))
   for (i in need) {
     j <- which(listing$dkt == out$dkt[i])
     if (!length(j)) next
     same <- j[!is.na(listing$date[j]) & listing$date[j] == out$date[i]]
-    if (!length(same)) same <- j
+    if (!length(same)) {
+      if (!court[i]) next
+      same <- j
+    }
     # The Court's own PDF first (feed rows carry no code; the table's is
     # "PC"), so a per curiam with a concurrence beside it links the per curiam.
     own <- is.na(listing$author[same]) | listing$author[same] == "Per Curiam"

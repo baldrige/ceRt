@@ -237,7 +237,7 @@ if (length(ord_dkts)) {
 # trailing fetch (a fast emergency application can be decided inside it). Kept
 # separate from the weekly run's file -- two pipelines writing one path on
 # different schedules is a race -- and merged at read time below.
-seen <- bind_rows(ot, watch_cases, orig_cases)
+seen <- bind_rows(ot, watch_cases, orig_cases, if (exists("ord_cases")) ord_cases)
 # The Granted & Noted List manifest the weekly wrote, for the separate-writings
 # line on an argued decision (R/granted_noted.R). Read only; never fetched here.
 source("R/granted_noted.R")

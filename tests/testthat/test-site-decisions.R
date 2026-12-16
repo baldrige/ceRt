@@ -173,3 +173,66 @@ test_that("docket judgment entry takes precedence over slip-opinion listing with
   expect_equal(dec$author, "Gorsuch")
   expect_equal(dec$holding, "VPPA consumer holding.")
 })
+
+test_that("application detached writings handle Clerk 'which whom' typo and fallback when unparseable", {
+  u_kmk <- "https://www.supremecourt.gov/opinions/26pdf/26a458_4gd5.pdf"
+  u_unp <- "https://www.supremecourt.gov/opinions/26pdf/26a999_abcd.pdf"
+  u_old <- "https://www.supremecourt.gov/opinions/26pdf/26a998_old1.pdf"
+  for (u in c(u_kmk, u_unp, u_old)) assign(u, TRUE, envir = .pdf_check_memo)
+  on.exit({
+    for (u in c(u_kmk, u_unp, u_old)) {
+      if (exists(u, envir = .pdf_check_memo, inherits = FALSE)) rm(list = u, envir = .pdf_check_memo)
+    }
+  }, add = TRUE)
+
+  cases <- dplyr::bind_rows(
+    mk_dec_case(
+      "26A458",
+      "K.M.K., Applicants v. Washington Interscholastic Activities Association, et al.",
+      c("Dec 15, 2026", "Dec 15, 2026"),
+      c(
+        "Application (26A458) referred to the Court.",
+        "Application (26A458) for an injunction pending appeal presented to Justice Kagan and by her referred to the Court is denied.  Justice Alito, which whom Justice Thomas joins, dissenting.  (Detached Opinion)"
+      )
+    ),
+    mk_dec_case(
+      "26A999",
+      "Doe, Applicant v. Roe",
+      c("Dec 15, 2026"),
+      c("Application (26A999) presented to Justice Kagan and by her referred to the Court is denied. Statement of Justice Jackson respecting the denial. (Detached Opinion)")
+    ),
+    mk_dec_case(
+      "26A998",
+      "Foo, Applicant v. Bar",
+      c("Dec 15, 2026"),
+      c("Application (26A998) presented to Justice Kagan and by her referred to the Court is denied. Statement of Justice Jackson respecting the denial. (Detached Opinion)")
+    )
+  )
+
+  listing <- .listing_df(
+    dkt = c("26A458", "26A999", "26A998"),
+    date = as.Date(c("2026-12-15", "2026-12-15", "2026-11-01")),
+    url = c(u_kmk, u_unp, u_old),
+    author = c("Alito", "Jackson", "Jackson"),
+    kind = c("relatingtoorders", "relatingtoorders", "relatingtoorders")
+  )
+
+  dec <- recent_decisions(cases, as_of = as.Date("2026-12-16"), days = 45L, listing = listing)
+  expect_equal(nrow(dec), 3L)
+
+  kmk <- dec[dec$dkt == "26A458", ]
+  expect_false(kmk$court_opinion)
+  expect_equal(kmk$writings, "Alito, joined by Thomas, dissenting")
+  expect_equal(kmk$writing_urls, paste("Alito", u_kmk))
+  expect_true(is.na(kmk$opinion_url))
+
+  # Unparseable separate writing still falls back to same-day listing URL
+  unp <- dec[dec$dkt == "26A999", ]
+  expect_false(unp$court_opinion)
+  expect_true(is.na(unp$writings))
+  expect_equal(unp$opinion_url, u_unp)
+
+  # Different-day listing URL is not borrowed for a separate-writing-only row
+  old <- dec[dec$dkt == "26A998", ]
+  expect_true(is.na(old$opinion_url))
+})
