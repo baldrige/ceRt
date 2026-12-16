@@ -56,6 +56,7 @@ if (nrow(orders)) work <- dplyr::bind_rows(work, orders[!orders$dkt %in% unlist(
 skipped <- .op_read_json(opinion_skipped_path(site_dir))
 if (length(only)) work <- work[work$dkt %in% only | vapply(work$dkts, function(d) any(d %in% only), logical(1)), , drop = FALSE]
 idx <- read_opinion_index(site_dir)
+work <- prioritize_opinion_worklist(work, idx)
 cat("opinions:", sum(work$class == "orders"), "relating to orders on the list;", length(skipped), "of those already found short\n")
 cat("opinions:", nrow(work), "decision(s):", sum(is.na(work$volume)), "with a file of their own,", sum(!is.na(work$volume)),
     "inside", length(unique(stats::na.omit(work$volume))), "volume(s);",

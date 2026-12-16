@@ -521,6 +521,20 @@ opinion_orders_worklist <- function(site_dir, cache) {
   df[!duplicated(df$dkt), , drop = FALSE]
 }
 
+# Order the combined merits + orders worklist before enforcing OPINION_MAX_NEW:
+# brand-new unbuilt opinions first, then reprints of already-built opinions,
+# newest decision date first within each tier. Without this, a batch of U.S.
+# Reports preliminary-print updates for older Terms (e.g. 25 OT2023 merits
+# reprints on 2026-12-16) consumes the nightly cap before a newly decided
+# opinion relating to orders (26A458) is ever reached.
+prioritize_opinion_worklist <- function(work, idx = list()) {
+  if (is.null(work) || !nrow(work)) return(work)
+  built <- work$dkt %in% names(idx)
+  dt <- suppressWarnings(as.numeric(as.Date(work$decided)))
+  dt[is.na(dt)] <- -Inf
+  work[order(built, -dt, work$dkt), , drop = FALSE]
+}
+
 # ---- OPDS: the EPUBs as a catalogue an e-reader can subscribe to ----------------
 # OPDS 1.2 is Atom with a few link relations, so a "server" is a set of static
 # files: nothing here needs anything GitHub Pages does not do.

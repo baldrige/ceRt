@@ -70,3 +70,18 @@ test_that("opinion_worklist includes argued decisions from decided.json ahead of
   expect_equal(sort(unlist(g$dkts)), c("25-501", "25-502"))
   expect_equal(g$caption, "Gamma v. Delta")
 })
+
+test_that("prioritize_opinion_worklist puts unbuilt new opinions ahead of older reprints", {
+  work <- tibble::tibble(
+    dkt = c("23-108", "22-1008", "25-459", "16-1189", "26A458"),
+    decided = c("2024-06-21", "2024-05-16", "2026-12-09", "2018-06-28", "2026-12-15"),
+    class = c("merits", "merits", "merits", "orders", "orders")
+  )
+  idx <- list(
+    `23-108` = list(href = "/opinions/2023/23-108.html"),
+    `22-1008` = list(href = "/opinions/2023/22-1008.html"),
+    `25-459` = list(href = "/opinions/2026/25-459.html")
+  )
+  out <- prioritize_opinion_worklist(work, idx)
+  expect_equal(out$dkt, c("26A458", "16-1189", "25-459", "23-108", "22-1008"))
+})
