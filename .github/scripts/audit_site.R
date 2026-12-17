@@ -1006,6 +1006,19 @@ if (file.exists(scj)) {
          sprintf("%d rows, %d conference(s) scored, all logged in advance",
                  nrow(scc), sum(st == "decided")))
     }
+    if (is.data.frame(sc$filing) && nrow(sc$filing)) {
+      scf <- sc$filing
+      dec_f <- !is.na(scf$decided) & nzchar(scf$decided)
+      late_f <- which(dec_f & as.Date(scf$decided) <= as.Date(scf$scored_on))
+      if (length(late_f)) {
+        fail("scorecard filing rows honest",
+             sprintf("%d at-filing row(s) logged on/after their disposition", length(late_f)))
+      } else {
+        ok("scorecard filing rows honest",
+           sprintf("%d pre-distribution rows (%d resolved), all logged before disposition",
+                   nrow(scf), sum(dec_f)))
+      }
+    }
     if (!file.exists(file.path(site, "scorecard", "scorecard.js")))
       fail("scorecard page", "scorecard/scorecard.js is missing; the page draws nothing without it")
   }
