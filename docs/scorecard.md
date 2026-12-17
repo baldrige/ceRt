@@ -6,7 +6,7 @@ reached from the landing page's section index and the "Model" breadcrumb.
 
 | file | what it is |
 | --- | --- |
-| `scorecard/scorecard.json` | one row per ledger entry (`docket@conference`) with its outcome |
+| `scorecard/scorecard.json` | conference ledger rows (`cases`), pre-distribution at-filing rows (`filing`), and backtest yardsticks |
 | `scorecard/index.html` | the page: masthead, prose, empty chart slots |
 | `scorecard/scorecard.js` | draws everything in the browser from the JSON |
 
@@ -25,15 +25,26 @@ not happened yet. Nothing else on the site records what was said in advance:
 Scored from the pages, the first two OT2026 conferences "expected" 23 grants
 against 5. From the ledger, 8.4 against 5.
 
-**First and final forecasts.** A ledger entry is a petition's *first* forecast,
+**First, final, and at-filing forecasts.** A conference ledger entry is a petition's *first* forecast,
 often weeks ahead (a median of 49 days for the 2026 long conference). It can
 trail what was learned later: 25-1131 was logged at 0.6% and granted. So each
 entry also carries a `final` block, rewritten every nightly run while its
 conference is ahead and frozen at `FORECAST_FINAL_CUTOFF_UTC` (noon UTC) on
 conference day. The conference-morning run, at about 07:00 UTC, writes the last
 one. The page scores the first forecast by default. `#final` (the switch under
-the heading) scores the final one, over the conferences that have finals. The
-switch appears once a decided conference has them.
+the heading) scores the final one, over the conferences that have finals.
+
+`#filing` (**At filing**) scores the petition-stage baseline model
+(`cert_model_baseline.rds`) using each paid petition's earliest `src == "base"`,
+`stage == "pre_dist"` entry in `cases/headline_shadow.json` (`R/cert_daily.R`),
+written before the petition was ever distributed for a conference and never
+backfilled. Each petition counts once and is joined to its first disposition
+strictly after `scored_on` in `orders/` (or `pending` if undecided); habeas,
+mandamus, prohibition and rehearing entries are left out. Conference rows also
+carry `p_filing` / `filing_on` when a pre-distribution entry exists, so tooltips,
+cards and grant ranks show what the model thought at filing beside the
+conference forecast. The at-filing yardstick is `scorecard_filing_reference()`
+(`ro.baseline.*` and `baseline.top_decile.*` from `data/model_facts.json`).
 
 **Entries written by broken code** (`FORECAST_VOID_WINDOWS` in
 `R/forecast_log.R`):
@@ -106,7 +117,8 @@ order lists, so the next run of either workflow rebuilds it.
 ## Checks
 
 `audit_site.R` §10 fails on a `final` stamped at or after noon UTC on its
-conference day. §11 fails if any scorecard row was logged on or after its
-conference, or carries an outcome for a conference that is not decided. The page
-is in the build-time placeholder sample, and `PALETTE_SCORECARD` is in the
-colour-source check.
+conference day. §11 fails if any conference scorecard row was logged on or after
+its conference, carries an outcome for a conference that is not decided, or if
+any at-filing row was logged on or after its disposition. The page is in the
+build-time placeholder sample, and `PALETTE_SCORECARD` is in the colour-source
+check.
