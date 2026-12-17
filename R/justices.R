@@ -46,7 +46,9 @@ JUSTICES_UA  <- "Mozilla/5.0 (ceRt SCOTUS research; +https://supremecourt.report
 # j5: the style table's columns shaded by value.
 # j6: the grant pace (R/grant_pace.R) on every Term page from OT2018, and the
 #     current Term's page drawn before its first decision.
-JUSTICES_TEMPLATE_VERSION <- "j6"
+# j7: toggle on the grant pace panel between grants ordered in the Term window
+#     and cases granted for argument in the Term.
+JUSTICES_TEMPLATE_VERSION <- "j7"
 # Stamped on every cached lineup. Bump after a change to the lineup grammar;
 # a LINEUP_RETRY=1 dispatch then re-reads every entry parsed under an older
 # version (render-justices.yml, `lineup_retry`).
@@ -1339,7 +1341,7 @@ render_justices <- function(site_dir, gn, lineups, captions = NULL, texts = NULL
   # granted anything: the Court and the pace, the panels arriving with opinions.
   # Never fatal: a failure costs the panel, not the page.
   pace <- function(t) if (is.null(grants) || !exists("grant_pace_panel")) "" else
-    tryCatch(grant_pace_panel(grants, 2000L + as.integer(t), as_of), error = function(e) {
+    tryCatch(grant_pace_panel(grants, 2000L + as.integer(t), as_of, gn = gn), error = function(e) {
       message("Grant pace skipped for OT", 2000L + as.integer(t), ": ", conditionMessage(e)); "" })
   if (!is.null(grants) && exists("grant_window")) {
     cur <- grant_window(as_of) - 2000L
