@@ -484,6 +484,48 @@
   <a class='skip' href='#main'>Skip to content</a><header><div class='smast-in smast-has-search'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><div class='csearch smast-search' role='search'><input type='search' id='cq' autocomplete='off' spellcheck='false' role='combobox' aria-autocomplete='list' aria-controls='cres' aria-expanded='false' placeholder='Case name or docket no.' aria-label='Search cases'><ul id='cres' class='cres' role='listbox'></ul></div><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/saved.html'>Saved</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header>
   <main id="main" class="wrap home">
     <h1 class="vh">Supreme Court Report</h1>
+    <section id="live-arg" class="panel cal live" hidden aria-live="polite">
+      <h2>
+        <span class="ldot" aria-hidden="true"></span>
+        Live now
+      </h2>
+      <p class="pnote">The Court is hearing oral argument. Listen to the official audio stream here.</p>
+      <ol class="cal" data-day="2027-01-11" hidden>
+        <li>
+          <div class="crow">
+            <span class="cwhen">
+              <span class="cdow">25-1223</span>
+              First
+            </span>
+            <span class="ctx">
+              <span class="ckind">
+                <a href="cases/25-1223.html">Kevin Isaac Montoya Palacios v. Robert Guadian, Acting Field Office Director, Baltimore, Maryland, Immigration and Customs Enforcement</a>
+              </span>
+            </span>
+          </div>
+        </li>
+        <li>
+          <div class="crow">
+            <span class="cwhen">
+              <span class="cdow">25-1311</span>
+              Second
+            </span>
+            <span class="ctx">
+              <span class="ckind">
+                <a href="cases/25-1311.html">Apple Inc. v. Epic Games, Inc.</a>
+              </span>
+            </span>
+          </div>
+        </li>
+      </ol>
+      <div class="lplay">
+        <button type="button" id="live-go">Listen live</button>
+        <audio id="live-audio" controls preload="none" hidden></audio>
+        <span class="lstat" id="live-stat"></span>
+      </div>
+      <p class="more"><a href='https://www.supremecourt.gov/oral_arguments/live.aspx' rel='noopener'>On the Court’s site &rarr;</a></p>
+    </section>
+    <script src="/live.js" defer></script>
     <div class="cols">
       <div class="col cmain">
         <div class="slot" style="order:4">
