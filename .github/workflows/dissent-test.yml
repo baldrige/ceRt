@@ -1,0 +1,175 @@
+name: Dissent-below test (branch only)
+
+# Collects the data for docs/dissent-below-test.md and commits it to THIS BRANCH.
+# Runs on a push to the test branch that changes this file; nothing here writes to
+# main or gh-pages, and the workflow is not meant to be merged.
+#
+# CourtListener allows 1,000 requests an hour, so its ~8,700 petitions take about
+# twelve hours: three jobs in a row, each resuming from what the last one saved.
+
+on:
+  push:
+    branches: [test/cl-dissent]
+    paths: [".github/workflows/dissent-test.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dissent-test
+  cancel-in-progress: false
+
+jobs:
+  cl-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Look up the decisions below
+        timeout-minutes: 340
+        env:
+          COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
+        run: python3 .github/scripts/dissent_test/fetch_cl.py --max-minutes 270
+      - name: Save to the branch
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data-raw/dissent_test
+          git diff --cached --quiet && exit 0
+          git commit -m "Dissent test: CourtListener, part 1"
+          for i in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            sleep $((RANDOM % 5 + 3))
+          done
+          exit 1
+
+  cl-2:
+    needs: cl-1
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Look up the decisions below
+        timeout-minutes: 340
+        env:
+          COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
+        run: python3 .github/scripts/dissent_test/fetch_cl.py --max-minutes 270
+      - name: Save to the branch
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data-raw/dissent_test
+          git diff --cached --quiet && exit 0
+          git commit -m "Dissent test: CourtListener, part 2"
+          for i in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            sleep $((RANDOM % 5 + 3))
+          done
+          exit 1
+
+  cl-3:
+    needs: cl-2
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Look up the decisions below
+        timeout-minutes: 340
+        env:
+          COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
+        run: python3 .github/scripts/dissent_test/fetch_cl.py --max-minutes 270
+      - name: Save to the branch
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data-raw/dissent_test
+          git diff --cached --quiet && exit 0
+          git commit -m "Dissent test: CourtListener, part 3"
+          for i in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            sleep $((RANDOM % 5 + 3))
+          done
+          exit 1
+
+  appendix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      R_PACKAGES: |
+        any::tidyverse
+        any::httr2
+        any::jsonlite
+        any::pdftools
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        term: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/r-prep
+        with:
+          system-deps: "true"
+      - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 30
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 30
+        with:
+          packages: ${{ env.R_PACKAGES }}
+      - name: Read OT ${{ matrix.term }}'s separate appendices
+        timeout-minutes: 240
+        env:
+          TERM_YEAR: ${{ matrix.term }}
+          OUT: appendix_${{ matrix.term }}.json
+        run: Rscript .github/scripts/dissent_test/fetch_appendix.R
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: appendix-${{ matrix.term }}
+          path: appendix_${{ matrix.term }}.json
+          retention-days: 14
+
+  appendix-save:
+    needs: appendix
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: data-raw/dissent_test
+          pattern: appendix-*
+          merge-multiple: true
+      - name: Save to the branch
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data-raw/dissent_test
+          git diff --cached --quiet && exit 0
+          git commit -m "Dissent test: separate appendices"
+          for i in 1 2 3 4 5; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            sleep $((RANDOM % 5 + 3))
+          done
+          exit 1
