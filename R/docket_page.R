@@ -1541,6 +1541,11 @@ docket_page <- function(cx, out_dir, models = NULL, cls_row = NULL,
     "<section><h2>Proceedings</h2>", tl_legend, tl_body, "</section>",
     case_footer(dkurl, .fmtdate(rendered)),
     "<script src='/watch.js' defer></script>",
+    # Adds the link to the decision under review to the posture line, where
+    # CourtListener has it (docs/decision-below.md). Like the neighbours above,
+    # NOT a page input. No version bump: /qp.js loads it on the pages rendered
+    # before this tag.
+    if (ty == "paid") "<script src='/below.js' defer></script>" else "",
     "</main></body></html>")
   # Guarded like the feed links above: an entry point without page_style.R
   # writes straight marks rather than failing.

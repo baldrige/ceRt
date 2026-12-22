@@ -44,7 +44,7 @@ function makeEl(id, extra = {}) {
 }
 
 test('all root browser scripts parse cleanly', () => {
-  for (const file of ['analytics.js', 'justices_network.js', 'live.js', 'qp.js', 'search.js', 'watch.js']) {
+  for (const file of ['analytics.js', 'below.js', 'justices_network.js', 'live.js', 'qp.js', 'search.js', 'watch.js']) {
     const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.doesNotThrow(() => new vm.Script(src, { filename: file }), `${file} failed syntax check`);
   }
@@ -530,4 +530,60 @@ test('watch.js: quick-add matcher ranks exact docket ahead of caption match', ()
   const hits = W.matchSearchIndex(idx, '25-123', 5);
   assert.equal(hits[0].d, '25-123');
   assert.equal(W.matchSearchIndex(idx, 'skrmetti', 5)[0].d, '23-477');
+});
+
+// ---- below.js -----------------------------------------------------------------
+const B = require(path.join(ROOT, 'below.js'));
+const POSTURE = 'Paid petition \u00b7 United States Court of Appeals for the Fourth Circuit, No. 23-2235 \u00b7 judgment June 3, 2025';
+
+// Run below.js as a case page would; resolves to the posture line's children.
+async function runBelow({ pathname = '/cases/25-767.html', posture = POSTURE, files = {}, times = 1 } = {}) {
+  const added = [], asked = [];
+  const line = { textContent: posture, appendChild(n) { added.push(n); } };
+  const window = { location: { pathname } };
+  const ctx = vm.createContext({
+    window,
+    document: {
+      querySelector: () => line,
+      createElement: tag => ({ tag }),
+      createTextNode: text => ({ text })
+    },
+    fetch: async u => {
+      asked.push(u);
+      return u in files ? { ok: true, json: async () => files[u] } : { ok: false };
+    }
+  });
+  const src = fs.readFileSync(path.join(ROOT, 'below.js'), 'utf8');
+  for (let i = 0; i < times; i++) vm.runInContext(src, ctx);
+  await new Promise(r => setTimeout(r, 5));
+  return { added, asked };
+}
+
+test('below.js: docket, file and URL helpers', () => {
+  assert.equal(B.docketOf('/cases/25-767.html'), '25-767');
+  assert.equal(B.docketOf('/cases/25-767'), '25-767');
+  assert.equal(B.docketOf('/cases/25A767.html'), null);
+  assert.equal(B.belowFile('25-767'), '25-7.json');
+  assert.equal(B.belowFile('26-5'), '26-0.json');
+  assert.equal(B.belowFile('24-767'), null);   // no files before OT2025
+  assert.equal(B.belowFile('25-5767'), null);  // IFP
+  assert.equal(B.opinionURL([10598451, 'a-v-b']), 'https://www.courtlistener.com/opinion/10598451/a-v-b/');
+  assert.equal(B.opinionURL([1, '../../evil']), null);
+  assert.equal(B.opinionURL(undefined), null);
+});
+
+test('below.js: links a matched petition once, even when loaded twice', async () => {
+  const files = { '/cases/below/25-7.json': { '25-767': [10598451, 'a-v-b'] } };
+  const { added, asked } = await runBelow({ files, times: 2 });
+  assert.deepEqual(asked, ['/cases/below/25-7.json']);
+  assert.equal(added.length, 2);
+  assert.equal(added[1].href, 'https://www.courtlistener.com/opinion/10598451/a-v-b/');
+  assert.equal(added[1].rel, 'noopener');
+});
+
+test('below.js: leaves an unmatched or ineligible page alone', async () => {
+  assert.equal((await runBelow({ files: { '/cases/below/25-7.json': {} } })).added.length, 0);
+  assert.equal((await runBelow()).added.length, 0);   // no file: 404
+  const state = await runBelow({ posture: 'Paid petition \u00b7 Supreme Court of Ohio, No. 2024-1 \u00b7 judgment June 3, 2025' });
+  assert.equal(state.asked.length, 0);
 });

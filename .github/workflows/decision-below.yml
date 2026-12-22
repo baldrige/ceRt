@@ -1,0 +1,62 @@
+name: Decisions below (CourtListener links)
+
+# Looks up the court of appeals decision under review for each paid petition from
+# OT2025 on, and publishes the links case pages load at read time
+# (cases/below/*.json, read by /below.js). Reads the published case pages, so it
+# needs no R and no docket fetch. See docs/decision-below.md.
+#
+# Incremental: the first run looks up ~1,600 petitions at the API's 1,000-an-hour
+# limit (about two hours; it stops cleanly at 150 minutes and the next run
+# resumes). After that a run is a few requests.
+#
+# Nothing else writes these files, so a push race with the daily cannot conflict.
+
+on:
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+    inputs:
+      max_new:
+        description: "Cap on petitions looked up this run."
+        required: false
+        default: "5000"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: decision-below
+  cancel-in-progress: false
+
+jobs:
+  look-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
+    steps:
+      - name: Is the token set?
+        id: token
+        run: |
+          if [ -n "$COURTLISTENER_TOKEN" ]; then echo "set=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::The COURTLISTENER_TOKEN secret is not set; nothing looked up"; fi
+      - name: Checkout source (main)
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@v5
+      - name: Checkout published site (gh-pages) into ./site
+        if: steps.token.outputs.set == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: site
+      - name: Look up the decisions below
+        if: steps.token.outputs.set == 'true'
+        timeout-minutes: 170
+        env:
+          MAX_NEW: ${{ inputs.max_new || '5000' }}
+        run: python3 .github/scripts/decision_below.py --site site --max-new "$MAX_NEW"
+      # Also after a failed or timed-out look-up: what it found is already written.
+      - name: Publish the links
+        if: ${{ !cancelled() && steps.token.outputs.set == 'true' }}
+        working-directory: site
+        run: ../.github/scripts/publish_site.sh "Decisions below $(date -u +%F)" cases/below.json cases/below

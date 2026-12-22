@@ -8,6 +8,9 @@
 # CourtListener MCP unusable for this (100 req/hr rate cap; dissents are NOT in
 # cluster metadata -- circuit rulings are stored as one combined opinion; and
 # coverage is biased against the unpublished dispositions common among denials).
+# (2026-12-22: the limit is now 1,000/hr and many clusters do split the dissent
+# out, but the bias stands -- 27 of 30 grants matched against 39 of 50 others --
+# so it is used for links only, not for a cue. docs/decision-below.md.)
 # The petition PDF is ~94% text-extractable, rate-limit-free (SCOTUS CDN), and
 # leakage-safe: the petition is filed at docketing, before any conference.
 #
