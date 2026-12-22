@@ -41,10 +41,65 @@ class TestParse(unittest.TestCase):
     def test_not_looked_up(self):
         for line in (CA4.replace("Paid", "IFP"),
                      CA4.split(" &middot; judgment")[0],   # before judgment
-                     "Paid petition &middot; Supreme Court of Ohio, No. 2024-0001 &middot; judgment June 3, 2025",
-                     CA4.replace("the Fourth Circuit", "the Armed Forces")):
+                     "Paid petition &middot; Superior Court of Washington, King County, No. 23-1-04062-3 &middot; judgment June 3, 2025",
+                     CA4.replace("Court of Appeals for the Fourth Circuit", "District Court for the Middle District of Florida")):
             self.assertIsNone(db.parse_posture(page(line)), line)
         self.assertIsNone(db.parse_posture("<html></html>"))
+
+
+class TestState(unittest.TestCase):
+    def parse(self, court, no):
+        return db.parse_posture(page(f"Paid petition &middot; {court}, No. {no} &middot; judgment June 3, 2025"))
+
+    def test_courts(self):
+        for court, ids in {
+                "Supreme Court of Ohio": ["ohio"],
+                "Supreme Court of Pennsylvania, Middle District": ["pa"],
+                "Court of Appeals of New York": ["ny"],
+                "Appellate Division, Supreme Court of New York, First Judicial Department": ["nyappdiv"],
+                "Supreme Court of New York, First Judicial Department": ["nyappdiv"],
+                "Court of Appeal of California, Fourth Appellate District, Division One": ["calctapp"],
+                "District Court of Appeal of Florida, Third District": ["fladistctapp"],
+                "Intermediate Court of Appeals of Hawaii": ["hawapp"],
+                "Court of Appeals of Texas, Third District": ["txctapp3", "texapp"],
+                "Court of Criminal Appeals of Texas": ["texcrimapp"],
+                "Superior Court of New Jersey, Appellate Division": ["njsuperctappdiv"],
+                "United States Court of Appeals for the Armed Forces": ["armfor"]}.items():
+            p = self.parse(court, "24-0001")
+            self.assertEqual((p["ids"], p["court"]), (ids, ids[0]), court)
+        for court in ("Supreme Court of New York, Kings County", "Superior Court of New Jersey, Law Division",
+                      "Circuit Court of Maryland, Montgomery County", "Court of Common Pleas of Pennsylvania"):
+            self.assertIsNone(self.parse(court, "24-0001"), court)
+
+    def test_numbers(self):
+        n = lambda court, no: self.parse(court, no)["nums"]
+        self.assertEqual(n("Court of Appeals of Kansas", "127,283"), ["127,283"])
+        self.assertEqual(n("Supreme Court of Oklahoma", "122,332, 122,373"), ["122,332", "122,373"])
+        self.assertEqual(n("Supreme Court of Delaware", "331, 2025"), ["331, 2025"])
+        self.assertEqual(n("Supreme Court of Maryland", "2, September Term, 2023"), ["2, September Term, 2023"])
+
+    def test_forms(self):
+        f = db.state_courts.number_forms
+        self.assertEqual(f("md", "2, September Term, 2023")[0], "2/23")
+        self.assertIn("1656/23", f("mdctspecapp", "1656-2023-Term"))
+        self.assertIn("127283", f("kanctapp", "127,283"))
+        self.assertIn("24SA272", f("colo", "2024SA272"))
+        self.assertIn("2023-P-1075", f("massappct", "23-P-1075"))
+        self.assertIn("3D23-0880", f("fladistctapp", "3D2023-880"))
+        self.assertIn("86535-8", f("washctapp", "86535-8-I"))
+        self.assertIn("876 CD 2022", f("pacommwct", "876 C.D. 2022"))
+        self.assertEqual(f("cal", "S275272"), ["S275272"])
+
+    def test_tries_each_court_and_form(self):
+        seen = []
+
+        class C:
+            def clusters(self, court, num):
+                seen.append((court, num))
+                return [cluster(9, "2025-06-03")] if court == "texapp" else []
+        p = self.parse("Court of Appeals of Texas, Third District", "03-23-00077-CV")
+        self.assertEqual(db.look_up(C(), p)["id"], 9)
+        self.assertEqual(seen, [("txctapp3", "03-23-00077-CV"), ("texapp", "03-23-00077-CV")])
 
 
 class TestChoose(unittest.TestCase):

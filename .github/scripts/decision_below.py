@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the court of appeals decision under review for each paid petition, on
+"""Find the federal or state appellate decision under review for each paid petition, on
 CourtListener (Free Law Project), so its case page can link to it.
 
 Input: the published case pages themselves. The posture line of cases/<d>.html
@@ -40,6 +40,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import state_courts  # noqa: E402
+
 API = 'https://www.courtlistener.com/api/rest/v4/clusters/'
 UA = 'ceRt SCOTUS research (+https://supremecourt.report)'
 MIN_TERM = 25          # also in below.js: earlier Terms have no files to load
@@ -65,7 +68,8 @@ class Fatal(Exception):
 
 def parse_posture(page):
     """{'court', 'nums', 'date'} from a case page, or None if it is not a paid
-    petition from a federal circuit with a docket number and a judgment date."""
+    petition from a covered court with a docket number and a judgment date.
+    A state court also has 'ids', the CourtListener courts to try (state_courts.py)."""
     m = POSTURE_RX.search(page)
     if not m:
         return None
@@ -73,13 +77,27 @@ def parse_posture(page):
     if not line.startswith('Paid petition'):
         return None
     c, j = COURT_RX.search(line), JUDGMENT_RX.search(line)
-    if not c or c.group(1) not in COURTS or not j or ', No. ' not in line:
+    if not j:
+        return None
+    if not c:
+        return parse_state(line, j)
+    if c.group(1) not in COURTS or ', No. ' not in line:
         return None
     nums = list(dict.fromkeys(NUMBER_RX.findall(line[c.end():j.start()])))
     if not nums:
         return None
     return {'court': COURTS[c.group(1)], 'nums': nums,
             'date': dt.datetime.strptime(j.group(1), '%B %d, %Y').date().isoformat()}
+
+
+def parse_state(line, judgment):
+    m = re.match(r'Paid petition \u00b7 (.+?), Nos?\. (.+?) \u00b7 ', line)
+    ids = state_courts.court_ids(m[1]) if m else []
+    nums = state_courts.split_numbers(m[1], m[2]) if ids else []
+    if not nums:
+        return None
+    return {'court': ids[0], 'ids': ids, 'nums': nums,
+            'date': dt.datetime.strptime(judgment.group(1), '%B %d, %Y').date().isoformat()}
 
 
 def number_forms(num):
@@ -149,10 +167,12 @@ class Client:
 
 def look_up(client, p):
     for num in p['nums'][:MAX_NUMBERS]:
-        for form in number_forms(num):
-            hit = choose(client.clusters(p['court'], form), p['date'])
-            if hit:
-                return hit
+        forms = state_courts.number_forms(p['court'], num) if 'ids' in p else number_forms(num)
+        for court in p.get('ids', [p['court']]):
+            for form in forms:
+                hit = choose(client.clusters(court, form), p['date'])
+                if hit:
+                    return hit
     return None
 
 
@@ -214,7 +234,7 @@ def main(argv=None):
             todo.append((dkt, key, p))
     todo.sort(key=lambda t: dkt_order(t[0]), reverse=True)   # newest petitions first
     batch = todo[:a.max_new]
-    print(f'{n_pages} paid petitions from the federal circuits; {len(todo)} to look up '
+    print(f'{n_pages} paid petitions from the courts covered; {len(todo)} to look up '
           f'({len(batch)} this run)', flush=True)
     if a.dry_run:
         return 0
