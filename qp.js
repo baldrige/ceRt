@@ -195,6 +195,12 @@
 
   // ---- a case page: "Similar questions" -------------------------------------
   var sim = document.getElementById('qpsim');
+  // The link to the decision under review (/below.js), for the case pages
+  // rendered before the template carried its tag (docs/decision-below.md).
+  if (sim && !document.querySelector('script[src="/below.js"]')) {
+    var bs = document.createElement('script'); bs.src = '/below.js';
+    document.head.appendChild(bs);
+  }
   if (sim) {
     var sd = sim.getAttribute('data-d'), sf = nearFile(sd);
     if (sf) getJSON(cfg.base + 'near/' + sf).then(function (j) {

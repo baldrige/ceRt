@@ -53,6 +53,8 @@ jobs:
         run: python -m unittest -v tests/python/test_podcast.py
       - name: Run argument lean Jev helper tests
         run: python -m unittest -v tests/python/test_argument_lean.py
+      - name: Run decision-below look-up tests
+        run: python -m unittest -v tests/python/test_decision_below.py
 
   r:
     name: R tests & audit smoke

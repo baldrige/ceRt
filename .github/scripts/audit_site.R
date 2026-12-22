@@ -1073,6 +1073,38 @@ local({
   }
 })
 
+# ---- the decisions below ------------------------------------------------------
+# .github/scripts/decision_below.py writes cases/below.json (its cache) and
+# cases/below/ (what a case page loads through /below.js). A file must sit where
+# the page will look for it, and the two must agree. docs/decision-below.md.
+cat("\nDecisions below\n")
+local({
+  cp <- file.path(cases_dir, "below.json")
+  if (!file.exists(cp)) {
+    # Before the first decision-below.yml run, and on a partial site.
+    warn("decisions below", "cases/below.json not built -- no case page links to the decision under review")
+    return(invisible())
+  }
+  cache <- tryCatch(fromJSON(cp, simplifyVector = FALSE), error = function(e) NULL)
+  if (is.null(cache)) { fail("decisions below", "cases/below.json is unreadable"); return(invisible()) }
+  if (!file.exists(file.path(site, "below.js")))
+    fail("below.js", "missing at the site root -- no case page can show its link")
+  hits <- names(cache)[vapply(cache, function(e) !is.null(e$id), logical(1))]
+  bad <- character(); served <- character()
+  for (f in list.files(file.path(cases_dir, "below"), pattern = "\\.json$")) {
+    j <- tryCatch(fromJSON(file.path(cases_dir, "below", f), simplifyVector = FALSE), error = function(e) NULL)
+    if (is.null(j)) { bad <- c(bad, paste(f, "unreadable")); next }
+    want <- paste0(substr(names(j), 1, 2), "-", as.integer(sub("^\\d{2}-", "", names(j))) %/% 100L, ".json")
+    if (any(want != f)) bad <- c(bad, paste(f, "holds a docket from another bucket"))
+    served <- c(served, names(j))
+  }
+  if (!setequal(served, hits))
+    bad <- c(bad, sprintf("the cache has %d match(es), cases/below/ serves %d", length(hits), length(served)))
+  if (length(bad)) fail("decisions below", paste(utils::head(bad, 3), collapse = "; "))
+  else ok("decisions below", sprintf("%s of %s petitions looked up link to the decision under review",
+                                     format(length(hits), big.mark = ","), format(length(cache), big.mark = ",")))
+})
+
 # ---- questions presented: the search index and "similar questions" -----------
 # R/qp_index.R writes /questions/ and /qp.js; docs/qp-search.md. Every result
 # and every neighbour is a link to a case page, so the invariant is the one the

@@ -27,6 +27,7 @@ and served by GitHub Pages.
 | The Court's opinions as pages, with Markdown and EPUB of each | `opinions/` | `opinions.yml` → `build_opinions.R` → `R/opinion_page.R`, and two Python scripts in `.github/scripts/opinions/` that read the PDF — see **[docs/opinions.md](docs/opinions.md)**. Linked under "More" in the masthead. `extract_opinion.py` is the only reader of the PDF: fix a fault in the text there, not in a renderer |
 | Question Presented search, and "Similar questions" on case pages | `questions/`, `/qp.js` | `R/qp_index.R`, from `daily.yml` and `conferences.yml` — see **[docs/qp-search.md](docs/qp-search.md)**. Linked under "More" in the masthead. A case page's neighbours load at read time from `questions/near/`; never make them a page input |
 | Subject-area labels (case pages, daily docket column) | `cases/subjects.json` | Python classifier (Jev) in `.github/scripts/subject_area/`, called from `R/subject_area.R`; bulk via `subject-areas.yml` — see **[docs/subject-areas.md](docs/subject-areas.md)** |
+| Link to the decision below (case pages, OT2025 on) | `cases/below/`, `/below.js` | `decision-below.yml` → `.github/scripts/decision_below.py`, from CourtListener — see **[docs/decision-below.md](docs/decision-below.md)**. Loaded at read time; never make it a page input or a model feature |
 
 Every section is built and published by a GitHub Actions workflow. For the full
 inventory — each workflow's triggers, whether it updates data and/or the public

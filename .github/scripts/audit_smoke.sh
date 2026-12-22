@@ -78,6 +78,12 @@ echo '{"25-1":{"n":1,"same":1,"top":[["25-2","C v D",90,3]]},"25-2":{"n":1,"same
 echo "<html><head>$FEEDS</head><body>$MAST<script src='/qp.js' defer></script></body></html>" > "$S/questions/index.html"
 cp qp.js "$S/qp.js"
 
+# The decisions below (decision_below.py): one petition matched, one not.
+mkdir -p "$S/cases/below"
+echo '{"25-1":{"key":"ca9|24-1|2025-06-03","id":123,"slug":"a-v-b","filed":"2025-06-03"},"25-2":{"key":"ca2|24-2|2025-06-03","tried":"2026-12-22","tries":1}}' > "$S/cases/below.json"
+echo '{"25-1":[123,"a-v-b"]}' > "$S/cases/below/25-0.json"
+cp below.js "$S/below.js"
+
 echo "=== running the real audit_site.R ==="
 SITE_DIR="$S" Rscript .github/scripts/audit_site.R > "$S/out.txt" 2>&1
 rc=$?

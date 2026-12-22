@@ -45,7 +45,7 @@ that is already queued or running (a GitHub cron that fires hours late, after
 AWS's run has finished, does run a second daily -- runner minutes, nothing
 else). First on-time run: the 16:33 UTC daily of 2026-09-29, at 16:33:24.
 
-Three workflows run on a schedule with no human involved. The first two cover the
+Four workflows run on a schedule with no human involved. The first two cover the
 whole site, partitioned so they never fight over the same paths; the third only adds line times to the argument transcripts.
 
 | workflow | schedule (cron is **UTC**) | data | public pages |
@@ -53,6 +53,7 @@ whole site, partitioned so they never fight over the same paths; the third only 
 | **`daily.yml`** | 3×/day: `33 0`, `33 16`, `33 20` (00:33 / 16:33 / 20:33 UTC — the ET-anchored two ≈ 12:33pm & 4:33pm ET) | **Yes** — incremental fetch | **Yes** — dashboards, recent cases, landing, applications (rebuilt from the nightly's snapshot) |
 | **`conferences.yml`** | Nightly `0 6 * * *` (**06:00 UTC**), year-round (weekly on Mondays until 2026-10-06) | **Yes** — full-term fetch | **Yes** — conferences, relists, applications, arguments, funnel, counsel (+ amicus) |
 | **`align-arguments.yml`** | Every 6 h, `17 */6 * * *` (GitHub cron; lateness costs nothing here) | **Yes** — line times in `arguments/<yyyy>/*.json` | **Indirectly** — the argument pages' players read them. An empty queue ends the run after the plan job (~1 min). See **[argument-transcripts.md](argument-transcripts.md)** |
+| **`decision-below.yml`** | Daily, `47 2 * * *` (GitHub cron; lateness costs nothing here) | **Yes** — CourtListener matches → `cases/below.json`, `cases/below/` (needs the `COURTLISTENER_TOKEN` secret) | **Indirectly** — case pages load the link at read time. See **[decision-below.md](decision-below.md)** |
 | **`deploy-watcher.yml`** | Push to `main` touching `aws/watcher/**`; manual | **No** | **No** — tests `aws/watcher/watcher.py` and builds `watcher-lambda.zip` (a 90-day artifact) to upload in the Lambda console. Deploys it too only if `AWS_DEPLOY_ROLE_ARN` is set -- not possible in this account, whose AWS Organization denies GitHub's OIDC provider |
 | **`pages-retry.yml`** | On each completion of GitHub's own `pages-build-deployment`, plus every 10 min (`*/10 * * * *`) as a backstop | **No** | **Indirectly** — if the newest deploy of the gh-pages tip failed and none is in flight, pushes a fast-forward empty commit on `gh-pages` (identical tree, fresh commit SHA) so Pages allocates a new deployment ID; gives up loudly after 3 failed deploys of one tree. See below |
 | **`watch-court.yml`** — *disabled; replaced by the AWS watcher above* | A self-dispatching **chain**: each run polls for ~5h45m, then starts the next; the cron (`7,22,37,52 * * * *`) is only the restart floor | **No** — reads a 1 KB feed | **Indirectly** — dispatches `daily.yml` when the Court's Hermes transfer feed changes |
@@ -296,6 +297,7 @@ rebase cleanly.
 | `cases/headline_shadow.json` (the day model in shadow beside the published headline, every 14 days per pending paid petition; not linked from any page, union-merged on conflict — see [cert_model.md](cert_model.md)) | `conferences.yml` only |
 | `scorecard/` (the Forecast Scorecard: `scorecard.json`, `index.html`, `scorecard.js`; this run's copy kept on conflict) | `conferences.yml` (new ledger rows, case details) · `daily.yml` (outcomes, the day an order list is parsed) — see **[scorecard.md](scorecard.md)** |
 | `cases/subjects.json` (subject-area labels; union-merged on conflict) | `daily.yml` (new QPs, when the `TYPESAFE_API_KEY` secret is set) · `subject-areas.yml` (bulk) |
+| `cases/below.json`, `cases/below/` (the decision under review on CourtListener) | `decision-below.yml` only |
 
 ## The original-jurisdiction docket: fetched by name, on the pending runner
 

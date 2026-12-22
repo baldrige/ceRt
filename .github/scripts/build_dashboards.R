@@ -33,6 +33,9 @@ if (file.exists("live.js"))
 # Client-side Saved Cases / Watchlist (/watch.js), same reasoning.
 if (file.exists("watch.js"))
   file.copy("watch.js", file.path(site_dir, "watch.js"), overwrite = TRUE)
+# The case pages' link to the decision under review (/below.js), same reasoning.
+if (file.exists("below.js"))
+  file.copy("below.js", file.path(site_dir, "below.js"), overwrite = TRUE)
 
 # The social-card image, on the same re-assert-every-run principle. It is a
 # committed static asset (docs/make_og_image.R regenerates it), and every page's
