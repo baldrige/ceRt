@@ -9,7 +9,7 @@ no R, no docket fetch and no snapshot.
 Lookup: GET /api/rest/v4/clusters/?docket__court=..&docket__docket_number=..
 A cluster is accepted only when the court and docket number match exactly AND it
 was filed within MAX_GAP days of the judgment date the Supreme Court docket
-gives. In the sample this was measured on (80 paid OT2025 petitions, 2026-12-22)
+gives. State courts have a fallback, look_up_by_date(). In the circuit sample this was measured on (80 paid OT2025 petitions, 2026-12-22)
 every match was on the very day. A petition with no judgment date is before
 judgment (or its docket does not say), so there is nothing to look for.
 
@@ -159,6 +159,16 @@ class Client:
                 break
         return out
 
+    def text(self, cluster_id):
+        """The text of a decision's first opinion; '' if CourtListener has no text."""
+        base = API[:-len('clusters/')]
+        subs = self.get(f'{API}{int(cluster_id)}/?fields=sub_opinions', f'cluster {cluster_id}').get('sub_opinions') or []
+        m = re.search(r'/(\d+)/?$', str(subs[0])) if subs else None
+        if not m:
+            return ''
+        o = self.get(f'{base}opinions/{m[1]}/?fields=plain_text,html_with_citations', f'opinion {m[1]}')
+        return o.get('plain_text') or re.sub(r'<[^>]+>', ' ', o.get('html_with_citations') or '')
+
     def docket_number(self, docket_id):
         return self.get(f'{API[:-len("clusters/")]}dockets/{int(docket_id)}/?fields=docket_number',
                         f'docket {docket_id}').get('docket_number')
@@ -190,6 +200,15 @@ class Client:
 
 
 def look_up(client, p):
+    hit = find(client, p)
+    # Read only a state high court's: an intermediate or federal court has no review to deny.
+    if hit and 'ids' in p and p['court'] in state_courts.HIGH_IDS \
+            and state_courts.denies_review(p['court'], client.text(hit['id'])):
+        return None
+    return hit
+
+
+def find(client, p):
     for num in p['nums'][:MAX_NUMBERS]:
         forms = state_courts.number_forms(p['court'], num) if 'ids' in p else number_forms(num)
         for court in p.get('ids', [p['court']]):

@@ -85,8 +85,9 @@ class TestState(unittest.TestCase):
         self.assertIn("1656/23", f("mdctspecapp", "1656-2023-Term"))
         self.assertIn("127283", f("kanctapp", "127,283"))
         self.assertIn("24SA272", f("colo", "2024SA272"))
-        self.assertIn("2023-P-1075", f("massappct", "23-P-1075"))
-        self.assertIn("3D23-0880", f("fladistctapp", "3D2023-880"))
+        self.assertIn("23-P-0905", f("massappct", "2023-P-0905"))
+        self.assertEqual(f("fladistctapp", "3D23-0802")[1], "3D2023-0802")
+        self.assertIn("3D2023-0880", f("fladistctapp", "3D2023-880"))
         self.assertIn("86535-8", f("washctapp", "86535-8-I"))
         self.assertIn("876 CD 2022", f("pacommwct", "876 C.D. 2022"))
         self.assertEqual(f("cal", "S275272"), ["S275272"])
@@ -142,6 +143,26 @@ class TestByDate(unittest.TestCase):
         self.assertEqual(db.look_up(C(), p)["id"], 2)
         C.numbers = {1: "WD 11111", 2: "WD 22222"}
         self.assertIsNone(db.look_up(C(), p))
+
+
+class TestDenial(unittest.TestCase):
+    def test_only_a_high_courts_denial(self):
+        d = db.state_courts.denies_review
+        nj = "ORDERED that the motion for an extension is granted; and that the motion for leave to appeal (M-849) is denied."
+        self.assertTrue(d("la", "Writ application denied. Weimer, C.J., would grant and docket."))
+        self.assertTrue(d("nj", nj))
+        for cid, text in (("nev", "REVERSED. REMAND."), ("dc", "Per Curiam DECISION WITHOUT PUBLISHED OPINION Affirmed"),
+                          ("gactapp", "The application is denied."), ("la", ""), ("la", "Writ denied. " + "x " * 1000)):
+            self.assertFalse(d(cid, text), text[:40])
+
+    def test_a_denial_gets_no_link(self):
+        class C:
+            def __init__(self, text): self.t = text
+            def clusters(self, court, num): return [cluster(7, "2025-06-03")]
+            def text(self, i): return self.t
+        p = db.parse_posture(page("Paid petition &middot; Supreme Court of Louisiana, No. 2024-KP-00142 &middot; judgment June 3, 2025"))
+        self.assertIsNone(db.look_up(C("Writ application denied."), p))
+        self.assertEqual(db.look_up(C("We granted the writ. Affirmed."), p)["id"], 7)
 
 
 class TestChoose(unittest.TestCase):

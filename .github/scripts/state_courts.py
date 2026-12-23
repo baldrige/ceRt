@@ -110,13 +110,28 @@ def number_forms(cid, num):
         pre, rest = m[1] or '', m[4]
         if pre and re.fullmatch(r'-\d+', rest):
             rest = '-' + rest[1:].zfill(4)
-        out += [pre + m[3] + rest, pre + '20' + m[3] + rest]
+        out.append(pre + ('20' if pre else '') + m[3] + rest)   # Florida's take the long year, others the short
     m = re.match(r'^(.+?\d)-(?:MR|CR|FC|PR|CA|SCT|COA|I{1,3}|C\.A\.)$', num)   # a trailing division or case type
     if m:
         out.append(m[1])
     if re.search(r'\bC\.?D\.? \d{4}$', num):
         out += [re.sub(r'C\.?D\.?', x, num) for x in ('C.D.', 'CD')]
     return list(dict.fromkeys(out))
+
+
+HIGH_IDS = {*HIGH.values(), 'ny', 'wva', 'mass', 'texcrimapp', 'oklacrimapp', 'dc', 'armfor'}
+
+
+def denies_review(cid, text):
+    """Is this only a high court's order declining to hear the case? The decision a
+    reader wants is then an intermediate court's, under a number we do not have,
+    so the page gets no link. A bare "Affirmed." is a decision and keeps its link."""
+    text = ' '.join((text or '').split())
+    if cid not in HIGH_IDS or not text or len(text) > 1500:
+        return False
+    return bool(re.search(r'\b(?:writ|review|appeal|application|petition|certiorari|certification|mandamus)\b[^.;]{0,60}\bdenied\b'
+                          r'|\bden(?:y|ies|ying)\b[^.;]{0,60}\b(?:review|leave|application|petition|certiorari|writ)\b',
+                          text[:400], re.I))
 
 
 def _tokens(s):
