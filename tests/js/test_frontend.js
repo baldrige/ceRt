@@ -539,13 +539,13 @@ const POSTURE = 'Paid petition \u00b7 United States Court of Appeals for the Fou
 // Run below.js as a case page would; resolves to the posture line's children.
 async function runBelow({ pathname = '/cases/25-767.html', posture = POSTURE, files = {}, times = 1 } = {}) {
   const added = [], asked = [];
-  const line = { textContent: posture, appendChild(n) { added.push(n); } };
+  const line = { textContent: posture, parentNode: { insertBefore(n) { added.push(n); } } };
   const window = { location: { pathname } };
   const ctx = vm.createContext({
     window,
     document: {
       querySelector: () => line,
-      createElement: tag => ({ tag }),
+      createElement: tag => ({ tag, kids: [], appendChild(n) { this.kids.push(n); } }),
       createTextNode: text => ({ text })
     },
     fetch: async u => {
@@ -576,9 +576,27 @@ test('below.js: links a matched petition once, even when loaded twice', async ()
   const files = { '/cases/below/25-7.json': { '25-767': [10598451, 'a-v-b'] } };
   const { added, asked } = await runBelow({ files, times: 2 });
   assert.deepEqual(asked, ['/cases/below/25-7.json']);
-  assert.equal(added.length, 2);
-  assert.equal(added[1].href, 'https://www.courtlistener.com/opinion/10598451/a-v-b/');
-  assert.equal(added[1].rel, 'noopener');
+  assert.equal(added.length, 1);
+  const [a, text] = added[0].kids;
+  assert.equal(a.href, 'https://www.courtlistener.com/opinion/10598451/a-v-b/');
+  assert.equal(a.rel, 'noopener');
+  assert.equal(text.text, ' (CourtListener)');
+});
+
+test('below.js: says only what is recorded of the decision', async () => {
+  const say = about => B.describe([1, 'a', about]);
+  assert.equal(say({ s: 'published', by: 'Porter', dis: [['Roth', 0]] }), 'published, opinion by Judge Porter; Judge Roth dissented');
+  assert.equal(say({ s: 'published', by: 'per curiam', dis: [['Lynch', 1]] }), 'published, per curiam; Judge Lynch dissented in part');
+  assert.equal(say({ s: 'unpublished' }), 'unpublished');
+  assert.equal(say({ by: 'Oxley', dis: [['McDermott', 0]] }), 'opinion by Oxley; McDermott dissented');
+  assert.equal(say({ s: 'published', by: 'Graber', dis: [['Nelson', 0], ['', 0]] }), 'published, opinion by Judge Graber, with dissents');
+  assert.equal(say({ by: 'Kelsey', dis: [['', 0]] }), 'opinion by Kelsey, with a dissent');
+  assert.equal(say({ dis: [['', 0]] }), 'with a dissent');
+  assert.equal(say({}), '');
+  assert.equal(B.describe([1, 'a']), '');
+  assert.equal(B.describe(undefined), '');
+  const { added } = await runBelow({ files: { '/cases/below/25-7.json': { '25-767': [5, 'a-v-b', { s: 'unpublished' }] } } });
+  assert.equal(added[0].kids[1].text, ': unpublished (CourtListener)');
 });
 
 test('below.js: leaves an unmatched or ineligible page alone', async () => {

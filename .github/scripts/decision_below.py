@@ -15,8 +15,9 @@ judgment (or its docket does not say), so there is nothing to look for.
 
 Output, under --site:
   cases/below.json          the cache, hits and misses, read only by this script
-  cases/below/<tt>-<b>.json docket -> [cluster id, slug], 100 docket numbers to a
-                            file: what /below.js loads on a case page
+  cases/below/<tt>-<b>.json docket -> [cluster id, slug, what is known of it], 100
+                            docket numbers to a file: what /below.js loads. The
+                            third item is below_details.py's, and may be missing
 
 Incremental and resumable. A hit is kept until the docket's own court, number or
 date changes; a miss is retried after 7, 14, 28 and 56 days, then left alone. A
@@ -41,6 +42,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import below_details  # noqa: E402
 import state_courts  # noqa: E402
 
 API = 'https://www.courtlistener.com/api/rest/v4/clusters/'
@@ -161,13 +163,23 @@ class Client:
 
     def text(self, cluster_id):
         """The text of a decision's first opinion; '' if CourtListener has no text."""
-        base = API[:-len('clusters/')]
         subs = self.get(f'{API}{int(cluster_id)}/?fields=sub_opinions', f'cluster {cluster_id}').get('sub_opinions') or []
         m = re.search(r'/(\d+)/?$', str(subs[0])) if subs else None
         if not m:
             return ''
-        o = self.get(f'{base}opinions/{m[1]}/?fields=plain_text,html_with_citations', f'opinion {m[1]}')
+        return self.opinion_text(m[1])
+
+    def opinion_text(self, opinion_id):
+        o = self.get(f'{API[:-len("clusters/")]}opinions/{int(opinion_id)}/?fields=plain_text,html_with_citations',
+                     f'opinion {opinion_id}')
         return o.get('plain_text') or re.sub(r'<[^>]+>', ' ', o.get('html_with_citations') or '')
+
+    def status(self, cluster_id):
+        return self.get(f'{API}{int(cluster_id)}/?fields=precedential_status', f'cluster {cluster_id}').get('precedential_status')
+
+    def opinions(self, cluster_id):
+        return self.get(f'{API[:-len("clusters/")]}opinions/?cluster={int(cluster_id)}&fields=id,type,author_str,per_curiam',
+                        f'opinions of {cluster_id}')['results']
 
     def docket_number(self, docket_id):
         return self.get(f'{API[:-len("clusters/")]}dockets/{int(docket_id)}/?fields=docket_number',
@@ -260,7 +272,8 @@ def write_outputs(site, cache):
     files = {}
     for d in sorted(cache, key=dkt_order):
         if cache[d].get('id'):
-            files.setdefault(bucket_file(d), {})[d] = [cache[d]['id'], cache[d]['slug']]
+            files.setdefault(bucket_file(d), {})[d] = [cache[d]['id'], cache[d]['slug']] + (
+                [cache[d]['about']] if cache[d].get('about') else [])
     out = site / 'cases' / 'below'
     out.mkdir(parents=True, exist_ok=True)
     for f, rows in files.items():
@@ -268,6 +281,38 @@ def write_outputs(site, cache):
     for old in out.glob('*.json'):
         if old.name not in files:
             old.unlink()
+
+
+def read_details(client, site, cache, today, until):
+    """What is known of each matched decision, newest petitions first, in the time
+    left. An error records nothing. False if no later request can succeed."""
+    todo = [d for d in sorted(cache, key=dkt_order, reverse=True) if below_details.due(cache[d], today, RETRY_DAYS)]
+    done, errors, streak, federal = 0, 0, 0, set(COURTS.values())
+    for d in todo:
+        if time.monotonic() > until:
+            break
+        e, court = cache[d], cache[d]['key'].split('|')[0]
+        try:
+            about = below_details.details(client, court, court in federal, e['id'])
+        except Fatal as err:
+            print(f'stopping: {err}', file=sys.stderr)
+            write_outputs(site, cache)
+            return False
+        except RuntimeError as err:
+            print(f'  {d}: {err}', file=sys.stderr, flush=True)
+            errors, streak = errors + 1, streak + 1
+            if streak >= 8:
+                print('::warning::CourtListener is not answering; stopping until the next run')
+                break
+            continue
+        streak = 0
+        e.update(about=about, looked=today.isoformat(), looks=e.get('looks', 0) + 1)
+        done += 1
+        if done % 50 == 0:
+            write_outputs(site, cache)
+    write_outputs(site, cache)
+    print(f'details: {done} read, {errors} errors, {len(todo) - done} left for later runs')
+    return True
 
 
 def main(argv=None):
@@ -301,7 +346,7 @@ def main(argv=None):
     if a.dry_run:
         return 0
     token = os.getenv('COURTLISTENER_TOKEN', '').strip()
-    if batch and not token:
+    if (batch or any(below_details.due(v, today, RETRY_DAYS) for v in cache.values())) and not token:
         print('COURTLISTENER_TOKEN is not set', file=sys.stderr)
         return 1
 
@@ -334,6 +379,8 @@ def main(argv=None):
             write_outputs(Path(a.site), cache)
             print(f'  {i}/{len(batch)}: {found} found, {missed} not, {errors} errors', flush=True)
     write_outputs(Path(a.site), cache)
+    if streak < 8 and not read_details(client, Path(a.site), cache, today, t0 + a.max_minutes * 60):
+        return 1
     total = sum(1 for v in cache.values() if v.get('id'))
     print(f'{found} found, {missed} not found, {errors} errors in {client.n} requests; '
           f'{total} petitions now link to the decision below')

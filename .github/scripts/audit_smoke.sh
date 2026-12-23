@@ -81,7 +81,7 @@ cp qp.js "$S/qp.js"
 # The decisions below (decision_below.py): one petition matched, one not.
 mkdir -p "$S/cases/below"
 echo '{"25-1":{"key":"ca9|24-1|2025-06-03","id":123,"slug":"a-v-b","filed":"2025-06-03"},"25-2":{"key":"ca2|24-2|2025-06-03","tried":"2026-12-22","tries":1}}' > "$S/cases/below.json"
-echo '{"25-1":[123,"a-v-b"]}' > "$S/cases/below/25-0.json"
+echo '{"25-1":[123,"a-v-b",{"s":"published","by":"Porter","dis":[["Roth",0]]}]}' > "$S/cases/below/25-0.json"
 cp below.js "$S/below.js"
 
 echo "=== running the real audit_site.R ==="
