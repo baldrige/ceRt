@@ -584,6 +584,8 @@ test('below.js: links a matched petition once, even when loaded twice', async ()
 test('below.js: leaves an unmatched or ineligible page alone', async () => {
   assert.equal((await runBelow({ files: { '/cases/below/25-7.json': {} } })).added.length, 0);
   assert.equal((await runBelow()).added.length, 0);   // no file: 404
-  const state = await runBelow({ posture: 'Paid petition \u00b7 Supreme Court of Ohio, No. 2024-1 \u00b7 judgment June 3, 2025' });
-  assert.equal(state.asked.length, 0);
+  const line = 'Paid petition \u00b7 Supreme Court of Ohio, No. 2024-1 \u00b7 judgment June 3, 2025';
+  assert.equal((await runBelow({ posture: line })).asked.length, 1);   // state courts too
+  assert.equal((await runBelow({ posture: line.replace('Paid', 'IFP') })).asked.length, 0);
+  assert.equal((await runBelow({ posture: line.split(' \u00b7 judgment')[0] })).asked.length, 0);
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the court of appeals decision under review for each paid petition, on
+"""Find the federal or state appellate decision under review for each paid petition, on
 CourtListener (Free Law Project), so its case page can link to it.
 
 Input: the published case pages themselves. The posture line of cases/<d>.html
@@ -9,7 +9,7 @@ no R, no docket fetch and no snapshot.
 Lookup: GET /api/rest/v4/clusters/?docket__court=..&docket__docket_number=..
 A cluster is accepted only when the court and docket number match exactly AND it
 was filed within MAX_GAP days of the judgment date the Supreme Court docket
-gives. In the sample this was measured on (80 paid OT2025 petitions, 2026-12-22)
+gives. State courts have a fallback, look_up_by_date(). In the circuit sample this was measured on (80 paid OT2025 petitions, 2026-12-22)
 every match was on the very day. A petition with no judgment date is before
 judgment (or its docket does not say), so there is nothing to look for.
 
@@ -40,6 +40,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import state_courts  # noqa: E402
+
 API = 'https://www.courtlistener.com/api/rest/v4/clusters/'
 UA = 'ceRt SCOTUS research (+https://supremecourt.report)'
 MIN_TERM = 25          # also in below.js: earlier Terms have no files to load
@@ -47,6 +50,8 @@ BUCKET = 100           # also in below.js
 MAX_GAP = 3            # days between the judgment date and the cluster's
 MIN_WAIT = 3.7         # seconds between requests: under both 20/min and 1,000/hour
 RETRY_DAYS = (7, 14, 28, 56)
+MAX_CHECKS = 4         # same-day decisions whose docket number is fetched
+FIELDS = 'id,date_filed,absolute_url,precedential_status'
 MAX_NUMBERS = 8        # docket numbers tried for one consolidated judgment
 
 COURTS = {'First': 'ca1', 'Second': 'ca2', 'Third': 'ca3', 'Fourth': 'ca4', 'Fifth': 'ca5',
@@ -65,7 +70,8 @@ class Fatal(Exception):
 
 def parse_posture(page):
     """{'court', 'nums', 'date'} from a case page, or None if it is not a paid
-    petition from a federal circuit with a docket number and a judgment date."""
+    petition from a covered court with a docket number and a judgment date.
+    A state court also has 'ids', the CourtListener courts to try (state_courts.py)."""
     m = POSTURE_RX.search(page)
     if not m:
         return None
@@ -73,13 +79,28 @@ def parse_posture(page):
     if not line.startswith('Paid petition'):
         return None
     c, j = COURT_RX.search(line), JUDGMENT_RX.search(line)
-    if not c or c.group(1) not in COURTS or not j or ', No. ' not in line:
+    if not j:
+        return None
+    if not c:
+        return parse_state(line, j, page)
+    if c.group(1) not in COURTS or ', No. ' not in line:
         return None
     nums = list(dict.fromkeys(NUMBER_RX.findall(line[c.end():j.start()])))
     if not nums:
         return None
     return {'court': COURTS[c.group(1)], 'nums': nums,
             'date': dt.datetime.strptime(j.group(1), '%B %d, %Y').date().isoformat()}
+
+
+def parse_state(line, judgment, page):
+    m = re.match(r'Paid petition \u00b7 (.+?), Nos?\. (.+?) \u00b7 ', line)
+    ids = state_courts.court_ids(m[1]) if m else []
+    nums = state_courts.split_numbers(m[1], m[2]) if ids else []
+    if not nums:
+        return None
+    t = re.search(r'<title>(.*?)</title>', page, re.S)
+    return {'court': ids[0], 'ids': ids, 'nums': nums, 'title': html.unescape(t[1]) if t else '',
+            'date': dt.datetime.strptime(judgment.group(1), '%B %d, %Y').date().isoformat()}
 
 
 def number_forms(num):
@@ -123,9 +144,37 @@ class Client:
         self.token, self.last, self.n = token, 0.0, 0
 
     def clusters(self, court, num):
-        q = urllib.parse.urlencode({'docket__court': court, 'docket__docket_number': num,
-                                    'fields': 'id,date_filed,absolute_url,precedential_status'})
-        req = urllib.request.Request(API + '?' + q, headers={
+        return self.get(API + '?' + urllib.parse.urlencode({
+            'docket__court': court, 'docket__docket_number': num, 'fields': FIELDS}), f'{court} {num}')['results']
+
+    def on_date(self, court, date):
+        """Every decision of a court on one day (at most 60)."""
+        url, out = API + '?' + urllib.parse.urlencode({
+            'docket__court': court, 'date_filed': date, 'fields': FIELDS + ',case_name,docket_id'}), []
+        for _ in range(3):
+            page = self.get(url, f'{court} {date}')
+            out += page['results']
+            url = page.get('next')
+            if not url or not url.startswith(API):
+                break
+        return out
+
+    def text(self, cluster_id):
+        """The text of a decision's first opinion; '' if CourtListener has no text."""
+        base = API[:-len('clusters/')]
+        subs = self.get(f'{API}{int(cluster_id)}/?fields=sub_opinions', f'cluster {cluster_id}').get('sub_opinions') or []
+        m = re.search(r'/(\d+)/?$', str(subs[0])) if subs else None
+        if not m:
+            return ''
+        o = self.get(f'{base}opinions/{m[1]}/?fields=plain_text,html_with_citations', f'opinion {m[1]}')
+        return o.get('plain_text') or re.sub(r'<[^>]+>', ' ', o.get('html_with_citations') or '')
+
+    def docket_number(self, docket_id):
+        return self.get(f'{API[:-len("clusters/")]}dockets/{int(docket_id)}/?fields=docket_number',
+                        f'docket {docket_id}').get('docket_number')
+
+    def get(self, url, what):
+        req = urllib.request.Request(url, headers={
             'Authorization': 'Token ' + self.token, 'User-Agent': UA})
         err = None
         for attempt in range(3):
@@ -134,7 +183,10 @@ class Client:
             self.n += 1
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
-                    return json.load(r)['results']
+                    got = json.load(r)
+                    if not isinstance(got, dict):
+                        raise ValueError('not an object')
+                    return got
             except urllib.error.HTTPError as e:
                 if e.code in (400, 401, 403):
                     raise Fatal(f'HTTP {e.code} from CourtListener: {e.read()[:200]!r}') from None
@@ -144,15 +196,45 @@ class Client:
                     time.sleep(min(int(wait) if wait.isdigit() else 60, 900))
             except (OSError, ValueError, KeyError) as e:   # timeouts are OSErrors
                 err = e
-        raise RuntimeError(f'{court} {num}: {err!r}')
+        raise RuntimeError(f'{what}: {err!r}')
 
 
 def look_up(client, p):
+    hit = find(client, p)
+    # Read only a state high court's: an intermediate or federal court has no review to deny.
+    if hit and 'ids' in p and p['court'] in state_courts.HIGH_IDS \
+            and state_courts.denies_review(p['court'], client.text(hit['id'])):
+        return None
+    return hit
+
+
+def find(client, p):
     for num in p['nums'][:MAX_NUMBERS]:
-        for form in number_forms(num):
-            hit = choose(client.clusters(p['court'], form), p['date'])
-            if hit:
-                return hit
+        forms = state_courts.number_forms(p['court'], num) if 'ids' in p else number_forms(num)
+        for court in p.get('ids', [p['court']]):
+            for form in forms:
+                hit = choose(client.clusters(court, form), p['date'])
+                if hit:
+                    return hit
+    return look_up_by_date(client, p) if 'ids' in p else None
+
+
+def look_up_by_date(client, p):
+    """State courts: CourtListener may write the number in a way no list of forms
+    foresees. So take the court's decisions on the very day of the judgment, those
+    sharing a party's name first, and accept one only if its docket number is ours."""
+    names = state_courts.name_words(p['title'])
+    for court in p['ids']:
+        day = client.on_date(court, p['date'])
+        named = [c for c in day if names & state_courts.name_words(c.get('case_name'))]
+        for c in (named or (day if len(day) <= MAX_CHECKS else []))[:MAX_CHECKS]:
+            if not c.get('docket_id'):
+                continue
+            theirs = client.docket_number(c['docket_id'])
+            if any(state_courts.same_number(p['court'], n, theirs, bool(named)) for n in p['nums'][:MAX_NUMBERS]):
+                hit = choose([c], p['date'])
+                if hit:
+                    return hit
     return None
 
 
@@ -214,7 +296,7 @@ def main(argv=None):
             todo.append((dkt, key, p))
     todo.sort(key=lambda t: dkt_order(t[0]), reverse=True)   # newest petitions first
     batch = todo[:a.max_new]
-    print(f'{n_pages} paid petitions from the federal circuits; {len(todo)} to look up '
+    print(f'{n_pages} paid petitions from the courts covered; {len(todo)} to look up '
           f'({len(batch)} this run)', flush=True)
     if a.dry_run:
         return 0

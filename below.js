@@ -1,7 +1,7 @@
 /* below.js -- the link from a case page to the decision under review.
  *
- * A paid petition's posture line names the court of appeals, its docket number
- * and the judgment date. Where CourtListener (Free Law Project) has that
+ * A paid petition's posture line names the court below, its docket number and
+ * the judgment date. Where CourtListener (Free Law Project) has that
  * decision, /cases/below/<tt>-<b>.json holds its address and this adds a link
  * to the end of the line; otherwise the line stays as it is.
  *
@@ -33,7 +33,7 @@
     return 'https://www.courtlistener.com/opinion/' + e[0] + '/' + e[1] + '/';
   }
   function eligible(text) {
-    return /^\s*Paid petition/.test(text) && /Court of Appeals for the .+ Circuit/.test(text) && /judgment /.test(text);
+    return /^\s*Paid petition/.test(text) && /, No\. /.test(text) && /judgment /.test(text);
   }
 
   var api = { docketOf: docketOf, belowFile: belowFile, opinionURL: opinionURL, eligible: eligible };
