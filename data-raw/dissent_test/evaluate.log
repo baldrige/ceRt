@@ -1,0 +1,91 @@
+Warning message:
+package 'httr2' was built under R version 4.5.2 
+
+=== coverage ===
+# A tibble: 8 × 7
+  term_year petitions circuit_n cl_looked_up cl_found separate_appx appx_read
+  <chr>         <int>     <int>        <int>    <int>         <int>     <int>
+1 2017           1717      1265         1265      850           682       675
+2 2018           1593      1149         1148      891          1189      1182
+3 2019           1478      1089         1089      896          1060      1045
+4 2020           1828      1335         1334     1110          1313      1289
+5 2021           1608      1146         1145      929          1181      1166
+6 2022           1251       956          956      751           902       892
+7 2023           1352      1035         1035      869           920       905
+8 2024            987       735          735      619           520       495
+
+=== petitions flagged ===
+# A tibble: 4 × 7
+  version       grants denials grant_rate new_grants new_denials rate_unflagged
+  <chr>          <int>   <int>      <dbl>      <int>       <int>          <dbl>
+1 current          172    1124      0.133          0           0         0.0310
+2 appendix         188    1371      0.121         16         247         0.0302
+3 courtlistener    197    1377      0.125         25         253         0.0294
+4 both             204    1537      0.117         32         413         0.0292
+
+=== versions against the current cue (d_ = change, 95% interval) ===
+# A tibble: 24 × 13
+   model                        scheme version           n   pos   auc    ap
+   <chr>                        <chr>  <chr>         <int> <int> <dbl> <dbl>
+ 1 baseline                     loto   current       11814   498 0.876 0.292
+ 2 baseline                     loto   appendix      11814   498 0.876 0.292
+ 3 baseline                     loto   courtlistener 11814   498 0.877 0.292
+ 4 baseline                     loto   both          11814   498 0.877 0.292
+ 5 baseline                     ro     current        8504   364 0.884 0.310
+ 6 baseline                     ro     appendix       8504   364 0.884 0.308
+ 7 baseline                     ro     courtlistener  8504   364 0.886 0.310
+ 8 baseline                     ro     both           8504   364 0.886 0.309
+ 9 baseline, without the sample loto   current       11514   398 0.871 0.261
+10 baseline, without the sample loto   appendix      11514   398 0.871 0.260
+11 baseline, without the sample loto   courtlistener 11514   398 0.871 0.260
+12 baseline, without the sample loto   both          11514   398 0.871 0.260
+13 baseline, without the sample ro     current        8204   264 0.887 0.280
+14 baseline, without the sample ro     appendix       8204   264 0.887 0.278
+15 baseline, without the sample ro     courtlistener  8204   264 0.888 0.279
+16 baseline, without the sample ro     both           8204   264 0.888 0.278
+17 at-risk                      loto   current       16338  1287 0.881 0.371
+18 at-risk                      loto   appendix      16338  1287 0.881 0.370
+19 at-risk                      loto   courtlistener 16338  1287 0.882 0.371
+20 at-risk                      loto   both          16338  1287 0.882 0.371
+21 at-risk                      ro     current       11767   917 0.869 0.387
+22 at-risk                      ro     appendix      11767   917 0.869 0.386
+23 at-risk                      ro     courtlistener 11767   917 0.870 0.389
+24 at-risk                      ro     both          11767   917 0.869 0.389
+     d_auc  auc_lo auc_hi    d_ap   ap_lo  ap_hi
+     <dbl>   <dbl>  <dbl>   <dbl>   <dbl>  <dbl>
+ 1  0       0      0       0       0      0     
+ 2 -0.0001 -0.0011 0.001  -0.0005 -0.0032 0.0023
+ 3  0.0008 -0.0004 0.0023 -0.0004 -0.0035 0.0028
+ 4  0.0007 -0.0008 0.0023 -0.0006 -0.0039 0.0026
+ 5  0       0      0       0       0      0     
+ 6 -0.0006 -0.0016 0.0005 -0.0013 -0.0047 0.0023
+ 7  0.0017  0.0001 0.0034  0.0007 -0.0031 0.0048
+ 8  0.0013 -0.0005 0.0031 -0.0004 -0.0045 0.0038
+ 9  0       0      0       0       0      0     
+10 -0.0001 -0.0012 0.0011 -0.0015 -0.004  0.0013
+11  0.0003 -0.0011 0.0019 -0.0016 -0.0048 0.0013
+12  0.0005 -0.0012 0.0024 -0.0016 -0.0049 0.0016
+13  0       0      0       0       0      0     
+14 -0.0006 -0.0018 0.0009 -0.0022 -0.0056 0.0014
+15  0.0012 -0.0006 0.003  -0.0006 -0.0051 0.004 
+16  0.0009 -0.001  0.003  -0.0014 -0.0058 0.0033
+17  0       0      0       0       0      0     
+18 -0.0001 -0.0006 0.0005 -0.0009 -0.0024 0.0006
+19  0.0005 -0.0002 0.0011  0.0001 -0.002  0.0023
+20  0.0004 -0.0003 0.0011  0.0001 -0.0021 0.0024
+21  0       0      0       0       0      0     
+22  0      -0.0008 0.001  -0.0014 -0.0064 0.0032
+23  0.001  -0.0008 0.0031  0.0019 -0.0036 0.0077
+24  0.0007 -0.0007 0.0023  0.0015 -0.0037 0.0067
+
+=== coefficients beside the baseline features ===
+             Estimate Std. Error z value Pr(>|z|)
+(Intercept)    -0.435      0.169  -2.577    0.010
+cl_matchTRUE    0.504      0.178   2.835    0.005
+             Estimate Std. Error z value Pr(>|z|)
+(Intercept)    -0.435      0.169  -2.577    0.010
+cl_matchTRUE    0.485      0.178   2.720    0.007
+cl_newTRUE      0.365      0.241   1.518    0.129
+            Estimate Std. Error z value Pr(>|z|)
+(Intercept)    0.004      0.054   0.075    0.940
+ap_newTRUE     0.205      0.320   0.641    0.522
