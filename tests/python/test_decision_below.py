@@ -58,7 +58,8 @@ class TestState(unittest.TestCase):
                 "Court of Appeals of New York": ["ny"],
                 "Appellate Division, Supreme Court of New York, First Judicial Department": ["nyappdiv"],
                 "Supreme Court of New York, First Judicial Department": ["nyappdiv"],
-                "Court of Appeal of California, Fourth Appellate District, Division One": ["calctapp"],
+                "Court of Appeal of California, Fourth Appellate District, Division One": ["calctapp4d1"],
+                "Court of Appeal of California, Second Appellate District": ["calctapp2d"],
                 "District Court of Appeal of Florida, Third District": ["fladistctapp"],
                 "Intermediate Court of Appeals of Hawaii": ["hawapp"],
                 "Court of Appeals of Texas, Third District": ["txctapp3", "texapp"],
@@ -97,9 +98,50 @@ class TestState(unittest.TestCase):
             def clusters(self, court, num):
                 seen.append((court, num))
                 return [cluster(9, "2025-06-03")] if court == "texapp" else []
+
+            def on_date(self, court, date):
+                raise AssertionError("not needed")
         p = self.parse("Court of Appeals of Texas, Third District", "03-23-00077-CV")
         self.assertEqual(db.look_up(C(), p)["id"], 9)
         self.assertEqual(seen, [("txctapp3", "03-23-00077-CV"), ("texapp", "03-23-00077-CV")])
+
+
+class TestByDate(unittest.TestCase):
+    def test_same_number(self):
+        same = db.state_courts.same_number
+        for cid, ours, theirs in [
+                ("wash", "102940-3", "102,940-3"), ("moctapp", "WD86638", "WD 86638"),
+                ("indctapp", "24A-CT-497", "24A-CT-00497"), ("minnctapp", "A25-0195", "a250195"),
+                ("armfor", "25-0217", "25-0217/AR"), ("wis", "2023AP715-CR", "2023AP000715-CR"),
+                ("colo", "2024SA272", "Supreme Court Case No. 24SA272"),
+                ("njsuperctappdiv", "A-2156-21", "A-2156-21/A-2787-21"),
+                ("nyappdiv", "2023-04872", "Index No. 654819/18, 653520/20 Appeal No. 2101-02 Case No. 2023-04872, 2023-04874")]:
+            self.assertTrue(same(cid, ours, theirs, False), (ours, theirs))
+        for cid, ours, theirs in [
+                ("wash", "102940-3", "102,941-3"), ("indctapp", "24A-CT-497", "24A-CT-4970"),
+                ("cal", "S275272", None), ("ny", "112", "2025-112")]:
+            self.assertFalse(same(cid, ours, theirs, False), (ours, theirs))
+        self.assertTrue(same("md", "23, September Term, 2023", "23agpc/23", True))
+        self.assertFalse(same("md", "23, September Term, 2023", "23agpc/23", False))
+
+    def test_accepts_only_our_number(self):
+        class C:
+            numbers = {1: "WD 11111", 2: "WD 86638"}
+
+            def clusters(self, court, num):
+                return []
+
+            def on_date(self, court, date):
+                return [{**cluster(i, date), "docket_id": i, "case_name": n} for i, n in
+                        ((1, "Boles v. Smith"), (2, "Prentis E. Boles v. Union Pacific"), (3, "Other v. Other"))]
+
+            def docket_number(self, i):
+                return self.numbers[i]
+        line = page("Paid petition &middot; Court of Appeals of Missouri, Western District, No. WD86638 &middot; judgment June 3, 2025")
+        p = db.parse_posture("<title>Union Pacific Railroad Company v. Boles</title>" + line)
+        self.assertEqual(db.look_up(C(), p)["id"], 2)
+        C.numbers = {1: "WD 11111", 2: "WD 22222"}
+        self.assertIsNone(db.look_up(C(), p))
 
 
 class TestChoose(unittest.TestCase):

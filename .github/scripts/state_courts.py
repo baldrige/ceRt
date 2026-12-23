@@ -64,6 +64,14 @@ def court_ids(name):
                  r'of ([^,]+)(?:, (.*))?$', name)
     if not m or m[1] not in APPEALS:
         return []
+    if m[1] == 'California' and m[2]:   # filed by district, the Fourth by division
+        d, _, div = m[2].partition(' Appellate District')
+        if d not in ORDINALS[:6]:
+            return []
+        if d != 'Fourth':
+            return [f'calctapp{ORDINALS.index(d) + 1}d']
+        div = div.replace(', Division ', '')
+        return [f"calctapp4d{['One', 'Two', 'Three'].index(div) + 1}"] if div in ('One', 'Two', 'Three') else []
     ids = [APPEALS[m[1]]]
     if m[1] == 'Texas' and m[2]:   # newer decisions are filed by district
         d = m[2].split(' ')[0]
@@ -109,3 +117,37 @@ def number_forms(cid, num):
     if re.search(r'\bC\.?D\.? \d{4}$', num):
         out += [re.sub(r'C\.?D\.?', x, num) for x in ('C.D.', 'CD')]
     return list(dict.fromkeys(out))
+
+
+def _tokens(s):
+    s = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', s.upper())
+    return [t.lstrip('0') or '0' for t in re.findall(r'[A-Z]+|\d+', s)]
+
+
+def same_number(cid, ours, theirs, named):
+    """Is the docket number CourtListener gives this decision ours, punctuation,
+    leading zeros and wrapping text aside? ("102,940-3", "WD 86638", "Index No.
+    654819/18 ... Case No. 2023-04872, 2023-04874".) A short number, which could
+    turn up by chance, counts only if the parties match too (`named`)."""
+    theirs = theirs or ''
+    if cid == 'md':   # 23agpc/23, 45pc/25
+        theirs = re.sub(r'(?<=\d)[a-z]+(?=/)', '', theirs)
+    b = _tokens(theirs)
+    flat = {re.sub(r'[^A-Z0-9]', '', w.upper()) for w in theirs.split()}   # Minnesota's a250195
+    for form in number_forms(cid, ours):
+        a = _tokens(form)
+        if not named and len(re.sub(r'[^A-Za-z0-9]', '', form)) < 6:
+            continue
+        if any(b[i:i + len(a)] == a for i in range(len(b) - len(a) + 1)):
+            return True
+        if len(a) > 1 and re.sub(r'[^A-Z0-9]', '', form.upper()) in flat:
+            return True
+    return False
+
+
+_COMMON = set('the and inc llc llp ltd corp company state people commonwealth united states city county board '
+              'department matter estate appeal interest parte rel aka dba for its his her others court'.split())
+
+
+def name_words(s):
+    return {w for w in re.findall(r'[a-z]{3,}', (s or '').lower())} - _COMMON
