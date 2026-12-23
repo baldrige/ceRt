@@ -136,7 +136,7 @@ def same_number(cid, ours, theirs, named):
     flat = {re.sub(r'[^A-Z0-9]', '', w.upper()) for w in theirs.split()}   # Minnesota's a250195
     for form in number_forms(cid, ours):
         a = _tokens(form)
-        if not named and len(re.sub(r'[^A-Za-z0-9]', '', form)) < 6:
+        if not named and len(re.sub(r'[^A-Za-z0-9]', '', form).lstrip('0')) < 6:
             continue
         if any(b[i:i + len(a)] == a for i in range(len(b) - len(a) + 1)):
             return True
