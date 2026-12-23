@@ -191,8 +191,65 @@ class TestDue(unittest.TestCase):
         self.assertFalse(db.due({**miss, "tried": "2020-01-01", "tries": 5}, "k", d))
 
 
+class TestDetails(unittest.TestCase):
+    def read(self, ops, court="ca3", federal=True, status="Published"):
+        class C:
+            def status(self, i): return status
+            def opinions(self, i): return [{"id": n, **o} for n, o in enumerate(ops)]
+            def opinion_text(self, i): return ops[i]["text"]
+        return db.below_details.details(C(), court, federal, 1)
+
+    def op(self, kind, by, text="", pc=False):
+        return {"type": kind, "author_str": by, "per_curiam": pc, "text": text}
+
+    def test_author_and_dissent(self):
+        self.assertEqual(self.read([self.op("040dissent", "Roth", "ROTH, Circuit Judge, dissenting."),
+                                    self.op("020lead", "Porter"), self.op("010combined", "")]),
+                         {"s": "published", "by": "Porter", "dis": [["Roth", 0]]})
+        self.assertEqual(self.read([self.op("010combined", "Hamiltondissents")], status="Unpublished"), {"s": "unpublished"})
+        self.assertEqual(self.read([self.op("020lead", "Per Curiam", pc=True)], "md", False), {"by": "per curiam"})
+
+    def test_in_part(self):
+        part = lambda text: self.read([self.op("035concurrenceinpart", "Lynch", text)]).get("dis")
+        self.assertEqual(part("LYNCH, Circuit Judge (Concurring In Part and Dissenting In Part)."), [["Lynch", 1]])
+        self.assertIsNone(part("LYNCH, Circuit Judge, concurring in part and concurring in the judgment."))
+        self.assertIsNone(self.read([self.op("040dissent", "Bumatay", "BUMATAY, dissenting from the denial of rehearing en banc:")]).get("dis"))
+
+    def test_a_dissent_the_split_left_out(self):
+        lead = self.op("020lead", "Niemeyer")
+        whole = lambda text: self.read([lead, self.op("010combined", "", text)], "ca4").get("dis")
+        self.assertEqual(whole("Affirmed. KING, Circuit Judge, dissenting: Slowly but surely"), [["", 0]])
+        self.assertEqual(whole("affirm. 5 COLLOTON, Chief Judge, dissenting. Gillian"), [["", 0]])
+        self.assertEqual(whole("EID, J., dissenting. The Association"), [["", 0]])
+        self.assertEqual(whole("Rogers, Senior Circuit Judge, concurring in part and dissenting in part: On"), [["", 1]])
+        self.assertEqual(whole("BUMATAY, Circuit Judge, joined by IKUTA and TUNG, Circuit Judges, dissenting: X"), [["", 0]])
+        for t in ("599 F.3d 298, 324 (3d Cir. 2010) (Ambro, J., dissenting) (collecting",
+                  "See id. at 73 (Tatel, J., concurring in part and dissenting in part). So",
+                  "BUMATAY, Circuit Judge, joined by TUNG, Circuit Judge, dissenting from the denial of rehearing en banc: Once",
+                  "as Ambro, J., dissenting. put it"):
+            self.assertIsNone(whole(t), t)
+
+    def test_names(self):
+        j = db.below_details.judge
+        for court, s, want in [("ca7", "Eve", "St. Eve"), ("ca1", "Gelpí", "Gelpí"), ("ca7", "Jackson-Akiwumi", "Jackson-Akiwumi"),
+                               ("pa", "Dougherty, Kevin M.", "Dougherty"), ("okla", "Kane, Jett", ""), ("wash", "McCloud", "Gordon McCloud"),
+                               ("va", "Mann, Whom, Powell, Millette", ""), ("ca7", "Rippledissents", ""), ("ca2", "", ""), ("ca2", None, "")]:
+            self.assertEqual(j(court, s), want, s)
+
+    def test_reread_until_split(self):
+        due = lambda e: db.below_details.due(e, dt.date(2026, 12, 23), db.RETRY_DAYS)
+        self.assertFalse(due({"tries": 1}))
+        self.assertTrue(due({"id": 1}))
+        e = {"id": 1, "about": {"s": "published"}, "looked": "2026-12-16", "looks": 1}
+        self.assertTrue(due(e))
+        self.assertFalse(due({**e, "looked": "2026-12-20"}))
+        self.assertFalse(due({**e, "looks": 5}))
+        self.assertFalse(due({**e, "about": {"s": "published", "by": "Porter"}}))
+        self.assertFalse(due({**e, "about": {"s": "unpublished"}}))
+
+
 class TestRun(unittest.TestCase):
-    def run_site(self, answers):
+    def run_site(self, answers, about=lambda *a: {}):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         cases = Path(tmp.name) / "cases"
@@ -207,6 +264,7 @@ class TestRun(unittest.TestCase):
             return got
 
         with mock.patch.object(db.Client, "clusters", clusters), \
+             mock.patch.object(db.below_details, "details", about), \
              mock.patch.dict(os.environ, {"COURTLISTENER_TOKEN": "t"}), \
              contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             rc = db.main(["--site", tmp.name])
@@ -219,6 +277,19 @@ class TestRun(unittest.TestCase):
         self.assertEqual(files, {"25-7.json": {"25-767": [5, "a-v-b"]}})
         self.assertEqual(cache["26-12"]["tries"], 1)
         self.assertNotIn("26-13", cache)   # an error is not a miss
+
+    def test_details_are_served_and_errors_are_not_recorded(self):
+        def about(client, court, federal, i):
+            self.assertEqual((court, federal), ("ca4", True))
+            if i == 6:
+                raise RuntimeError("down")
+            return {"s": "published"}
+        hits = {"23-767": [cluster(5, "2025-06-03")], "23-12": [cluster(6, "2025-06-03")], "23-13": []}
+        rc, cache, files = self.run_site(hits, about)
+        self.assertEqual(rc, 0)
+        self.assertEqual(files["25-7.json"], {"25-767": [5, "a-v-b", {"s": "published"}]})
+        self.assertEqual(files["26-0.json"], {"26-12": [6, "a-v-b"]})
+        self.assertNotIn("about", cache["26-12"])
 
     def test_bad_token_keeps_what_was_found(self):
         rc, cache, _ = self.run_site({"23-13": [cluster(5, "2025-06-03")], "23-12": db.Fatal("401"), "23-767": []})

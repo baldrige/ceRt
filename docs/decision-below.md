@@ -1,16 +1,19 @@
 # The decision below: links to CourtListener
 
-A paid petition's case page ends its posture line with a link to the federal
+Under a paid petition's posture line, its case page links to the federal
 or state appellate decision under review, on CourtListener (Free Law Project),
-where CourtListener has it. OT2025 on.
+where CourtListener has it, and says what is recorded of it: "Decision below:
+published, opinion by Judge Porter; Judge Roth dissented (CourtListener)".
+OT2025 on.
 
 | piece | what it does |
 | --- | --- |
 | `.github/scripts/decision_below.py` | reads the court, docket number and judgment date off the published case pages, looks each up, writes the files below |
+| `.github/scripts/below_details.py` | published or not, the author, any dissent |
 | `.github/scripts/state_courts.py` | which CourtListener court each state court is, and how its docket numbers are written |
 | `.github/workflows/decision-below.yml` | runs it daily (02:47 UTC) and publishes; needs the `COURTLISTENER_TOKEN` secret, and without it warns and does nothing |
 | `cases/below.json` | the cache: hits, and misses with the date and number of tries |
-| `cases/below/<tt>-<b>.json` | docket → `[cluster id, slug]`, 100 docket numbers to a file: what a case page loads |
+| `cases/below/<tt>-<b>.json` | docket → `[cluster id, slug, details]` (details may be missing), 100 docket numbers to a file: what a case page loads |
 | `below.js` | adds the link at read time |
 
 The link is **not a page input**. It is loaded like "Similar questions", so a
@@ -58,6 +61,29 @@ Three were denials of review, now dropped.
 A further 24 from OT2026, drawn at random after the rules were set: 16 found. The commonest misses are courts whose
 orders CourtListener does not carry: the Armed Forces, Virginia, Florida and
 California high courts. `.github/scripts/measure_state_below.py` repeats this.
+
+## What the line says
+
+Checked 2026-12-23 against the opinions' own text: 103 decisions to choose what
+to show, then 60 others through the finished code.
+
+- **Published or unpublished: federal circuits only.** No label was wrong. State
+  labels are: a bare "Affirmed." from Kansas is "Published".
+- **The author** of a lead opinion, where CourtListener has split the decision.
+  All were right but for a few names it cuts short (`FULL_NAMES`: "Eve" for
+  St. Eve). Unpublished decisions rarely have one.
+- **A dissent**, whole or in part. Every one recorded was real. But the split can
+  leave one out even where it names the author (26-394, Judge King), so a
+  published circuit decision with none recorded is also searched for a separate
+  opinion's heading ("KING, Circuit Judge, dissenting:"). That found every one the
+  split missed, with no false alarm in 48 published opinions. No name is given
+  then, nor where several judges are listed, whose names CourtListener runs together.
+- **Never "no dissent".** Absence is not evidence, state courts least of all: they
+  get no heading search. A dissent from the denial of rehearing is not counted.
+
+Newer decisions are split some time after they are filed, so one with no author is
+read again after 7, 14, 28 and 56 days. The first reading of ~1,680 decisions
+takes two to four requests each, over a few nightly runs or by dispatching the workflow.
 
 ## Limits
 
