@@ -1,6 +1,7 @@
 # Test: does it matter whether the decision below was published?
 
-Status: **done, 2026-12-24. Rule not met; not adopted.** Nothing here is used by the live forecast.
+Status: **done, 2026-12-24. Rule not met; not adopted. A second test on
+OT2025 (below) failed too.** Nothing here is used by the live forecast.
 
 ## Result
 
@@ -100,8 +101,38 @@ CourtListener allowance. Petition excerpts are workflow artifacts (90 days), not
 
 # Second test: OT2025
 
-Status: **rule fixed 2026-12-24, before any OT2025 outcome was compared with
-publication status.**
+Status: **done, 2026-12-24. FAILED; not adopted.** The rule below was committed
+(e349d1f4d25) before any OT2025 outcome was compared with publication status.
+
+## Result
+
+1,394 paid OT2025 petitions decided, 44 granted; 38 still pending, left out.
+
+1. Not met. Coefficient -0.01 (SE 0.38), one-sided p = 0.49, against -0.90 in
+   OT2017-24.
+2. Not met. Log loss rose by 0.0007 [-0.0024, +0.0041], from 0.1053.
+
+| Decision below | Petitions | Forecast now | With status | Granted |
+|---|---|---|---|---|
+| published | 507 | 45.1 | 51.1 | 25 (4.9%) |
+| unpublished | 471 | 19.5 | 11.7 | 12 (2.5%) |
+| unclear | 59 | 1.7 | 1.9 | 3 (5.1%) |
+| not a circuit | 357 | 8.9 | 8.8 | 4 (1.1%) |
+
+(Forecast columns are expected grants.) Unpublished decisions were still granted
+half as often as published ones, but the current forecast already had that ratio
+right. It was too high for both, because the Court granted fewer petitions than
+usual: 44, against 61-70 in OT2017-23. The feature lowered the unpublished
+forecasts to about the right level and pushed the published ones further off.
+
+With a standard error of 0.38 this does not show the effect is zero; an effect as
+large as the first test's (-0.90) lies outside the 95% interval (-0.76 to +0.75).
+The at-risk model, not at issue, was no better either (log loss +0.0013).
+
+Reader and CourtListener agreed on 93.0% of the 753 petitions both could read.
+Before the test, and without looking at outcomes by status, 237 pending dockets
+were refreshed and missing word counts retried (1,074 known, then 1,320). Full output:
+`data-raw/published_test/evaluate_2025.log`, `results_2025.csv`.
 
 The first test suggested the forecast is too high for unpublished decisions, a
 question its rule did not ask. OT2025 played no part in that test or in training,

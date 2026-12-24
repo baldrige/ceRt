@@ -1,0 +1,41 @@
+OT2025 paid petitions: 1432  still pending: 38  petition cues read: 1409  word count known: 1320 
+
+=== baseline (decides): 1394 rows, 44 granted ===
+# A tibble: 3 × 6
+  measure  current with_status change   lo95     hi95   
+  <chr>    <chr>   <chr>       <chr>    <chr>    <chr>  
+1 log loss 0.10530 0.10601     0.00071  -0.00239 0.00407
+2 AP       0.29914 0.29587     -0.00327 -0.04871 0.03971
+3 AUC      0.90453 0.89595     -0.00858 -0.02347 0.00463
+# A tibble: 4 × 8
+  court             n granted expected_now expected_with   rate forecast_now
+  <chr>         <int>   <int>        <dbl>         <dbl>  <dbl>        <dbl>
+1 not a circuit   357       4          8.9           8.8 0.0112       0.025 
+2 published       507      25         45.1          51.1 0.0493       0.0889
+3 unclear          59       3          1.7           1.9 0.0508       0.0287
+4 unpublished     471      12         19.5          11.7 0.0255       0.0415
+# ℹ 1 more variable: forecast_with <dbl>
+
+coefficient beside the current forecast, circuit petitions:
+            Estimate Std. Error z value Pr(>|z|)
+(Intercept)  -0.6268     0.2051 -3.0565   0.0022
+unpubTRUE    -0.0082     0.3847 -0.0214   0.9829
+
+(1) coefficient -0.008, one-sided p = 0.4915; (2) log loss change 0.00071
+VERDICT: FAIL
+
+=== at-risk (reported only): 2009 rows, 134 granted ===
+# A tibble: 3 × 6
+  measure  current with_status change   lo95     hi95   
+  <chr>    <chr>   <chr>       <chr>    <chr>    <chr>  
+1 log loss 0.22147 0.22279     0.00132  -0.00603 0.01206
+2 AP       0.18194 0.17879     -0.00315 -0.02235 0.01042
+3 AUC      0.77981 0.77265     -0.00716 -0.03103 0.01336
+# A tibble: 4 × 8
+  court             n granted expected_now expected_with   rate forecast_now
+  <chr>         <int>   <int>        <dbl>         <dbl>  <dbl>        <dbl>
+1 not a circuit   464      12         15.2          15.3 0.0259       0.0328
+2 published       886      63        105           111.  0.0711       0.118 
+3 unclear          74      17          1.2           1.4 0.230        0.0168
+4 unpublished     585      42         37.2          28.7 0.0718       0.0635
+# ℹ 1 more variable: forecast_with <dbl>
