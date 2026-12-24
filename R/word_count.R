@@ -57,17 +57,32 @@ find_word_count_url <- function(events) {
 # of 2,559 words", "8996 words" -- the verb varies and the comma is optional.
 # The first number that precedes "words" wins; a certificate quotes only one.
 # NA when nothing matches (a scanned certificate, or an empty fetch).
-RX_WORD_COUNT <- "(?i)\\b(\\d{1,2},\\d{3}|\\d{3,5})\\s+words?\\b"
+#
+# The thousands separator arrives damaged: "8, 796 words", "8 ,803", "8.436",
+# "8;983", "8 108". Until 2026-12-24 only a clean comma was read, and each of
+# those was cached as its last three digits -- 165 of the 282 training petitions
+# held at under 1,000 words, Cunningham v. Cornell's 8,436 as 436. So the
+# damaged forms are read first, and a bare three-digit number counts only when
+# what precedes it is a word: after "8,g" or "\\2." or a stray bracket it is the
+# tail of a number the scan mangled, and NA is the honest reading.
+RX_WORD_COUNT_SPLIT <- "(?i)(?<![\\d.,])(\\d{1,2})(?:\\s?[,.;:'\u2019]\\s?|\\s)(\\d{3})\\s*words?\\b"
+RX_WORD_COUNT <- "(?i)(?:^|[a-z(]{2,}[:;]?\\s*|[_\u2014\u2013-]\\s+)(\\d{3,5})\\s*words?\\b"
 # Some text layers put a space between every character ("8 , 4 9 6 w o r d s")
 # or break "words" across a line; a second pass over the text with every space
 # removed catches those.
-RX_WORD_COUNT_TIGHT <- "(?i)(\\d{1,2},\\d{3}|\\d{3,5})words?\\b"
+RX_WORD_COUNT_TIGHT <- "(?i)(?:^|[a-z]{2})(\\d{1,2}[,.;:]\\d{3}|\\d{3,5})words?"
 parse_word_count <- function(text) {
   t <- str_squish(text %||% "")
+  at <- function(rx) str_locate(t, rx)[, "start"]
+  s <- str_match(t, RX_WORD_COUNT_SPLIT)
   m <- str_match(t, RX_WORD_COUNT)[, 2]
+  # Whichever comes first; the split form wins a tie, since the bare form can
+  # only be reading its tail.
+  if (!is.na(s[1, 1]) && (is.na(m) || at(RX_WORD_COUNT_SPLIT) <= at(RX_WORD_COUNT) + 25))
+    m <- paste0(s[1, 2], s[1, 3])
   m2 <- str_match(str_remove_all(t, "\\s"), RX_WORD_COUNT_TIGHT)[, 2]
   m <- ifelse(is.na(m), m2, m)
-  n <- suppressWarnings(as.integer(str_remove_all(m, ",")))
+  n <- suppressWarnings(as.integer(str_remove_all(m, "[^0-9]")))
   # A count under 100 or over 40,000 is not a petition's; treat as unparsed.
   out <- ifelse(!is.na(n) & n >= 100 & n <= 40000, n, NA_integer_)
   # Exactly one integer, always: a zero-length text (a download that returned
@@ -122,10 +137,19 @@ fetch_word_count_text <- function(url) {
 # this shipped (2026-09-12) had already pulled ~1,200 petition PDFs for QPs and
 # cues, and all 595 certificates it then fetched came back empty. Stop, keep
 # what was learned, and let the next run (with retry_unparsed) take the rest.
+#
+# An entry the pre-2026-12-24 parser cached at under 1,000 words may be the tail
+# of a longer number (see RX_WORD_COUNT_SPLIT), and carries no `v`; it is
+# fetched again, once.
+WORD_COUNT_VERSION <- 2L
+word_count_suspect <- function(entry) {
+  w <- word_count_of(entry)
+  !is.na(w) && w < 1000L && !isTRUE((entry$v %||% 1L) >= WORD_COUNT_VERSION)
+}
 resolve_word_counts <- function(dkts, urls, cache_path, max_new = 0L, pace = 0.75,
                                 retry_unparsed = FALSE, max_consecutive_empty = 10L) {
   cache <- if (file.exists(cache_path)) fromJSON(cache_path, simplifyDataFrame = FALSE) else list()
-  is_cached <- function(dk) !is.null(cache[[dk]]) &&
+  is_cached <- function(dk) !is.null(cache[[dk]]) && !word_count_suspect(cache[[dk]]) &&
     (!retry_unparsed || !is.na(word_count_of(cache[[dk]])))
   todo <- dkts[!vapply(dkts, is_cached, logical(1)) & !is.na(urls) & nzchar(urls)]
   todo <- head(unique(todo), max_new)
@@ -144,7 +168,9 @@ resolve_word_counts <- function(dkts, urls, cache_path, max_new = 0L, pace = 0.7
       # and a reader that expected a scalar fell over the whole cache.
       w <- parse_word_count(txt)
       if (length(w) != 1L) w <- NA_integer_
-      cache[[dk]] <- list(words = w, chars = nchar(txt))
+      # A failed download leaves a suspect entry as it was, to be tried again.
+      if (nchar(txt) > 0 || is.null(cache[[dk]]))
+        cache[[dk]] <- list(words = w, chars = nchar(txt), v = WORD_COUNT_VERSION)
       empties <- if (nchar(txt) == 0) empties + 1L else 0L
       if (empties >= max_consecutive_empty) {
         message("word counts: ", empties, " empty downloads in a row after ", i,

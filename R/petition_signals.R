@@ -52,7 +52,10 @@ PETITION_UA <- "Mozilla/5.0 (ceRt SCOTUS research; +https://supremecourt.report)
 # `split_argued2`/`split_toc` firing on a split the petition denies
 # (RX_SPLIT_NEG_TAIL), and `gvr_ask` firing on the noun "vacatur" -- a
 # GVR/conference model feature, so its models were retrained on v4 data.
-PETITION_SIGNALS_VERSION <- 4L
+# 5 (2026-12-24) reads petitions whose PDF has no usable text layer (see
+# text_layer_usable()), which v4 recorded as arguing nothing, and widens the
+# split and dissent wording.
+PETITION_SIGNALS_VERSION <- 5L
 
 # ---- v1 patterns (operate on the whole text; semantics frozen, see above) ------
 
@@ -363,6 +366,8 @@ extract_petition_signals <- function(text, appendix_text = "") {
 # scanned/no-text PDF -- OCR is intentionally NOT attempted here; scanned IFP
 # petitions are rare in the paid docket this feature targets).
 #
+# (That was so until v5: read_petition_pdf() below now OCRs them.)
+#
 # NA, not "", when the fetch FAILED -- a transport error, a non-2xx status, or a
 # body that is not a PDF. "" means only "a PDF with no text layer", a real and
 # cacheable answer; NA means "nobody looked", and the resolver writes nothing for
@@ -384,6 +389,31 @@ extract_petition_signals <- function(text, appendix_text = "") {
   if (wait > 0) Sys.sleep(wait + stats::runif(1, 0, 0.2))
   .pet_last_fetch$t <- as.numeric(Sys.time())
 }
+#
+# A PDF whose text layer cannot be searched is OCR'd (since v5). Two kinds: a
+# scan, which has none or only a stamp on each page (~5% of recent paid
+# petitions), and a layer with a space between nearly every letter ("M ot o r
+# C a r ri e r", ~1%; 24-1238). Every pattern missed on both, and the petition
+# was recorded as arguing no split and no dissent.
+PETITION_OCR_MAX_PAGES <- 100L
+PETITION_OCR_DPI <- 200L
+text_layer_usable <- function(pages) {
+  txt <- str_squish(paste(pages, collapse = " "))
+  if (nchar(txt) < 200 * max(1L, length(pages))) return(FALSE)
+  tok <- str_split(txt, " ")[[1]]
+  mean(str_detect(tok, "^[A-Za-z]{1,2}$")) < 0.4
+}
+read_petition_pdf <- function(path) {
+  pages <- tryCatch(suppressWarnings(pdf_text(path)), error = function(e) character())
+  if (text_layer_usable(pages) || !requireNamespace("tesseract", quietly = TRUE))
+    return(paste(pages, collapse = "\n"))
+  np <- tryCatch(pdf_info(path)$pages, error = function(e) 0L)
+  ocr <- vapply(seq_len(min(np, PETITION_OCR_MAX_PAGES)), function(i) tryCatch(
+    suppressMessages(suppressWarnings(
+      pdftools::pdf_ocr_text(path, pages = i, dpi = PETITION_OCR_DPI))),
+    error = function(e) ""), "")
+  if (text_layer_usable(ocr)) paste(ocr, collapse = "\n") else paste(pages, collapse = "\n")
+}
 fetch_petition_text <- function(url) {
   if (is.na(url) || !nzchar(url)) return("")
   tf <- tempfile(fileext = ".pdf")
@@ -397,8 +427,7 @@ fetch_petition_text <- function(url) {
   if (is.na(st) || st < 200L || st >= 300L) return(NA_character_)
   head4 <- tryCatch(readBin(tf, "raw", 4L), error = function(e) raw())
   if (!identical(head4, charToRaw("%PDF"))) return(NA_character_)
-  tryCatch(paste(suppressWarnings(pdf_text(tf)), collapse = "\n"),
-           error = function(e) "")
+  read_petition_pdf(tf)
 }
 
 # The optional text cache: one gzipped UTF-8 file per docket under `text_dir`
