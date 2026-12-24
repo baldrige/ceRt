@@ -8,6 +8,7 @@ data/scotus.rds
 
 # derived cert-model training cache (regenerate with train_cert_model.R)
 data-raw/cert_corpus.rds
+data-raw/cert_corpus_baseline.rds
 # derived at-risk (petition x conference) panel; rebuilt by train_cert_model.R
 data-raw/cert_panel.rds
 # derived petition x pending-day grid for the shadow day model; rebuilt by train_daily_model.R

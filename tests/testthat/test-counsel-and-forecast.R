@@ -116,3 +116,20 @@ test_that("append_forecasts() is future-only, append-only on first forecast, and
   log3 <- read_forecast_log(tmp)
   expect_equal(log3[["26-20@2026-11-20"]]$final$scored_on, "2026-11-15")
 })
+
+test_that("extend_corpus() takes a newer outcome only for a petition still pending", {
+  mk <- function(dkt, outcome) tibble::tibble(dkt = dkt, outcome = outcome, type = "paid")
+  old <- mk(c("24-1", "24-2", "24-3"), c("denied", "pending", "pending"))
+  e <- new.env(parent = globalenv())
+  f <- extend_corpus; environment(f) <- e
+  # Two files; the later one has the last word on 24-2.
+  e$assemble_corpus <- function(paths) dplyr::bind_rows(mk(c("24-1", "24-2"), c("granted", "denied")),
+                                                        mk(c("24-2", "25-9"), c("granted", "denied")))
+  p <- c(tempfile(), tempfile()); file.create(p); on.exit(unlink(p))
+  x <- f(old, p)
+  expect_equal(sort(x$dkt), c("24-1", "24-2", "24-3", "25-9"))
+  expect_equal(x$outcome[match(c("24-1", "24-2", "24-3", "25-9"), x$dkt)],
+               c("denied", "granted", "pending", "denied"))
+  expect_identical(f(old, character()), old)
+  expect_error(f(old, "no/such/file.rds"), "no such file")
+})

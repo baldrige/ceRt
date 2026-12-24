@@ -580,12 +580,37 @@ shipped artifact by 0.026 AP without anyone noticing).
 <!-- metrics:begin -->
 | Model | Target | AUC | AP | Brier | Base rate |
 |---|---|---|---|---|---|
-| Baseline | P(grant) | 0.876 | 0.292 | 0.0343 | 4.14% |
+| Baseline | P(grant) | 0.876 | 0.287 | 0.0343 | 4.32% |
 | At-risk | P(grant ever) | 0.881 | 0.371 | 0.0589 | 7.81% |
 | GVR | P(GVR ever) | 0.837 | 0.204 | 0.0460 | 5.45% |
 
-Retrained 2026-10-15 on OT2017–2024; base rates from the complete Terms (2017–2022).
+Baseline retrained 2026-12-24 on OT2017–2025; base rate from its complete Terms (2017–2024).
+At-risk and GVR, not retrained that day, on OT2017–2024; base rates from the complete Terms (2017–2022).
 <!-- metrics:end -->
+
+**The baseline learns from more than the others (2026-12-24).** It is fitted on
+OT2017-25: `extend_corpus()` adds the outcomes of ~325 OT2023-24 petitions that were
+pending when their archives were taken (`snapshot_refresh.rds`) and all of OT2025
+(`closed_2025.rds`, the conferences run's dockets of 2026-12-24; not named
+`ot_2025.rds`, which the Cert Funnel and Counsel Table would pick up). The rule was
+fixed before OT2026 was looked at (`docs/recent-terms-test.md`, branch
+`test/recent-terms`):
+
+- Baseline: log loss on 415 decided OT2026 petitions 0.0703 to 0.0691 (change
+  -0.0013 [-0.0028, +0.0002]); adding the latest Term helped in all six backtest
+  Terms (-0.0013 [-0.0023, -0.0005]).
+- At-risk: worse on OT2026 (+0.0023 [-0.0010, +0.0061]), so it was left alone, and
+  the GVR and conference models, not tested, with it.
+- It does not cure the baseline running high: OT2025 would have read 74.9 expected
+  grants instead of 75.3, against 44.
+
+The AP above fell from 0.292 to 0.287 because the rows changed (OT2025 is in them),
+not because the same petitions are ranked worse. The base rate rose from 4.14% to
+4.32% because OT2023 and OT2024 are now complete enough to count; OT2025 (3.1%) is
+not yet, with 2.7% pending against the 1.5% limit.
+
+To retrain the baseline alone: `ONLY=baseline Rscript .github/scripts/train_cert_model.R`.
+The shadow daily model reads the same counsel index and was not refitted.
 
 These are **not** comparable to figures published before 2026-07 (baseline 0.720
 / 0.804, enhanced 0.930). Those were computed on an easier target — GVRs and
