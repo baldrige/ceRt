@@ -55,6 +55,8 @@ jobs:
         run: python -m unittest -v tests/python/test_argument_lean.py
       - name: Run decision-below look-up tests
         run: python -m unittest -v tests/python/test_decision_below.py
+      - name: Run site publishing tests
+        run: python -m unittest -v tests/python/test_publish_site.py
 
   r:
     name: R tests & audit smoke
