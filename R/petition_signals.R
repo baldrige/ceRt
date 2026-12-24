@@ -142,6 +142,32 @@ RX_SPLIT2 <- str_c(
   "lopsided|mature|longstanding|\\d+[-\u2013]\\d+)\\s+(circuit\\s+)?(split|conflict)\\b",
   "|(?i)\\b(creates?|created|deepens?|deepened|widens?|widened|entrenches?|exacerbates?|cements?)\\s+",
   "(a|an|the)\\s+(\\w+\\s+){0,2}(circuit\\s+)?(split|conflict)\\b")
+# v5 (2026-12-24): wording RX_SPLIT2 missed, found by reading the split words
+# left in petitions it did not flag, outcomes unseen: "split amongst the
+# circuits" (22-585, Culley), "split of authority", "inter-circuit conflict",
+# "the lower circuit courts are split", "state courts have reached conflicting
+# results", "a conflict between the Ninth Circuit and the Arizona Supreme
+# Court", "conflicts with a decision of the D.C. Circuit".
+.RX_COURTS <- str_c(
+  "(circuits|circuit courts( of appeals?)?|courts of appeals?|appellate courts|lower courts|",
+  "federal courts|state (supreme |high |appellate )?courts|courts of last resort|jurisdictions)")
+RX_SPLIT3 <- str_c(
+  "(?i)\\b(split|conflict|division|divided|disagreement|divergence)\\s+(among|amongst|between|in|within)\\s+",
+  "(the\\s+|our\\s+)?(\\w+\\s+){0,2}", .RX_COURTS, "\\b",
+  "|(?i)\\b(split|conflict|division)s?\\s+(of|in)\\s+(the\\s+)?(\\w+\\s+)?authorit(y|ies)\\b",
+  "|(?i)\\binter-?\\s?circuit\\s+(split|conflict|division|disagreement)s?\\b",
+  "|(?i)\\b", .RX_COURTS, "\\s+(\\w+\\s+){0,3}(split|divided|disagree|diverged?|in\\s+conflict|in\\s+disarray)\\s+",
+  "(on|over|about|as\\s+to|regarding|in\\s+their|concerning|whether|with\\s+(each|one))\\b",
+  "|(?i)\\b", .RX_COURTS, "\\s+have\\s+(\\w+\\s+){0,2}(reached\\s+|adopted\\s+|taken\\s+|issued\\s+)?",
+  "(conflicting|divergent|inconsistent|differing)\\s+(results|conclusions|decisions|approaches|holdings|rulings|answers|views|positions|tests|standards)\\b",
+  "|\\b(?i:conflict|split|disagreement)\\s+between\\s+the\\s+([A-Z][\\w.]*\\s+){1,4}(Circuits?|Court|Courts)\\s+and\\b",
+  "|(?i)\\bconflicts?\\s+(directly\\s+|squarely\\s+)?with\\s+((the|a)\\s+)?(decisions?|holdings?|rulings?|precedents?|law)\\s+(of|from|in)\\s+",
+  "(the\\s+)?([\\w.]+\\s+){0,3}(circuits?|courts\\s+of\\s+appeals|state\\s+supreme\\s+courts?|high\\s+courts?)\\b",
+  "|(?i)\\bconflicts?\\s+(directly\\s+|squarely\\s+)?with\\s+(the\\s+)?(other|sister|several|numerous|multiple)\\s+(\\w+\\s+){0,2}(circuits|courts\\s+of\\s+appeals?)\\b")
+# A word broken across a line ("cir-\ncuits", "dis-\nsented") is rejoined
+# before the body cues run (v5).
+join_broken_words <- function(text) str_replace_all(text, "([a-z])[-\u00ad]\\s*\\n\\s*([a-z])", "\\1\\2")
+
 # "intra-circuit split" is a plea about one court's own inconsistency, not a
 # Rule 10(a) conflict; it is blanked before RX_SPLIT2 runs.
 RX_INTRA_SPLIT <- "(?i)\\bintra-?\\s?circuit\\s+(split|conflict)s?\\b"
@@ -162,16 +188,55 @@ RX_SPLIT_NEG_TAIL <- str_c(
   "|(?i)\\b(not|never)\\s+(\\w+\\s+){0,2}(any|a|an)\\s+[\"“]?\\s*$")
 
 # Does `text` mention a split other than to deny one? TRUE if any RX_SPLIT2
-# match is not preceded (within its sentence, 60 characters back) by
+# or RX_SPLIT3 match is not preceded (within its sentence, 60 characters back) by
 # RX_SPLIT_NEG_TAIL. A petition that both denies and argues a split -- "Nor is
 # there any way to avoid the reality of a deepening circuit split" -- keeps it.
 split_mentioned <- function(text) {
-  loc <- str_locate_all(text, RX_SPLIT2)[[1]]
+  loc <- rbind(str_locate_all(text, RX_SPLIT2)[[1]], str_locate_all(text, RX_SPLIT3)[[1]])
   if (!nrow(loc)) return(FALSE)
   pre <- str_sub(text, pmax(1L, loc[, 1] - 60L), loc[, 1] - 1L)
   pre <- str_replace(str_squish(pre), "^.*[.;:?!]\\s*", "")       # this sentence only
   pre <- str_replace_all(pre, "-\\s+", "")                         # "mean- ingful"
   any(!str_detect(paste0(pre, " "), RX_SPLIT_NEG_TAIL))
+}
+
+# ---- v5: a dissent below, told rather than printed ------------------------------
+#
+# Most petitions with a dissent below say so in one plain sentence -- "Judge
+# Reyna dissented. Pet. App. 12a" (24-320), "Justice McKinnon dissented, joined
+# by two other justices", "a divided Third Circuit panel affirmed" -- and
+# RX_DISSENT_ARG, which wants "over a dissent" or "divided panel", heard none of
+# them. A bare "dissent" is usually some other case's, so it counts only beside
+# a citation to the petition's own appendix, and never when it is one of this
+# Court's Justices or a denial ("without noted dissent").
+RX_DISSENT_TOLD <- str_c(
+  "(?i)\\b(dissented|dissent(ing\\s+opinions?)?|dissents|dissenting(?!\\s+(employee|nonmember|member|shareholder|stockholder|worker|voter)s?)|split\\s+(panel\\s+)?decision|split\\s+panel|",
+  "concurred\\s+in\\s+part\\s+and\\s+dissented)\\b")
+RX_OWN_APPENDIX <- str_c(
+  "\\b\\d{1,3}a\\b|(?i)(\\bpet\\.?\\s*|\\bpetition\\s+)app(endix|x)?\\.?,?\\s*(at\\s+)?\\d{1,3}\\b|",
+  "(?i)(?<!\\w\\.\\s)\\bapp(endix|x)?\\.?,?\\s*(infra,?\\s*)?(at\\s+|p\\.\\s*)?\\d{1,3}\\b")
+RX_NOT_BELOW <- str_c(
+  "(?i)\\b(without|no)\\s+(\\w+\\s+){0,2}dissent",
+  "|(?i)\\bJustices?\\s+(Alito|Thomas|Scalia|Sotomayor|Kagan|Gorsuch|Kavanaugh|Barrett|Jackson|Breyer|Ginsburg|",
+  "Souter|Stevens|Kennedy|O.Connor|Rehnquist|Brennan|Marshall|Blackmun|White|Powell|Stewart|Harlan|Douglas|",
+  "Black|Frankfurter|Holmes|Brandeis|Burger|Roberts|Cardozo)\\b|(?i)\\bU\\.\\s*S\\.\\s+(at\\s+)?\\d|(?i)\\bS\\.\\s*Ct\\.")
+RX_DIVIDED_BELOW <- str_c(
+  "(?i)\\b(?<!equally )(a|the|by\\s+a|in\\s+a)\\s+(sharply\\s+|closely\\s+|deeply\\s+|badly\\s+)?divided\\s+",
+  "((three-judge|en\\s+banc|\\w+\\s+Circuit|[\\w.]+\\s+Circuit|circuit)\\s+)?(panel|decision|opinion|court\\s+of\\s+appeals|[\\w.]+\\s+Circuit|[\\w]+\\s+Supreme\\s+Court)\\b",
+  "|(?i)\\bover\\s+(the\\s+)?(\\w+\\s+){0,2}(dissents?|dissenting\\s+(votes?|opinions?))\\b",
+  "|(?i)\\bover\\s+(the\\s+)?(partial\\s+)?dissents?\\s+(of|by|from)\\b")
+# "An equally divided Court" is this Court's affirmance without opinion.
+RX_EQUALLY_DIVIDED <- "(?i)\\bequally[- ]divided\\b"
+dissent_told <- function(text) {
+  if (str_detect(text, RX_DIVIDED_BELOW)) return(TRUE)
+  loc <- str_locate_all(text, RX_DISSENT_TOLD)[[1]]
+  if (!nrow(loc)) return(FALSE)
+  # The appendix cite follows the sentence that reports the dissent, or sits
+  # just before it; this Court's names and reporters may not share the window.
+  after <- str_sub(text, loc[, 1], loc[, 2] + 130L)
+  near <- str_sub(text, pmax(1L, loc[, 1] - 90L), loc[, 2] + 40L)
+  own <- str_detect(after, RX_OWN_APPENDIX)
+  any(own & !str_detect(near, RX_NOT_BELOW))
 }
 
 # ---- v3: what the petition asks for -------------------------------------------
@@ -316,7 +381,7 @@ extract_petition_signals <- function(text, appendix_text = "") {
   appendix_text <- appendix_text %||% ""
   seg <- segment_petition(text)
   has_appendix <- seg$has_appendix || nzchar(appendix_text)
-  body_clean <- strip_dissent_citations(seg$body)
+  body_clean <- join_broken_words(strip_dissent_citations(seg$body))
   appx_clean <- strip_dissent_citations(paste(seg$appendix, appendix_text, sep = "\n"))
   # With no appendix at all the reproduced opinions may still be in-line
   # (some petitions print "APPENDIX" only on a cover page pdftools drops), so
@@ -328,11 +393,11 @@ extract_petition_signals <- function(text, appendix_text = "") {
                           if (nzchar(appendix_text)) toc_appendix_entries(str_sub(appendix_text, 1, 8000))))
   toc_txt <- paste(toc_entries, collapse = "\n")
   body_split <- str_replace_all(body_clean, RX_INTRA_SPLIT, function(m) strrep(" ", nchar(m)))
-  front_split <- str_replace_all(seg$front, RX_INTRA_SPLIT, function(m) strrep(" ", nchar(m)))
+  front_split <- str_replace_all(join_broken_words(seg$front), RX_INTRA_SPLIT, function(m) strrep(" ", nchar(m)))
   n_cite <- str_count(text, RX_CITE_DISSENT)
   dissent_byline  <- str_detect(byline_src, RX_BYLINE)
   dissent_toc     <- any(str_detect(toc_entries, RX_TOC_DISSENT) & str_detect(toc_entries, RX_TOC_OPINION))
-  dissent_argued2 <- str_detect(body_clean, RX_DISSENT_ARG)
+  dissent_argued2 <- str_detect(str_remove_all(body_clean, RX_EQUALLY_DIVIDED), RX_DISSENT_ARG) || dissent_told(str_squish(body_clean))
   tibble(
     # ---- v1 (frozen) ----
     dissent_below   = str_detect(text, RX_DISSENT_HEADER) | str_detect(text, RX_DISSENT_ARG),
