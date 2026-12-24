@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang='en'><head><script async src='/analytics.js'></script><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='icon' href='/favicon.svg' type='image/svg+xml'><link rel='alternate icon' href='/favicon.ico' sizes='any'><title>The Daily Docket</title><link rel='preconnect' href='https://fonts.googleapis.com'><link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap'>
+<!DOCTYPE html><html lang='en'><head><script async src='/analytics.js'></script><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='icon' href='/favicon.svg' type='image/svg+xml'><link rel='alternate icon' href='/favicon.ico' sizes='any'><meta name="description" content="Petitions and applications docketed August 09, 2026 — sortable and filterable. Expand a row’s Questions Presented."><link rel="canonical" href="https://supremecourt.report/dashboards/dash_2026-08-09.html"><meta property="og:site_name" content="Supreme Court Report"><meta property="og:type" content="article"><meta property="og:title" content="The Daily Docket"><meta property="og:description" content="Petitions and applications docketed August 09, 2026 — sortable and filterable. Expand a row’s Questions Presented."><meta property="og:url" content="https://supremecourt.report/dashboards/dash_2026-08-09.html"><meta property="og:image" content="https://supremecourt.report/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Supreme Court Report - docket analytics for the Supreme Court of the United States"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The Daily Docket"><meta name="twitter:description" content="Petitions and applications docketed August 09, 2026 — sortable and filterable. Expand a row’s Questions Presented."><meta name="twitter:image" content="https://supremecourt.report/og.png"><link rel="alternate" type="application/atom+xml" title="Supreme Court Report" href="/feed.xml"><link rel="alternate" type="application/atom+xml" title="Certiorari grants" href="/grants.xml"><title>The Daily Docket</title><link rel='preconnect' href='https://fonts.googleapis.com'><link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap'>
 <meta charset="utf-8"/>
 <style>body{background-color:white;}</style>
 <script src="/lib/core-js-2.5.3/shim.min.js"></script>
@@ -9,179 +9,35 @@
 <link href="/lib/reactable-0.4.5/reactable.css" rel="stylesheet" />
 <script src="/lib/reactable-binding-0.4.5/reactable.js"></script>
 
-<style>
-/* Token names and the two AA colour corrections match page_style.R and
-   docket_page.R -- see the note above DOCKET_CSS. */
-:root{--paper:#fdfcfa;--panel:#ffffff;--ink:#1a1a1e;--ink-soft:#484850;--faint:#63636b;--accent:#9c0e3a;--link:#9c0e3a;--rule:#dbd8d2;--stripe:#f7f5f1;--field:#f5f3ef;--link-hover:#78092c;--nav-max:54rem}
-*{box-sizing:border-box}
-body{font-family:'Newsreader',Georgia,serif;color:var(--ink);background:var(--paper);margin:0}
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E")}
-/* --leaf-max is the page's own ceiling, set per page type by scr_write_page().
-   One shared 92rem was sized for the widest table (conferences, formerly 11
-   columns) and then applied to the argument navigator's 6, stretching it to
-   roughly 2.5x what it needs. */
-.wrap{width:min(97vw,var(--leaf-max,92rem));max-width:100%;margin:0 auto;padding:2.6rem 1.4rem 4rem}
-.kicker{font:600 .74rem/1 'Newsreader';letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin:0 0 .8rem}
-h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4.5vw,2.9rem);line-height:1.02;letter-spacing:-.015em;margin:0 0 .7rem}
-.dek{font-size:1.1rem;line-height:1.5;color:var(--ink-soft);font-style:italic;margin:0 0 1.4rem;max-width:46rem}
-.brule{border:0;border-top:2px solid var(--ink);margin:1rem 0 1.4rem;position:relative}
-.brule::after{content:'';position:absolute;left:0;top:4px;width:100%;border-top:1px solid var(--rule)}
-.foot{margin-top:1.6rem;font-size:.9rem;color:var(--ink-soft);font-style:italic;max-width:52rem}
-.foot a,.back a{color:var(--link);text-decoration:none;border-bottom:1px solid rgba(156,14,58,.4)}
-.back{margin-top:1.4rem;font-size:.95rem}
-.gt_table,.reactable{font-family:'Newsreader',Georgia,serif!important}
-.rt-table{background:var(--panel);border:1px solid var(--rule);overflow-x:auto}
-.wrap .reactable,.wrap .html-widget,.wrap .gt_table{width:100%!important;max-width:100%!important}
-.rt-thead .rt-th{background:var(--paper)!important;color:var(--accent)!important;font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:.76rem;border-bottom:2px solid var(--ink)!important}
-.rt-th,.rt-td{border-color:var(--rule)!important}
-.rt-td{font-variant-numeric:tabular-nums;color:var(--ink);font-size:.95rem;padding:.5rem .7rem!important;align-items:center!important;line-height:1.5!important}
-.rt-tbody .rt-tr:hover{background:rgba(156,14,58,.06)!important}
-.rt-tr-striped{background:var(--stripe)!important}
-/* Docket number beneath the caption, since it no longer holds its own column. */
-.rt-td .cdk{display:block;font-size:.8rem;color:var(--faint);font-variant-numeric:tabular-nums;margin-top:.15rem}
-/* Merged grant-forecast cell: granted-here leads and carries the heat-map
-   shading (applied inline -- gt cannot data_color a cell holding markup), with
-   ever and GVR muted beneath it. */
-.rt-td .fc-here{display:inline-block;min-width:2.6rem;padding:.1rem .35rem;
-  font-weight:600;font-variant-numeric:tabular-nums;border-radius:2px}
-/* No white-space:nowrap. It was here to keep here/GVR on one line, and instead
-   made a too-long line clip silently at the column edge rather than wrap -- the
-   number was in the markup and simply not on the screen. The <br> in fc_cell()
-   breaks the lines deliberately; anything still too wide now wraps and stays
-   visible, which is the failure mode worth having. */
-.rt-td .fc-sub{display:block;font-size:.78rem;color:var(--faint);
-  font-variant-numeric:tabular-nums;margin-top:.2rem;line-height:1.35}
-.rt-td a{color:var(--accent);text-decoration:none}
-.rt-td a:hover{color:var(--link-hover)}
-.rt-td details{font-size:.9rem;line-height:1.5}
-.rt-td details summary{color:var(--accent);cursor:pointer;font-style:italic;list-style:none}
-.rt-td details summary::-webkit-details-marker{display:none}
-.rt-td details[open] summary{margin-bottom:.35rem}
-.rt-td details p{margin:.3rem 0;text-align:left}
-.rt-th[aria-sort='ascending']{box-shadow:inset 0 3px 0 0 var(--accent)!important}
-.rt-th[aria-sort='descending']{box-shadow:inset 0 -3px 0 0 var(--accent)!important}
-.rt-search,.rt-filter{font-family:'Newsreader',Georgia,serif!important;background:var(--field)!important;border:1px solid var(--rule)!important;border-radius:2px;color:var(--ink)!important;padding:.3rem .5rem}
-.rt-search:focus,.rt-filter:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(156,14,58,.12)}
-.rt-search{margin-bottom:.7rem;width:16rem;max-width:100%}
-.rt-search::placeholder,.rt-filter::placeholder{color:var(--faint)}
-.rt-pagination{border-top:1px solid var(--rule)!important;color:var(--ink-soft);font-size:.9rem}
-.rt-page-button{font-family:'Newsreader',serif!important;color:var(--accent)!important}
-.rt-page-button:not(:disabled):hover{background:rgba(156,14,58,.08)!important}
-.rt-page-button[aria-current='true'],.rt-current-page{color:var(--ink)!important;font-weight:600}
-.rt-page-info{color:var(--ink-soft)!important}
-.rt-page-size-select{font-family:'Newsreader',Georgia,serif!important;background:var(--field)!important;border:1px solid var(--rule)!important;border-radius:2px;color:var(--ink)!important;padding:.15rem 1.3rem .15rem .45rem;margin:0 .35rem}
-.rt-page-size-select:focus{outline:none;border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(156,14,58,.12)}
-
-/* ---- masthead ---- */
-.smast-in{max-width:var(--nav-max,54rem);margin:0 auto;padding:.85rem 1.5rem .5rem;
-  display:flex;align-items:baseline;justify-content:space-between;gap:1.4rem;flex-wrap:wrap}
-.smast-wm{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.02rem;
-  letter-spacing:.005em;color:var(--ink,#1a1a1e);text-decoration:none;white-space:nowrap;flex:none}
-.smast-wm em{font-style:italic;font-weight:500;color:var(--accent,#9c0e3a)}
-.smast-wm:hover{color:var(--accent,#9c0e3a)}
-/* Row gap first, then column. At 1.35rem the six section links measured 596px
-   of max-content -- 4px wider than the 592px row the 40rem index container
-   leaves them -- so ABOUT alone wrapped to a third line under the wordmark, on
-   every page page_style.R writes. 1.05rem brings the row to 572px: 20px of
-   slack at 40rem, and 45px on the 54rem case pages, which were themselves only
-   21px from wrapping. The .4rem row gap is for the day a seventh section
-   overruns it anyway -- a nav that wraps should read as a stack, not an orphan. */
-.snav{display:flex;gap:.4rem 1.05rem;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-.snav a{font:600 .72rem/1 'Newsreader',Georgia,serif;letter-spacing:.15em;text-transform:uppercase;
-  color:var(--ink-soft,var(--soft,#484850));text-decoration:none;display:inline-block;
-  padding:.5rem 0;border-bottom:1.5px solid transparent}
-.snav a:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--rule,#dbd8d2)}
-.snav a[aria-current='page']{color:var(--accent,#9c0e3a);
-  border-bottom-color:var(--accent,#9c0e3a)}
-.smast-rule-w{max-width:var(--nav-max,54rem);margin:0 auto;padding:0 1.5rem}
-.smast-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0;position:relative}
-.smast-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
-  border-top:1px solid var(--rule,#dbd8d2)}
-.skip{position:absolute;left:-9999px;top:0;background:var(--panel,#ffffff);
-  color:var(--accent,#9c0e3a);padding:.6rem 1rem;
-  border:1px solid var(--accent,#9c0e3a);
-  font:600 .8rem/1 'Newsreader',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;z-index:10}
-.skip:focus{left:.5rem;top:.5rem}
-/* ---- breadcrumb ---- */
-.bcrumb{margin:.7rem 0 0}
-.bcrumb ol{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;
-  gap:.1rem .45rem;margin:0;padding:0}
-.bcrumb li{display:inline-flex;align-items:baseline;gap:.45rem}
-.bcrumb a{font:400 .8rem/1.5 'Newsreader',Georgia,serif;color:var(--ink-soft,var(--soft,#484850));
-  text-decoration:none;border-bottom:1px solid var(--rule,#dbd8d2)}
-.bcrumb a:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--accent,#9c0e3a)}
-.bcrumb .sep{color:var(--faint,#63636b);font-size:.8rem;line-height:1.5}
-.bcrumb [aria-current='page']{font:400 .8rem/1.5 'Newsreader',Georgia,serif;
-  color:var(--faint,#63636b);font-variant-numeric:tabular-nums}
-/* ---- case footer ---- */
-.cfoot{margin:2.4rem 0 0}
-.cfoot-rule{border:0;height:0;border-top:2px solid var(--ink,#1a1a1e);margin:0 0 1rem;position:relative}
-.cfoot-rule::after{content:'';position:absolute;left:0;top:4px;width:100%;
-  border-top:1px solid var(--rule,#dbd8d2)}
-.cfoot-off{font-size:.95rem;margin:0 0 1.1rem}
-.cfoot-off a{color:var(--link,#9c0e3a);text-decoration:none;border-bottom:1px solid rgba(156,14,58,.4)}
-.cfoot-off a:hover{border-bottom-color:var(--link,#9c0e3a)}
-.cfoot-lab{font:600 .68rem/1 'Newsreader',Georgia,serif;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--faint,#63636b);margin:0 0 .5rem}
-.cfoot-nav{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;list-style:none;margin:0;padding:0}
-.cfoot-nav a{font-size:.92rem;color:var(--ink-soft,var(--soft,#484850));text-decoration:none;
-  border-bottom:1px solid var(--rule,#dbd8d2);padding-bottom:1px}
-.cfoot-nav a:hover{color:var(--accent,#9c0e3a);border-bottom-color:var(--accent,#9c0e3a)}
-.cfoot-stamp{margin:1.2rem 0 0;font-size:.8rem;color:var(--faint,#63636b);font-style:italic}
-/* ---- prev / next ---- */
-.pnav{margin:2.2rem 0 0;border-top:1px solid var(--rule,#dbd8d2);padding-top:1rem;
-  display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
-.pnav a,.pnav span.none{text-decoration:none;color:inherit;display:block;padding:.5rem .2rem}
-.pnav a:hover{background:rgba(156,14,58,.05)}
-.pnav .dir{font:600 .66rem/1 'Newsreader',Georgia,serif;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--faint,#63636b);display:block;margin-bottom:.3rem}
-.pnav .lab{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1rem;line-height:1.25;
-  color:var(--accent,#9c0e3a);display:block}
-.pnav a:hover .lab{text-decoration:underline;text-underline-offset:3px}
-.pnav .nx{text-align:right}
-.pnav .none{opacity:.35}
-@media(max-width:640px){
-  .smast-in{padding:.7rem 1.1rem .25rem;gap:.15rem}
-  .smast-wm{font-size:.98rem}
-  .smast-in nav{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
-    mask-image:linear-gradient(90deg,#000 86%,transparent)}
-  .smast-in nav::-webkit-scrollbar{display:none}
-  .snav{flex-wrap:nowrap;gap:1.15rem;padding-right:2.4rem}
-  .snav a{padding:.7rem 0;white-space:nowrap}
-  .smast-rule-w{padding:0 1.1rem}
-  .cfoot-nav{gap:.5rem 1rem}
-  .cfoot-nav a{padding-bottom:.3rem}
-  .pnav{grid-template-columns:1fr;gap:.2rem}
-  .pnav .nx{text-align:left;border-top:1px solid var(--rule,#dbd8d2)}
-}
-.rt-tbody .rt-td:nth-child(2){justify-content:flex-start!important;text-align:left!important}
+<link rel='stylesheet' href='/leaf.css?v=0b23b8f6'><style>.rt-tbody .rt-td:nth-child(2){justify-content:flex-start!important;text-align:left!important}
 .rt-tbody .rt-td:nth-child(3){justify-content:flex-start!important;text-align:left!important}
 .rt-tbody .rt-td:nth-child(4){justify-content:flex-start!important;text-align:left!important}
 .rt-tbody .rt-td:nth-child(5){justify-content:flex-start!important;text-align:left!important}
 .rt-tbody .rt-td:nth-child(6){justify-content:flex-start!important;text-align:left!important}
+.rt-tbody .rt-td:nth-child(7){justify-content:flex-start!important;text-align:left!important}
 .rt-tbody .rt-td:nth-child(2) .rt-td-inner{text-align:left!important}
 .rt-tbody .rt-td:nth-child(3) .rt-td-inner{text-align:left!important}
 .rt-tbody .rt-td:nth-child(4) .rt-td-inner{text-align:left!important}
 .rt-tbody .rt-td:nth-child(5) .rt-td-inner{text-align:left!important}
-.rt-tbody .rt-td:nth-child(6) .rt-td-inner{text-align:left!important}</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://supremecourt.report/"},{"@type":"ListItem","position":2,"name":"Docket","item":"https://supremecourt.report/dashboards/"},{"@type":"ListItem","position":3,"name":"August 09, 2026"}]}</script><link rel="alternate" type="application/atom+xml" title="Supreme Court Report" href="/feed.xml"><link rel="alternate" type="application/atom+xml" title="Certiorari grants" href="/grants.xml"></head><body><a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav aria-label='Sections'><ul class='snav'><li><a href='/dashboards/' aria-current='page'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/counsel/'>Counsel</a></li><li><a href='/funnel/'>The Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/about.html'>About</a></li></ul></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header><main class='wrap' id='main' style='--leaf-max:92rem'><nav class='bcrumb' aria-label='Breadcrumb'><ol><li><a href='/'>Home</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><a href='/dashboards/'>Docket</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><span aria-current='page'>August 09, 2026</span></li></ol></nav><p class='kicker'>Supreme Court of the United States</p><h1>The Daily Docket</h1><p class='dek'>Petitions and applications docketed <strong>August 09, 2026</strong> &mdash; sortable and filterable. Expand a row&rsquo;s <em>Questions Presented</em>.</p><hr class='brule'>
-<div id="oexghefwrp" class=".gt_table" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-  <style>#oexghefwrp table {
+.rt-tbody .rt-td:nth-child(6) .rt-td-inner{text-align:left!important}
+.rt-tbody .rt-td:nth-child(7) .rt-td-inner{text-align:left!important}</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://supremecourt.report/"},{"@type":"ListItem","position":2,"name":"Docket","item":"https://supremecourt.report/dashboards/"},{"@type":"ListItem","position":3,"name":"August 09, 2026"}]}</script></head><body><a class='skip' href='#main'>Skip to content</a><header><div class='smast-in'><a class='smast-wm' href='/'>Supreme Court <em>Report</em></a><nav class='snav-wrap' aria-label='Sections'><ul class='snav'><li><a href='/dashboards/' aria-current='page'>Docket</a></li><li><a href='/conferences/'>Conferences</a></li><li><a href='/relists/'>Relists</a></li><li><a href='/applications/'>Interim</a></li><li><a href='/arguments/'>Arguments</a></li><li><a href='/justices/'>Justices</a></li><li><a href='/counsel/'>Counsel</a></li></ul><details class='snav-more'><summary>More</summary><ul class='snav-drop'><li><a href='/orders/'>Orders</a></li><li><a href='/opinions/'>Opinions</a></li><li><a href='/questions/'>Questions</a></li><li><a href='/funnel/'>Funnel</a></li><li><a href='/methods.html'>Model</a></li><li><a href='/saved.html'>Saved</a></li><li><a href='/about.html'>About</a></li></ul></details></nav></div><div class='smast-rule-w'><hr class='smast-rule'></div></header><main class='wrap' id='main' style='--leaf-max:92rem'><nav class='bcrumb' aria-label='Breadcrumb'><ol><li><a href='/'>Home</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><a href='/dashboards/'>Docket</a><span class='sep' aria-hidden='true'>&rsaquo;</span></li><li><span aria-current='page'>August 09, 2026</span></li></ol></nav><p class='kicker'>Supreme Court of the United States</p><h1>The Daily Docket</h1><p class='dek'>Petitions and applications docketed <strong>August 09, 2026</strong> &mdash; sortable and filterable. Expand a row&rsquo;s <em>Questions Presented</em>.</p><hr class='brule'>
+<div id="gswcdieckw" class=".gt_table" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+  <style>#gswcdieckw table {
   font-family: Newsreader, Georgia, serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#oexghefwrp thead, #oexghefwrp tbody, #oexghefwrp tfoot, #oexghefwrp tr, #oexghefwrp td, #oexghefwrp th {
+#gswcdieckw thead, #gswcdieckw tbody, #gswcdieckw tfoot, #gswcdieckw tr, #gswcdieckw td, #gswcdieckw th {
   border-style: none;
 }
 
-#oexghefwrp p {
+#gswcdieckw p {
   margin: 0;
   padding: 0;
 }
 
-#oexghefwrp .gt_table {
+#gswcdieckw .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -207,12 +63,12 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-left-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_caption {
+#gswcdieckw .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#oexghefwrp .gt_title {
+#gswcdieckw .gt_title {
   color: #1A1A1E;
   font-size: 125%;
   font-weight: initial;
@@ -224,7 +80,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-bottom-width: 0;
 }
 
-#oexghefwrp .gt_subtitle {
+#gswcdieckw .gt_subtitle {
   color: #1A1A1E;
   font-size: 85%;
   font-weight: initial;
@@ -236,7 +92,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-top-width: 0;
 }
 
-#oexghefwrp .gt_heading {
+#gswcdieckw .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -248,13 +104,13 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-right-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_bottom_border {
+#gswcdieckw .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_col_headings {
+#gswcdieckw .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -269,7 +125,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-right-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_col_heading {
+#gswcdieckw .gt_col_heading {
   color: #1A1A1E;
   background-color: #FDFCFA;
   font-size: 100%;
@@ -289,7 +145,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   overflow-x: hidden;
 }
 
-#oexghefwrp .gt_column_spanner_outer {
+#gswcdieckw .gt_column_spanner_outer {
   color: #1A1A1E;
   background-color: #FDFCFA;
   font-size: 100%;
@@ -301,15 +157,15 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 4px;
 }
 
-#oexghefwrp .gt_column_spanner_outer:first-child {
+#gswcdieckw .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#oexghefwrp .gt_column_spanner_outer:last-child {
+#gswcdieckw .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#oexghefwrp .gt_column_spanner {
+#gswcdieckw .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -321,11 +177,11 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   width: 100%;
 }
 
-#oexghefwrp .gt_spanner_row {
+#gswcdieckw .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#oexghefwrp .gt_group_heading {
+#gswcdieckw .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -351,7 +207,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   text-align: left;
 }
 
-#oexghefwrp .gt_empty_group_heading {
+#gswcdieckw .gt_empty_group_heading {
   padding: 0.5px;
   color: #1A1A1E;
   background-color: #FFFFFF;
@@ -366,15 +222,15 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   vertical-align: middle;
 }
 
-#oexghefwrp .gt_from_md > :first-child {
+#gswcdieckw .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#oexghefwrp .gt_from_md > :last-child {
+#gswcdieckw .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#oexghefwrp .gt_row {
+#gswcdieckw .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -393,7 +249,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   overflow-x: hidden;
 }
 
-#oexghefwrp .gt_stub {
+#gswcdieckw .gt_stub {
   color: #1A1A1E;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -406,7 +262,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 5px;
 }
 
-#oexghefwrp .gt_stub_row_group {
+#gswcdieckw .gt_stub_row_group {
   color: #1A1A1E;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -420,15 +276,15 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   vertical-align: top;
 }
 
-#oexghefwrp .gt_row_group_first td {
+#gswcdieckw .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#oexghefwrp .gt_row_group_first th {
+#gswcdieckw .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#oexghefwrp .gt_summary_row {
+#gswcdieckw .gt_summary_row {
   color: #1A1A1E;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -438,16 +294,16 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 5px;
 }
 
-#oexghefwrp .gt_first_summary_row {
+#gswcdieckw .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_first_summary_row.thick {
+#gswcdieckw .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#oexghefwrp .gt_last_summary_row {
+#gswcdieckw .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -457,7 +313,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-bottom-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_grand_summary_row {
+#gswcdieckw .gt_grand_summary_row {
   color: #1A1A1E;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -467,7 +323,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 5px;
 }
 
-#oexghefwrp .gt_first_grand_summary_row {
+#gswcdieckw .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -477,7 +333,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-top-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_last_grand_summary_row_top {
+#gswcdieckw .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -487,11 +343,11 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-bottom-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_striped {
+#gswcdieckw .gt_striped {
   background-color: #F7F5F1;
 }
 
-#oexghefwrp .gt_table_body {
+#gswcdieckw .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -500,7 +356,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-bottom-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_footnotes {
+#gswcdieckw .gt_footnotes {
   color: #1A1A1E;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -514,7 +370,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-right-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_footnote {
+#gswcdieckw .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -523,7 +379,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 5px;
 }
 
-#oexghefwrp .gt_sourcenotes {
+#gswcdieckw .gt_sourcenotes {
   color: #1A1A1E;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -537,7 +393,7 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   border-right-color: #D3D3D3;
 }
 
-#oexghefwrp .gt_sourcenote {
+#gswcdieckw .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -545,76 +401,76 @@ h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(1.9rem,4
   padding-right: 5px;
 }
 
-#oexghefwrp .gt_left {
+#gswcdieckw .gt_left {
   text-align: left;
 }
 
-#oexghefwrp .gt_center {
+#gswcdieckw .gt_center {
   text-align: center;
 }
 
-#oexghefwrp .gt_right {
+#gswcdieckw .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#oexghefwrp .gt_font_normal {
+#gswcdieckw .gt_font_normal {
   font-weight: normal;
 }
 
-#oexghefwrp .gt_font_bold {
+#gswcdieckw .gt_font_bold {
   font-weight: bold;
 }
 
-#oexghefwrp .gt_font_italic {
+#gswcdieckw .gt_font_italic {
   font-style: italic;
 }
 
-#oexghefwrp .gt_super {
+#gswcdieckw .gt_super {
   font-size: 65%;
 }
 
-#oexghefwrp .gt_footnote_marks {
+#gswcdieckw .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#oexghefwrp .gt_asterisk {
+#gswcdieckw .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#oexghefwrp .gt_indent_1 {
+#gswcdieckw .gt_indent_1 {
   text-indent: 5px;
 }
 
-#oexghefwrp .gt_indent_2 {
+#gswcdieckw .gt_indent_2 {
   text-indent: 10px;
 }
 
-#oexghefwrp .gt_indent_3 {
+#gswcdieckw .gt_indent_3 {
   text-indent: 15px;
 }
 
-#oexghefwrp .gt_indent_4 {
+#gswcdieckw .gt_indent_4 {
   text-indent: 20px;
 }
 
-#oexghefwrp .gt_indent_5 {
+#gswcdieckw .gt_indent_5 {
   text-indent: 25px;
 }
 
-#oexghefwrp .katex-display {
+#gswcdieckw .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#oexghefwrp div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#gswcdieckw div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
-  <div id="oexghefwrp" class="reactable html-widget" style="width:auto;height:auto;"></div>
-  <script type="application/json" data-for="oexghefwrp">{"x":{"tag":{"name":"Reactable","attribs":{"data":{"Type":["IFP"],"Case":["<a href='../cases/26-5264.html' target='_blank'>Anthony Darrell Dugard Hines v. Tennessee<\/a><span class='cdk'>No. 26-5264<\/span>"],"Court":["Supreme Court of Tennessee,..."],"Counsel":["Marshall Andreas Jensen II<br>Federal Public Defender M.D. Tenn."],"Documents":["<a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200931037_2026.08.09%20Petition%20for%20Writ%20of%20Certiorari.pdf' target='_blank'>Petition<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418483/20260809200557133_2026.08.09%20-%20Application%20for%20Stay%20of%20Execution.pdf' target='_blank'>Application<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200959812_2026.08.09%20-%20Appendix%20to%20Cert%20Petition.pdf' target='_blank'>Appendix<\/a>"],"QP":["<details><summary>Question(s) presented<\/summary>\n\nOn May 21, 2026, the State of Tennessee attempted, but ultimately failed, to execute Mr. Tony Von Carruthers. For over an hour, the Tennessee Department of Correction’s contracted medical personnel repeatedly pierced Mr. Carruthers’ body with needles in his arms, hand, feet, chest, and neck, as he bled, moaned, and cried out in pain. After Mr. Carruthers was returned to his cell—with severe physical and psychological injuries—he told his attorney that the physician who oversaw the State’s failed intravenous catheterization process, “Physician A,” “was hurting me and he knew he was hurting me.” Pet. App. H, p. A-173 (Mot. Ex. 13) at 2–6. Mr. Carruthers is now attempting to recover from this traumatic ordeal, with the benefit of a year-long reprieve from Tennessee’s governor. Petitioner warned the State that exactly such a scenario was likely to occur. In March 2025—long before the Tennessee Supreme Court set Petitioner’s execution date—Petitioner and other Tennessee death-row prisoners filed a Complaint in Tennessee chancery court alleging that (1) Tennessee’s newly unveiled lethal injection protocol had dangerously weakened the state’s minimum qualifications applicable to its intravenous catheterization personnel; (2) the Tennessee Department of Correction had engaged in a years-long, knowing failure to adhere to its own execution protocols, spanning multiple executions by lethal injection; and (3) the Department had exhibited a practice of failing to replace execution participants who had proved to be unfit. See Pet. App. E, p. A-126 (Mot Ex. 2). Then, when Physician A was deposed in that litigation, he revealed that he had, in fact, accepted his position without knowing that he would be expected to participate in intravenous catheterization and learned that fact for the first time during the deposition itself. Pet. App. E, p. A-126. He admitted that his relevant experience was limited and had occurred over a decade prior. Id. p. A-126. Despite these admissions, the State chose to continue to employ Physician A as its execution physician, and Mr. Carruthers suffered as a result. Petitioner is scheduled to be executed on August 13, 2026. Although the State has relied on its execution secrecy laws to withhold absolute confirmation that it will continue to rely on Physician A, all of the available, uncontroverted evidence suggests that it will do so. Petitioner asked the Tennessee courts to require the State to replace Physician A with a qualified physician. The Tennessee Supreme Court, however, refused, citing (1) its reading of this Court’s caselaw as effectively foreclosing all Eighth Amendment claims based on the dangers posed by unfit execution personnel and (2) its reliance on an ad hoc, newly created state procedural structure that deprives an individual in Petitioner’s position of the minimum necessary procedural safeguards in raising his constitutional issues, even where he initially and validly raised those concerns in timely litigation. Pet. App. A, p. A-1 (Order) at 4–7. The State of Tennessee’s position relies on a misreading of the law that has been sowing increasing confusion throughout state and federal courts. Moreover, the State’s newly adopted procedural structure violates the federal guarantees of due process, access to the courts, and enforceability of federal law in state tribunals. Given these rulings, Petitioner requests this Court grant certiorari to address the following Questions:\n\n1. Does the Eighth Amendment permit a State to execute a person when the uncontroverted evidence demonstrates that the State intends to rely on unqualified and/or otherwise unfit personnel in a manner that will likely result in superadded, severe pain, suffering, and terror?\n\n2. When considering an Eighth Amendment claim based on the risk of error by contracted execution personnel who are not otherwise government officials, are the contracted personnel entitled to a presumption of regularity?\n\n3. Under the Fourteenth Amendment right to due process, the First Amendment right to access to the courts, and the Supremacy Clause, may a state court with jurisdiction to consider claims arising out of violations of federal constitutional law condition relief on an ad hoc, discretionary, and arbitrary procedural structure with no prior notice of the procedures to apply?\n\n<\/details>"]},"columns":[{"id":"Type","name":"Type","type":"factor","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","html":true,"width":76,"align":"center"},{"id":"Case","name":"Case","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><a href='../cases/26-5264.html' target='_blank'>Anthony Darrell Dugard Hines v. Tennessee<\/a><span class='cdk'>No. 26-5264<\/span><\/span>"],"html":true,"width":230,"align":"center"},{"id":"Court","name":"Court","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","html":true,"align":"center"},{"id":"Counsel","name":"Counsel","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'>Marshall Andreas Jensen II<br>Federal Public Defender M.D. Tenn.<\/span>"],"html":true,"align":"center"},{"id":"Documents","name":"Documents","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200931037_2026.08.09%20Petition%20for%20Writ%20of%20Certiorari.pdf' target='_blank'>Petition<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418483/20260809200557133_2026.08.09%20-%20Application%20for%20Stay%20of%20Execution.pdf' target='_blank'>Application<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200959812_2026.08.09%20-%20Appendix%20to%20Cert%20Petition.pdf' target='_blank'>Appendix<\/a><\/span>"],"html":true,"align":"center"},{"id":"QP","name":"Questions Presented","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><details><summary>Question(s) presented<\/summary>\n<p>On May 21, 2026, the State of Tennessee attempted, but ultimately failed, to execute Mr. Tony Von Carruthers. For over an hour, the Tennessee Department of Correction’s contracted medical personnel repeatedly pierced Mr. Carruthers’ body with needles in his arms, hand, feet, chest, and neck, as he bled, moaned, and cried out in pain. After Mr. Carruthers was returned to his cell—with severe physical and psychological injuries—he told his attorney that the physician who oversaw the State’s failed intravenous catheterization process, “Physician A,” “was hurting me and he knew he was hurting me.” Pet. App. H, p. A-173 (Mot. Ex. 13) at 2–6. Mr. Carruthers is now attempting to recover from this traumatic ordeal, with the benefit of a year-long reprieve from Tennessee’s governor. Petitioner warned the State that exactly such a scenario was likely to occur. In March 2025—long before the Tennessee Supreme Court set Petitioner’s execution date—Petitioner and other Tennessee death-row prisoners filed a Complaint in Tennessee chancery court alleging that (1) Tennessee’s newly unveiled lethal injection protocol had dangerously weakened the state’s minimum qualifications applicable to its intravenous catheterization personnel; (2) the Tennessee Department of Correction had engaged in a years-long, knowing failure to adhere to its own execution protocols, spanning multiple executions by lethal injection; and (3) the Department had exhibited a practice of failing to replace execution participants who had proved to be unfit. See Pet. App. E, p. A-126 (Mot Ex. 2). Then, when Physician A was deposed in that litigation, he revealed that he had, in fact, accepted his position without knowing that he would be expected to participate in intravenous catheterization and learned that fact for the first time during the deposition itself. Pet. App. E, p. A-126. He admitted that his relevant experience was limited and had occurred over a decade prior. Id. p. A-126. Despite these admissions, the State chose to continue to employ Physician A as its execution physician, and Mr. Carruthers suffered as a result. Petitioner is scheduled to be executed on August 13, 2026. Although the State has relied on its execution secrecy laws to withhold absolute confirmation that it will continue to rely on Physician A, all of the available, uncontroverted evidence suggests that it will do so. Petitioner asked the Tennessee courts to require the State to replace Physician A with a qualified physician. The Tennessee Supreme Court, however, refused, citing (1) its reading of this Court’s caselaw as effectively foreclosing all Eighth Amendment claims based on the dangers posed by unfit execution personnel and (2) its reliance on an ad hoc, newly created state procedural structure that deprives an individual in Petitioner’s position of the minimum necessary procedural safeguards in raising his constitutional issues, even where he initially and validly raised those concerns in timely litigation. Pet. App. A, p. A-1 (Order) at 4–7. The State of Tennessee’s position relies on a misreading of the law that has been sowing increasing confusion throughout state and federal courts. Moreover, the State’s newly adopted procedural structure violates the federal guarantees of due process, access to the courts, and enforceability of federal law in state tribunals. Given these rulings, Petitioner requests this Court grant certiorari to address the following Questions:<\/p>\n<ol>\n<li>\n<p>Does the Eighth Amendment permit a State to execute a person when the uncontroverted evidence demonstrates that the State intends to rely on unqualified and/or otherwise unfit personnel in a manner that will likely result in superadded, severe pain, suffering, and terror?<\/p>\n<\/li>\n<li>\n<p>When considering an Eighth Amendment claim based on the risk of error by contracted execution personnel who are not otherwise government officials, are the contracted personnel entitled to a presumption of regularity?<\/p>\n<\/li>\n<li>\n<p>Under the Fourteenth Amendment right to due process, the First Amendment right to access to the courts, and the Supremacy Clause, may a state court with jurisdiction to consider claims arising out of violations of federal constitutional law condition relief on an ad hoc, discretionary, and arbitrary procedural structure with no prior notice of the procedures to apply?<\/p>\n<\/li>\n<\/ol>\n<\/details>\n<\/span>"],"html":true,"width":190,"align":"center"}],"filterable":true,"searchable":true,"defaultPageSize":25,"showPageSizeOptions":true,"pageSizeOptions":[1,25,50,100],"paginationType":"numbers","showPagination":true,"showPageInfo":true,"minRows":1,"highlight":true,"compact":true,"height":"auto","theme":{"color":"#1a1a1e","backgroundColor":"#ffffff","stripedColor":"#f7f5f1","style":{"font-family":"Newsreader, Georgia, serif","fontSize":"15px"},"tableStyle":{"borderTopStyle":"solid","borderTopWidth":"2px","borderTopColor":"#D3D3D3"},"headerStyle":{"fontWeight":"600","backgroundColor":"#fdfcfa","borderBottomStyle":"solid","borderBottomWidth":"2px","borderBottomColor":"#D3D3D3"},"groupHeaderStyle":{"fontWeight":"600","backgroundColor":"#fdfcfa","borderBottomStyle":"solid","borderBottomWidth":"2px","borderBottomColor":"#D3D3D3"},"cellStyle":{"fontWeight":"normal"}},"elementId":"oexghefwrp","dataKey":"08fa8879721fb5747494f3ae7b224362"},"children":[]},"class":"reactR_markup"},"evals":["tag.attribs.columns.0.style","tag.attribs.columns.1.style","tag.attribs.columns.2.style","tag.attribs.columns.3.style","tag.attribs.columns.4.style","tag.attribs.columns.5.style"],"jsHooks":[]}</script>
+  <div id="gswcdieckw" class="reactable html-widget" style="width:auto;height:auto;"></div>
+  <script type="application/json" data-for="gswcdieckw">{"x":{"tag":{"name":"Reactable","attribs":{"data":{"Type":["IFP"],"Case":["<a href='../cases/26-5264.html' target='_blank'>Anthony Darrell Dugard Hines v. Tennessee<\/a><span class='cdk'>No. 26-5264<\/span>"],"Subject":["Criminal Procedure"],"Court":["Supreme Court of Tennessee, Middle Division"],"Counsel":["Marshall Andreas Jensen II<br>Federal Public Defender M.D. Tenn."],"Documents":["<a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200931037_2026.08.09%20Petition%20for%20Writ%20of%20Certiorari.pdf' target='_blank'>Petition<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418483/20260809200557133_2026.08.09%20-%20Application%20for%20Stay%20of%20Execution.pdf' target='_blank'>Application<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200959812_2026.08.09%20-%20Appendix%20to%20Cert%20Petition.pdf' target='_blank'>Appendix<\/a>"],"QP":["<details><summary>Question(s) presented<\/summary>\n\nOn May 21, 2026, the State of Tennessee attempted, but ultimately failed, to execute Mr. Tony Von Carruthers. For over an hour, the Tennessee Department of Correction’s contracted medical personnel repeatedly pierced Mr. Carruthers’ body with needles in his arms, hand, feet, chest, and neck, as he bled, moaned, and cried out in pain. After Mr. Carruthers was returned to his cell—with severe physical and psychological injuries—he told his attorney that the physician who oversaw the State’s failed intravenous catheterization process, “Physician A,” “was hurting me and he knew he was hurting me.” Pet. App. H, p. A-173 (Mot. Ex. 13) at 2–6. Mr. Carruthers is now attempting to recover from this traumatic ordeal, with the benefit of a year-long reprieve from Tennessee’s governor. Petitioner warned the State that exactly such a scenario was likely to occur. In March 2025—long before the Tennessee Supreme Court set Petitioner’s execution date—Petitioner and other Tennessee death-row prisoners filed a Complaint in Tennessee chancery court alleging that (1) Tennessee’s newly unveiled lethal injection protocol had dangerously weakened the state’s minimum qualifications applicable to its intravenous catheterization personnel; (2) the Tennessee Department of Correction had engaged in a years-long, knowing failure to adhere to its own execution protocols, spanning multiple executions by lethal injection; and (3) the Department had exhibited a practice of failing to replace execution participants who had proved to be unfit. See Pet. App. E, p. A-126 (Mot Ex. 2). Then, when Physician A was deposed in that litigation, he revealed that he had, in fact, accepted his position without knowing that he would be expected to participate in intravenous catheterization and learned that fact for the first time during the deposition itself. Pet. App. E, p. A-126. He admitted that his relevant experience was limited and had occurred over a decade prior. Id. p. A-126. Despite these admissions, the State chose to continue to employ Physician A as its execution physician, and Mr. Carruthers suffered as a result. Petitioner is scheduled to be executed on August 13, 2026. Although the State has relied on its execution secrecy laws to withhold absolute confirmation that it will continue to rely on Physician A, all of the available, uncontroverted evidence suggests that it will do so. Petitioner asked the Tennessee courts to require the State to replace Physician A with a qualified physician. The Tennessee Supreme Court, however, refused, citing (1) its reading of this Court’s caselaw as effectively foreclosing all Eighth Amendment claims based on the dangers posed by unfit execution personnel and (2) its reliance on an ad hoc, newly created state procedural structure that deprives an individual in Petitioner’s position of the minimum necessary procedural safeguards in raising his constitutional issues, even where he initially and validly raised those concerns in timely litigation. Pet. App. A, p. A-1 (Order) at 4–7. The State of Tennessee’s position relies on a misreading of the law that has been sowing increasing confusion throughout state and federal courts. Moreover, the State’s newly adopted procedural structure violates the federal guarantees of due process, access to the courts, and enforceability of federal law in state tribunals. Given these rulings, Petitioner requests this Court grant certiorari to address the following Questions:\n\n1. Does the Eighth Amendment permit a State to execute a person when the uncontroverted evidence demonstrates that the State intends to rely on unqualified and/or otherwise unfit personnel in a manner that will likely result in superadded, severe pain, suffering, and terror?\n\n2. When considering an Eighth Amendment claim based on the risk of error by contracted execution personnel who are not otherwise government officials, are the contracted personnel entitled to a presumption of regularity?\n\n3. Under the Fourteenth Amendment right to due process, the First Amendment right to access to the courts, and the Supremacy Clause, may a state court with jurisdiction to consider claims arising out of violations of federal constitutional law condition relief on an ad hoc, discretionary, and arbitrary procedural structure with no prior notice of the procedures to apply?\n\n<\/details>"]},"columns":[{"id":"Type","name":"Type","type":"factor","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","html":true,"width":76,"align":"center"},{"id":"Case","name":"Case","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><a href='../cases/26-5264.html' target='_blank'>Anthony Darrell Dugard Hines v. Tennessee<\/a><span class='cdk'>No. 26-5264<\/span><\/span>"],"html":true,"width":230,"align":"center"},{"id":"Subject","name":"Subject","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["Criminal Procedure"],"html":true,"width":120,"align":"center"},{"id":"Court","name":"Court","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","html":true,"width":160,"align":"center"},{"id":"Counsel","name":"Counsel","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'>Marshall Andreas Jensen II<br>Federal Public Defender M.D. Tenn.<\/span>"],"html":true,"align":"center"},{"id":"Documents","name":"Documents","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200931037_2026.08.09%20Petition%20for%20Writ%20of%20Certiorari.pdf' target='_blank'>Petition<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418483/20260809200557133_2026.08.09%20-%20Application%20for%20Stay%20of%20Execution.pdf' target='_blank'>Application<\/a><br><a href='https://www.supremecourt.gov/DocketPDF/26/26-5264/418485/20260809200959812_2026.08.09%20-%20Appendix%20to%20Cert%20Petition.pdf' target='_blank'>Appendix<\/a><\/span>"],"html":true,"align":"center"},{"id":"QP","name":"Questions Presented","type":"character","na":"—","minWidth":125,"style":"function(rowInfo, colInfo) {\nconst rowIndex = rowInfo.index + 1\nif (colInfo.id === 'Type' & rowIndex === 1) {\n  return { backgroundColor: '#F2E8DD', color: '#000000' }\n}\n\n}","cell":["<span class='gt_from_md'><details><summary>Question(s) presented<\/summary>\n<p>On May 21, 2026, the State of Tennessee attempted, but ultimately failed, to execute Mr. Tony Von Carruthers. For over an hour, the Tennessee Department of Correction’s contracted medical personnel repeatedly pierced Mr. Carruthers’ body with needles in his arms, hand, feet, chest, and neck, as he bled, moaned, and cried out in pain. After Mr. Carruthers was returned to his cell—with severe physical and psychological injuries—he told his attorney that the physician who oversaw the State’s failed intravenous catheterization process, “Physician A,” “was hurting me and he knew he was hurting me.” Pet. App. H, p. A-173 (Mot. Ex. 13) at 2–6. Mr. Carruthers is now attempting to recover from this traumatic ordeal, with the benefit of a year-long reprieve from Tennessee’s governor. Petitioner warned the State that exactly such a scenario was likely to occur. In March 2025—long before the Tennessee Supreme Court set Petitioner’s execution date—Petitioner and other Tennessee death-row prisoners filed a Complaint in Tennessee chancery court alleging that (1) Tennessee’s newly unveiled lethal injection protocol had dangerously weakened the state’s minimum qualifications applicable to its intravenous catheterization personnel; (2) the Tennessee Department of Correction had engaged in a years-long, knowing failure to adhere to its own execution protocols, spanning multiple executions by lethal injection; and (3) the Department had exhibited a practice of failing to replace execution participants who had proved to be unfit. See Pet. App. E, p. A-126 (Mot Ex. 2). Then, when Physician A was deposed in that litigation, he revealed that he had, in fact, accepted his position without knowing that he would be expected to participate in intravenous catheterization and learned that fact for the first time during the deposition itself. Pet. App. E, p. A-126. He admitted that his relevant experience was limited and had occurred over a decade prior. Id. p. A-126. Despite these admissions, the State chose to continue to employ Physician A as its execution physician, and Mr. Carruthers suffered as a result. Petitioner is scheduled to be executed on August 13, 2026. Although the State has relied on its execution secrecy laws to withhold absolute confirmation that it will continue to rely on Physician A, all of the available, uncontroverted evidence suggests that it will do so. Petitioner asked the Tennessee courts to require the State to replace Physician A with a qualified physician. The Tennessee Supreme Court, however, refused, citing (1) its reading of this Court’s caselaw as effectively foreclosing all Eighth Amendment claims based on the dangers posed by unfit execution personnel and (2) its reliance on an ad hoc, newly created state procedural structure that deprives an individual in Petitioner’s position of the minimum necessary procedural safeguards in raising his constitutional issues, even where he initially and validly raised those concerns in timely litigation. Pet. App. A, p. A-1 (Order) at 4–7. The State of Tennessee’s position relies on a misreading of the law that has been sowing increasing confusion throughout state and federal courts. Moreover, the State’s newly adopted procedural structure violates the federal guarantees of due process, access to the courts, and enforceability of federal law in state tribunals. Given these rulings, Petitioner requests this Court grant certiorari to address the following Questions:<\/p>\n<ol>\n<li>\n<p>Does the Eighth Amendment permit a State to execute a person when the uncontroverted evidence demonstrates that the State intends to rely on unqualified and/or otherwise unfit personnel in a manner that will likely result in superadded, severe pain, suffering, and terror?<\/p>\n<\/li>\n<li>\n<p>When considering an Eighth Amendment claim based on the risk of error by contracted execution personnel who are not otherwise government officials, are the contracted personnel entitled to a presumption of regularity?<\/p>\n<\/li>\n<li>\n<p>Under the Fourteenth Amendment right to due process, the First Amendment right to access to the courts, and the Supremacy Clause, may a state court with jurisdiction to consider claims arising out of violations of federal constitutional law condition relief on an ad hoc, discretionary, and arbitrary procedural structure with no prior notice of the procedures to apply?<\/p>\n<\/li>\n<\/ol>\n<\/details>\n<\/span>"],"html":true,"width":190,"align":"center"}],"filterable":true,"searchable":true,"defaultPageSize":25,"showPageSizeOptions":true,"pageSizeOptions":[1,25,50,100],"paginationType":"numbers","showPagination":true,"showPageInfo":true,"minRows":1,"highlight":true,"compact":true,"height":"auto","theme":{"color":"#1a1a1e","backgroundColor":"#ffffff","stripedColor":"#f7f5f1","style":{"font-family":"Newsreader, Georgia, serif","fontSize":"15px"},"tableStyle":{"borderTopStyle":"solid","borderTopWidth":"2px","borderTopColor":"#D3D3D3"},"headerStyle":{"fontWeight":"600","backgroundColor":"#fdfcfa","borderBottomStyle":"solid","borderBottomWidth":"2px","borderBottomColor":"#D3D3D3"},"groupHeaderStyle":{"fontWeight":"600","backgroundColor":"#fdfcfa","borderBottomStyle":"solid","borderBottomWidth":"2px","borderBottomColor":"#D3D3D3"},"cellStyle":{"fontWeight":"normal"}},"elementId":"gswcdieckw","dataKey":"b3e1b80a857bd9a780e1621c5f36b5e5"},"children":[]},"class":"reactR_markup"},"evals":["tag.attribs.columns.0.style","tag.attribs.columns.1.style","tag.attribs.columns.2.style","tag.attribs.columns.3.style","tag.attribs.columns.4.style","tag.attribs.columns.5.style","tag.attribs.columns.6.style"],"jsHooks":[]}</script>
 </div>
 <!--PNAV--><nav class='pnav' aria-label='day'><a class='pv' href='dash_2026-08-07.html'><span class='dir'>&larr; Previous day</span><span class='lab'>August 07, 2026</span></a><a class='nx' href='dash_2026-08-10.html'><span class='dir'>Next day &rarr;</span><span class='lab'>August 10, 2026</span></a></nav><!--/PNAV--><p class='back'><a href='index.html'>&larr; All daily dashboards</a></p><script>(function(){var N=1;function fix(){document.querySelectorAll('select').forEach(function(s){Array.prototype.forEach.call(s.options,function(o){if(String(o.value)===String(N)&&o.text!=='All'){o.text='All';}});});}new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});setTimeout(fix,250);setTimeout(fix,1000);})();</script></main></body></html>
