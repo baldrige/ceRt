@@ -97,3 +97,36 @@ CourtListener allowance. Petition excerpts are workflow artifacts (90 days), not
 
     python .github/scripts/published_test/classify.py DIR_OF_EXCERPTS
     Rscript .github/scripts/published_test/evaluate.R
+
+# Second test: OT2025
+
+Status: **rule fixed 2026-12-24, before any OT2025 outcome was compared with
+publication status.**
+
+The first test suggested the forecast is too high for unpublished decisions, a
+question its rule did not ask. OT2025 played no part in that test or in training,
+so it can ask it fairly.
+
+**Set-up.** Train the baseline model on OT2017-24 twice, as it is and with "known
+to be unpublished" (the combined version, reader frozen at commit 623eb11936e),
+and predict every paid OT2025 petition decided by the day of the test. Petitions
+still pending are left out and counted. CourtListener's status comes from the
+site's own nightly lookup.
+
+**Pass only if both hold:**
+
+1. Beside the current model's OT2025 forecast, circuit petitions with an
+   unpublished decision were granted less often than it says: a negative
+   coefficient, one-sided p < 0.05.
+2. Adding the feature lowers log loss over all OT2025 petitions (any amount).
+
+If log loss rises, it **fails**. If log loss falls but (1) is not met, it is
+**inconclusive**, and nothing is adopted.
+
+**Power, from OT2019-24 only.** Resampling Terms of 1,350 petitions from the first
+test's predictions, (1) is met about 61% of the time and log loss falls 82% of the
+time. An interval on log loss excluding zero would be met only 18% of the time,
+which is why it is not the rule. So a failure to pass is weak evidence of no effect.
+
+A pass would support the feature in the baseline (at filing) model only. The first
+test found nothing at conference, so that model is reported here but not at issue.
