@@ -338,7 +338,7 @@ sec_data <- sprintf('
 ', Terms_w, fact(MF, "terms.first"), fact(MF, "terms.last"),
    Fi("baseline.n"), Fi("baseline.n_pos"),
    if (fact(MF, "terms.panel.last") < fact(MF, "terms.last"))
-     sprintf(" Those counts are for the at-filing estimate. The two at-conference estimates learned from the Terms through the one that began in October %d; adding the newest Term did not improve them.",
+     sprintf(" Those counts are for the at-filing estimate. The two at-conference estimates learned from the Terms through the one that began in October %d.",
              fact(MF, "terms.panel.last")) else "")
 
 sec_method <- sprintf('
