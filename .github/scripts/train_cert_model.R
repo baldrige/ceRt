@@ -25,8 +25,16 @@
 # Both are cached (assembly is the slow step, ~minutes over ~49k petitions).
 # Delete the caches to force a rebuild.
 #
+# The BASELINE model alone also learns from newer outcomes (BASELINE_EXTRA): the
+# OT2023-24 petitions still pending when their archives were taken, and OT2025. See
+# extend_corpus(). They are not named ot_*.rds because the Cert Funnel and the
+# Counsel Table read that glob. The counsel index is built from the same rows;
+# only the baseline and the shadow daily model read it.
+#
 # Env: TERMS_GLOB (default "data-raw/ot_*.rds"), CORPUS_CACHE, PANEL_CACHE,
-# OUT_DIR (default "data"). No network needed.
+# BASELINE_EXTRA (comma-separated), BASELINE_CACHE, OUT_DIR (default "data"),
+# ONLY=baseline (write the baseline and the counsel index, and leave the other
+# artifacts exactly as they are). No network needed.
 
 suppressPackageStartupMessages({library(tidyverse); library(nnet)})
 source("R/cert_funnel.R")   # classify_petitions + label machinery
@@ -35,6 +43,10 @@ source("R/cert_model.R")
 terms_glob  <- Sys.getenv("TERMS_GLOB", "data-raw/ot_*.rds")
 cache       <- Sys.getenv("CORPUS_CACHE", "data-raw/cert_corpus.rds")
 panel_cache <- Sys.getenv("PANEL_CACHE", "data-raw/cert_panel.rds")
+base_cache  <- Sys.getenv("BASELINE_CACHE", "data-raw/cert_corpus_baseline.rds")
+base_extra  <- trimws(strsplit(Sys.getenv("BASELINE_EXTRA", "data-raw/snapshot_refresh.rds,data-raw/closed_2025.rds"), ",")[[1]])
+only        <- Sys.getenv("ONLY", "")
+stopifnot(only %in% c("", "baseline"))
 out_dir     <- Sys.getenv("OUT_DIR", "data")
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
@@ -47,18 +59,21 @@ cached <- function(path, build) {
 }
 corpus <- cached(cache,       function() assemble_corpus(paths))
 panel  <- cached(panel_cache, function() assemble_at_risk(paths))
-message("Corpus ", nrow(corpus), " rows | panel ", nrow(panel), " rows")
+bcorpus <- cached(base_cache, function() extend_corpus(corpus, base_extra[nzchar(base_extra)]))
+message("Corpus ", nrow(corpus), " rows | baseline corpus ", nrow(bcorpus), " rows | panel ", nrow(panel), " rows")
 
 # Term completeness is measured on the corpus and passed explicitly: the panel
 # drops pending petitions by construction, so every term looks complete there and
 # the censoring guard would silently pass.
 complete <- complete_terms(corpus)
-message("Complete terms: ", paste(complete, collapse = ", "))
+bcomplete <- complete_terms(bcorpus)
+message("Complete terms: ", paste(complete, collapse = ", "),
+        " | baseline: ", paste(bcomplete, collapse = ", "))
 
 # ---- counsel index (a deployed artifact, built before anything is fitted) -----
 # A silently empty index would rate every advocate first-time and quietly undo
 # the feature, with no error anywhere -- exactly how elite_counsel shipped dead.
-counsel_ix <- build_counsel_index(corpus)
+counsel_ix <- build_counsel_index(bcorpus)
 stopifnot(nrow(counsel_ix) > 0)
 
 # No key may END in a generational suffix. counsel_key() took the last token
@@ -76,6 +91,7 @@ if (length(.suffix_keys))
        ". counsel_key() should strip these -- if the code is current, delete ",
        "the corpus cache (", cache, ") and retrain: it stores counsel_key.",
        call. = FALSE)
+bcorpus$counsel_tier <- counsel_tier(bcorpus$counsel_key, bcorpus$date, counsel_ix)
 corpus$counsel_tier <- counsel_tier(corpus$counsel_key, corpus$date, counsel_ix)
 panel$counsel_tier  <- counsel_tier(panel$counsel_key,  panel$date,  counsel_ix)
 stopifnot(dplyr::n_distinct(corpus$counsel_tier) > 1)
@@ -96,7 +112,7 @@ print(as.data.frame(
 
 # ---- fit ---------------------------------------------------------------------
 cat("\n=== fitting ===\n")
-baseline <- fit_cert_model(corpus, BASELINE_FEATURES, target = "grant", complete = complete)
+baseline <- fit_cert_model(bcorpus, BASELINE_FEATURES, target = "grant", complete = bcomplete)
 # The at-risk grant model carries the Rule 10 cues (ATRISK_FEATURES); the GVR
 # model carries gvr_ask (GVR_FEATURES) -- see the note by their definitions.
 enhanced <- fit_cert_model(panel,  ATRISK_FEATURES, target = "grant", complete = complete)
@@ -123,7 +139,8 @@ files <- list(cert_model_baseline.rds   = slim(baseline),
               cert_model_gvr.rds        = slim(gvr),
               cert_model_conference.rds = conference,
               cert_model_sg.rds         = sg_layer)
-for (nm in names(files)) saveRDS(files[[nm]], file.path(out_dir, nm))
+for (nm in if (only == "baseline") "cert_model_baseline.rds" else names(files))
+  saveRDS(files[[nm]], file.path(out_dir, nm))
 
 # The figures the methods note and the reference quote in prose, written beside
 # the artifacts they describe and stamped with their md5s (R/model_facts.R).
@@ -137,7 +154,7 @@ for (nm in names(files)) saveRDS(files[[nm]], file.path(out_dir, nm))
 source("R/model_facts.R")
 cat("\n=== rolling origin (out-of-time) vs leave-one-term-out, same rows ===\n")
 ro <- list(
-  baseline = rolling_origin_eval(model_frame(corpus, BASELINE_FEATURES), BASELINE_FEATURES, baseline$loto$pred),
+  baseline = rolling_origin_eval(model_frame(bcorpus, BASELINE_FEATURES), BASELINE_FEATURES, baseline$loto$pred),
   enhanced = rolling_origin_eval(model_frame(panel, ATRISK_FEATURES), ATRISK_FEATURES, enhanced$loto$pred),
   gvr      = rolling_origin_eval(model_frame(set_target(panel, "gvr"), GVR_FEATURES), GVR_FEATURES, gvr$loto$pred))
 for (k in names(ro))
@@ -152,7 +169,7 @@ for (lv in c("granted", "gvr"))
   cat(sprintf("  conference %-7s here: %d rows  AUC %.4f -> %.4f  AP %.4f -> %.4f  calibration slope %.3f -> %.3f\n",
               lv, conf_oos[[lv]]$ro$n, conf_oos[[lv]]$loto$auc, conf_oos[[lv]]$ro$auc,
               conf_oos[[lv]]$loto$ap, conf_oos[[lv]]$ro$ap, conf_oos[[lv]]$loto$slope, conf_oos[[lv]]$ro$slope))
-write_model_facts(compute_model_facts(corpus, out_dir, ro, conf_oos), out_dir)
+write_model_facts(compute_model_facts(bcorpus, out_dir, ro, conf_oos, panel = panel), out_dir)
 cat("Wrote ", file.path(out_dir, MODEL_FACTS_FILE), "\n", sep = "")
 
 # ---- report ------------------------------------------------------------------
@@ -168,12 +185,16 @@ metrics_rows <- vapply(list(list(baseline, "Baseline", "P(grant)"),
   sprintf("| %s | %s | %.3f | %.3f | %.4f | %.2f%% |",
           x[[2]], x[[3]], mc$auc, mc$ap, mc$brier, 100 * m$base_rate)
 }, character(1))
-terms <- sort(unique(corpus$term))
+terms <- sort(unique(corpus$term)); bterms <- sort(unique(bcorpus$term))
+span <- function(x) sprintf("%s–%s", min(x), max(x))
 metrics_block <- c(
   "| Model | Target | AUC | AP | Brier | Base rate |", "|---|---|---|---|---|---|",
   metrics_rows, "",
-  sprintf("Retrained %s on OT20%s–20%s; base rates from the complete Terms (%s–%s).",
-          format(Sys.Date()), min(terms), max(terms), min(complete), max(complete)))
+  sprintf("Baseline retrained %s on OT20%s–20%s; base rate from its complete Terms (%s).",
+          format(Sys.Date()), min(bterms), max(bterms), span(bcomplete)),
+  sprintf("At-risk and GVR%s on OT20%s–20%s; base rates from the complete Terms (%s).",
+          if (only == "baseline") ", not retrained that day," else " retrained the same day",
+          min(terms), max(terms), span(complete)))
 cat("\n=== docs/cert_model.md metrics ===\n", paste(metrics_block, collapse = "\n"), "\n", sep = "")
 doc_path <- "docs/cert_model.md"
 if (file.exists(doc_path)) {

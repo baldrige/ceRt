@@ -66,7 +66,7 @@ fingerprint_id <- function(fp)
 # about the same petitions.
 # `ro` is list(baseline =, enhanced =, gvr =), each a rolling_origin_eval();
 # `conf` is a conference_oos_eval().
-compute_model_facts <- function(corpus, model_dir, ro, conf, trained_on = Sys.Date()) {
+compute_model_facts <- function(corpus, model_dir, ro, conf, trained_on = Sys.Date(), panel = NULL) {
   art <- lapply(stats::setNames(MODEL_FACT_ARTIFACTS, c("baseline", "enhanced", "gvr", "conference")),
                 function(f) readRDS(file.path(model_dir, f)))
   f <- list()
@@ -142,6 +142,8 @@ compute_model_facts <- function(corpus, model_dir, ro, conf, trained_on = Sys.Da
   }
   yrs <- sort(unique(corpus$term_year))
   f[["terms.n"]] <- length(yrs); f[["terms.first"]] <- min(yrs); f[["terms.last"]] <- max(yrs)
+  # The conference-stage models may stop at an earlier Term than the baseline.
+  f[["terms.panel.last"]] <- if (is.null(panel)) max(yrs) else max(panel$term_year)
 
   us <- paid$pet_type == "us_fed"
   f[["us_pet.n"]] <- sum(us); f[["us_pet.rate"]] <- rate(us); f[["other_pet.rate"]] <- rate(!us)

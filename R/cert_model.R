@@ -786,6 +786,23 @@ assemble_corpus <- function(paths) {
     set_target("grant")
 }
 
+# The baseline model's corpus: `corpus` with newer outcomes from `paths` (files
+# of whole dockets). A docket the archive held as pending takes the newer row; one
+# it already decided keeps its own; a docket it lacks is added. The conference
+# models are NOT fitted on this: docs/recent-terms-test.md on the test/recent-terms
+# branch found it helps the baseline and not them (2026-12-24).
+extend_corpus <- function(corpus, paths) {
+  if (!length(paths)) return(corpus)
+  miss <- paths[!file.exists(paths)]
+  if (length(miss)) stop("extend_corpus(): no such file: ", paste(miss, collapse = ", "), call. = FALSE)
+  # A later file wins over an earlier one.
+  new <- assemble_corpus(paths) |> dplyr::filter(!is.na(dkt))
+  new <- new[!duplicated(new$dkt, fromLast = TRUE), ]
+  decided <- corpus$dkt[corpus$outcome != "pending"]
+  new <- dplyr::filter(new, !dkt %in% decided)
+  dplyr::bind_rows(dplyr::filter(corpus, !dkt %in% new$dkt), new)
+}
+
 # Set the binary `label` for a modeling target, leaving all other rows NA so
 # model fitting drops them:
 #   "grant" -> granted (1) vs denied|gvr|dismissed (0)     [the cert model]

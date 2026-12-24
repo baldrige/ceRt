@@ -14,7 +14,7 @@
 # origin, and without the trainer's leave-one-term-out predictions to reuse it
 # has to redo those too.
 #
-# Env: MODEL_DIR (default "data"), CORPUS_CACHE (default data-raw/cert_corpus.rds),
+# Env: MODEL_DIR (default "data"), BASELINE_CACHE (default data-raw/cert_corpus_baseline.rds),
 # PANEL_CACHE (default data-raw/cert_panel.rds), TRAINED_ON (default: the date
 # already in the file -- this script describes existing models, so it must not
 # restamp them as trained today).
@@ -23,7 +23,7 @@ suppressPackageStartupMessages(library(tidyverse))
 source("R/cert_funnel.R"); source("R/cert_model.R"); source("R/model_facts.R")
 
 model_dir <- Sys.getenv("MODEL_DIR", "data")
-cache     <- Sys.getenv("CORPUS_CACHE", "data-raw/cert_corpus.rds")
+cache     <- Sys.getenv("BASELINE_CACHE", "data-raw/cert_corpus_baseline.rds")
 pcache    <- Sys.getenv("PANEL_CACHE", "data-raw/cert_panel.rds")
 for (f in c(cache, pcache)) if (!file.exists(f))
   stop(f, " does not exist. It is gitignored; train_cert_model.R builds it ",
@@ -36,7 +36,7 @@ if (!nzchar(trained_on) && file.exists(path))
 if (!nzchar(trained_on))
   stop("No TRAINED_ON given and no existing ", path, " to read it from.")
 
-corpus <- readRDS(cache); panel <- readRDS(pcache)
+corpus <- readRDS(cache); panel <- readRDS(pcache)   # the BASELINE corpus: see train_cert_model.R
 # The trainer adds counsel_tier after loading the caches; so must this.
 ix <- readRDS(file.path(model_dir, "counsel_index.rds"))
 corpus$counsel_tier <- counsel_tier(corpus$counsel_key, corpus$date, ix)
@@ -51,7 +51,7 @@ for (k in list(list("baseline", corpus, BASELINE_FEATURES),
 }
 message(format(Sys.time(), "%H:%M:%S"), "  rolling origin: conference")
 conf_oos <- conference_oos_eval(conf_model_frame(panel))
-mf <- compute_model_facts(corpus, model_dir, ro, conf_oos, trained_on)
+mf <- compute_model_facts(corpus, model_dir, ro, conf_oos, trained_on, panel = panel)
 write_model_facts(mf, model_dir)
 cat("wrote ", path, ": ", length(mf$facts), " computed + ", length(mf$measured),
     " measured facts for models trained ", mf$trained_on, "\n", sep = "")

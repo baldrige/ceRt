@@ -333,10 +333,13 @@ sec_models <- sprintf('
 
 sec_data <- sprintf('
   <h2>What the models learned from</h2>
-  <p>%s Terms of the Court&rsquo;s own docket records, from the Term that began in October %d through the one that began in October %d: <b>%s paid petitions</b>, of which <b>%s were granted</b> and heard. A petition counts as a success only if the Court took the case in full. One that was denied, dismissed, or sent back with a GVR counts as a no. Only a petition the Court had not yet acted on is left out, because it is neither a yes nor a no.</p>
+  <p>%s Terms of the Court&rsquo;s own docket records, from the Term that began in October %d through the one that began in October %d: <b>%s paid petitions</b>, of which <b>%s were granted</b> and heard. A petition counts as a success only if the Court took the case in full. One that was denied, dismissed, or sent back with a GVR counts as a no. Only a petition the Court had not yet acted on is left out, because it is neither a yes nor a no.%s</p>
   <p>One rule matters more than any other: the models may see only what was on the docket <i>before</i> the Court acted. A response filed the week after a grant says nothing useful about predicting that grant, and letting it in would make the model look far better than it is. Every docket signal is measured strictly before the decision date.</p>
 ', Terms_w, fact(MF, "terms.first"), fact(MF, "terms.last"),
-   Fi("baseline.n"), Fi("baseline.n_pos"))
+   Fi("baseline.n"), Fi("baseline.n_pos"),
+   if (fact(MF, "terms.panel.last") < fact(MF, "terms.last"))
+     sprintf(" Those counts are for the at-filing estimate. The two at-conference estimates learned from the Terms through the one that began in October %d; adding the newest Term did not improve them.",
+             fact(MF, "terms.panel.last")) else "")
 
 sec_method <- sprintf('
   <h2>How the estimate is made</h2>
