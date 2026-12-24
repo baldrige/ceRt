@@ -1,7 +1,36 @@
 # Test: train the cert model on recent Terms too?
 
-Status: **rule fixed 2026-12-24, before any OT2026 outcome was looked at.**
-Nothing here is used by the live forecast.
+Status: **done, 2026-12-24. Baseline model: recommend refreshed + OT2025. At-risk
+model: no change.** The rule was committed before any OT2026 outcome was looked
+at. Nothing here is used by the live forecast.
+
+## Result
+
+Change in log loss from the current training data (lower is better), 95% interval:
+
+| | Baseline (at filing) | At-risk (at conference) |
+|---|---|---|
+| OT2026, refreshed | -0.0003 [-0.0011, +0.0004] | +0.0007 [-0.0006, +0.0021] |
+| OT2026, refreshed + OT2025 | **-0.0013** [-0.0028, +0.0002] | **+0.0023** [-0.0010, +0.0061] |
+| Backtest, latest Term added | **-0.0013** [-0.0023, -0.0005] | -0.0021 [-0.0045, +0.0003] |
+| Rule | refreshed + OT2025 | no change |
+
+- **Baseline**: from 0.0703 to 0.0691 on OT2026, about 2%. The latest Term
+  helped in all six backtest Terms. The OT2026 interval alone includes zero.
+- **At-risk**: the latest Term helped in five of six backtest Terms, but not in
+  OT2025, and OT2025's data made OT2026 worse. Neither OT2026 change is clear of zero.
+- **It does not cure the forecast running high.** The extra Term moved OT2025's
+  expected grants only from 75.3 to 74.9 (actual 44). In OT2026 so far the
+  baseline expects 20.0 against 13 granted, and 20.2 before.
+- OT2026: 415 paid petitions decided, 13 granted, 376 pending. Its AP (0.74) is far
+  above a full Term's (about 0.30) because early grants are mostly the federal
+  government's petitions; petitions decided by 24 December in OT2020-23 give
+  0.38-0.62 with 9-13 grants. Not leakage: the baseline sees nothing after filing.
+
+If adopted: `train_cert_model.R` must read the two snapshots without renaming them
+`ot_*`, and all the models share `counsel_index.rds`, so refreshing it for the
+baseline would also reach the at-risk model unless that is handled. This test
+gave each version its own index. Full output: `data-raw/recent_terms_test/`.
 
 ## Question
 

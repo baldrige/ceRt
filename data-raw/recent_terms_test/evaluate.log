@@ -1,0 +1,39 @@
+ref: 333 paid, 8 pending, cues read 98%, word count 79%
+t25: 1432 paid, 38 pending, cues read 98%, word count 93%
+t26: 791 paid, 376 pending, cues read 97%, word count 83%
+shipped corpus: cues read 88%, word count 76%
+late outcomes filled in: 325 
+
+=== baseline, test 1: OT2026 ===
+             version   n granted expected logloss   change     lo95    hi95      ap     auc
+1            current 415      13     20.2 0.07033  0.00000  0.00000 0.00000 0.74135 0.96269
+2          refreshed 415      13     20.4 0.07004 -0.00029 -0.00106 0.00043 0.74009 0.96326
+3 refreshed + OT2025 415      13     20.0 0.06908 -0.00125 -0.00278 0.00024 0.74674 0.96230
+
+=== baseline, test 2: does the latest Term help? ===
+  term    n granted expected_without expected_with   change
+1 2020 1828      70             96.0          88.2 -0.00179
+2 2021 1608      61             75.9          72.7 -0.00218
+3 2022 1251      62             63.4          61.8 -0.00062
+4 2023 1374      69             76.8          77.3 -0.00109
+5 2024 1290      63             68.7          67.7 -0.00163
+6 2025 1394      44             75.3          74.9 -0.00033
+pooled log loss change -0.00133 [-0.00227, -0.00047]
+RULE, baseline: refreshed + OT2025
+
+=== at-risk, test 1: OT2026 ===
+             version   n granted expected logloss  change     lo95    hi95      ap     auc
+1            current 464      23     27.5 0.08511 0.00000  0.00000 0.00000 0.83568 0.97151
+2          refreshed 464      23     27.0 0.08581 0.00070 -0.00059 0.00212 0.84027 0.97210
+3 refreshed + OT2025 464      23     25.9 0.08742 0.00231 -0.00097 0.00609 0.83346 0.97180
+
+=== at-risk, test 2: does the latest Term help? ===
+  term    n granted expected_without expected_with   change
+1 2020 2402     175            178.9         188.0 -0.00773
+2 2021 2299     155            184.8         174.0 -0.00496
+3 2022 1784     161            156.5         153.0 -0.00047
+4 2023 2006     156            207.4         206.3 -0.00189
+5 2024 1915     170            183.3         175.6 -0.00091
+6 2025 2009     134            152.9         154.5  0.00535
+pooled log loss change -0.00206 [-0.00447, 0.00034]
+RULE, at-risk: no change
