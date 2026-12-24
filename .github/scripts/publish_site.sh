@@ -129,23 +129,40 @@ git commit -m "$MSG"
 # Resolve a conflict in the derived caches by unioning them. Returns non-zero if
 # anything is still unmerged afterwards, which means the conflict was somewhere
 # this script has no business deciding.
+#
+# On a key both sides hold, this run's entry wins ONLY IF THIS RUN CHANGED IT.
+# Each job starts from a checkout of gh-pages and carries every key it did not
+# touch along unchanged, so "ours wins" on its own also puts back the old value
+# of every key the other job has just updated. On 2026-12-24 a conferences run
+# landed 80 seconds after a re-render of OT2017-24 and reverted 49,567 of its
+# hashes in cases/.manifest.json that way. The pages were right, but the record
+# of them was not: they would all have been rendered again, and going back to the
+# earlier inputs would have matched the old hash and skipped them. So compare
+# with :1, the gh-pages this run started from.
 resolve_derived() {
-  local f ours theirs ok=1
+  local f base ours theirs ok=1
   for f in $DERIVED; do
     git ls-files -u -- "$f" | grep -q . || continue
-    ours=$(mktemp); theirs=$(mktemp)
+    base=$(mktemp); ours=$(mktemp); theirs=$(mktemp)
     # During a rebase the stages invert relative to intuition: :2 is the
     # upstream tip already on gh-pages, :3 is the commit being replayed (ours).
+    # :1 is their common base, absent when both sides added the file: then every
+    # entry of ours counts as changed.
+    git show ":1:$f" > "$base"   2>/dev/null || echo '{}' > "$base"
     git show ":3:$f" > "$ours"   2>/dev/null || echo '{}' > "$ours"
     git show ":2:$f" > "$theirs" 2>/dev/null || echo '{}' > "$theirs"
-    # `*` merges right into left, so our freshly-rendered entries win per key.
-    if jq -s '.[0] * .[1]' "$theirs" "$ours" > "$f"; then
+    # `*` merges right into left, so the entries we keep from ours win per key.
+    # We keep the ones this run changed, and any that upstream does not hold.
+    if jq -s '.[0] as $base | .[1] as $theirs | .[2] as $ours
+              | $theirs * ($ours | with_entries(select(.key as $k
+                  | ($theirs | has($k) | not) or $base[$k] != .value)))' \
+         "$base" "$theirs" "$ours" > "$f"; then
       git add "$f"
       echo "  resolved $f by union ($(jq 'length' "$f") keys)"
     else
       echo "  jq failed on $f" >&2; ok=0
     fi
-    rm -f "$ours" "$theirs"
+    rm -f "$base" "$ours" "$theirs"
   done
 
   # ---- the shared leaf stylesheet --------------------------------------------
