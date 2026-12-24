@@ -27,10 +27,9 @@ Change in log loss from the current training data (lower is better), 95% interva
   government's petitions; petitions decided by 24 December in OT2020-23 give
   0.38-0.62 with 9-13 grants. Not leakage: the baseline sees nothing after filing.
 
-If adopted: `train_cert_model.R` must read the two snapshots without renaming them
-`ot_*`, and all the models share `counsel_index.rds`, so refreshing it for the
-baseline would also reach the at-risk model unless that is handled. This test
-gave each version its own index. Full output: `data-raw/recent_terms_test/`.
+If adopted: `train_cert_model.R` must read the two files without renaming them
+`ot_*`. (An earlier version of this note said a refreshed counsel index would also
+reach the at-risk model. It does not: that model has no counsel feature.) Full output: `data-raw/recent_terms_test/`.
 
 ## Question
 
