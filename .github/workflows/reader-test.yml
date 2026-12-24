@@ -1,0 +1,55 @@
+name: Petition reader test (branch only)
+
+# Downloads petition texts for docs/petition-readers-test.md. Runs on a push to
+# the test branch that changes this file; writes only artifacts, never main or
+# gh-pages, and is not meant to be merged.
+
+on:
+  push:
+    branches: [test/petition-readers]
+    paths: [".github/workflows/reader-test.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        term: ["2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "closed2025", "refresh"]
+    env:
+      R_PACKAGES: |
+        any::gt
+        any::gtExtras
+        any::tidyverse
+        any::httr2
+        any::jsonlite
+        any::pdftools
+        any::tesseract
+        any::htmltools
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/r-prep
+        with:
+          system-deps: "true"
+      - uses: r-lib/actions/setup-r@v2
+        timeout-minutes: 30
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        timeout-minutes: 30
+        with:
+          packages: ${{ env.R_PACKAGES }}
+      - name: Fetch and read
+        env:
+          TERM_YEAR: ${{ matrix.term }}
+        run: Rscript .github/scripts/reader_test/fetch_text.R
+      - uses: actions/upload-artifact@v4
+        with:
+          name: texts-${{ matrix.term }}
+          path: texts.rds
+          retention-days: 14
