@@ -459,7 +459,8 @@ The word count comes from `data-raw/word_counts.json` (`R/word_count.R`,
 built by `enrich-word-counts.yml`): the "Certificate of Word Count" the Clerk
 dockets beside the petition for 91–94% of paid filers, or — for the Solicitor
 General, who dockets none — the certification inside its proof of service.
-Scanned certificates are OCR'd. Coverage is 79% of the paid, labelled training
+Scanned certificates are OCR'd (at 300 and 200 dpi, and only a number two
+passes agree on is kept; see the note below the table). Coverage is 79% of the paid, labelled training
 rows; the remainder (`unknown`, grant rate 3.5%, about the base) has no
 certificate link in the archive or a certificate that states no number. The
 gradient is steep and monotone up to the cap:
@@ -470,6 +471,22 @@ gradient is steep and monotone up to the cap:
 | 3,000 – 6,000 | 2,783 | 1.7% |
 | 6,000 – 9,000 | 5,188 | 6.8% |
 | over 9,000 | 129 | 2.3% |
+
+**Corrected 2026-12-25; the weights and the table above predate it.** Two
+faults. The parser dropped the thousands digit where the separator was damaged
+("8, 796 words" held as 796). And no live job installed the `tesseract` package,
+so a scanned certificate read as blank every night: 162 of OT2026's 791 paid
+petitions had no count, about 100 of them scans, and `unknown` scores well above
+the short bands, so their forecasts ran high. In the committed file 191 counts
+were corrected and 259 blanks filled. Entries with `v: 2` were read by the
+corrected parser; `by: "hand"` marks a handwritten or faint number read by eye.
+
+Log loss with the same weights, then retrained: OT2026 (415 decided) 0.0690 as
+it was, 0.0714 corrected, 0.0721 retrained; out-of-time OT2019–25 (10,223)
+0.12876, 0.12887, 0.12884. No difference is distinguishable from zero. The
+counts were corrected because they were wrong; the model was not retrained.
+Whether the petition itself is a scan was tried as a feature the same day and
+added nothing (out-of-time 0.12878 against 0.12876).
 
 A text-length flag (under 40k characters of the petition PDF's text) was
 tried first and worked, but the PDF's length counts the appendix whenever it

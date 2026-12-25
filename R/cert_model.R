@@ -741,6 +741,27 @@ load_word_counts <- function(path = WORD_COUNTS_PATH) {
            integer(1), USE.NAMES = FALSE))
 }
 
+# The counts in a site cache ({dashboards,conferences}/word_counts_cache.json).
+# A count is one integer or nothing: an empty download was once written as
+# {"words": {}}, and as.integer() on that is length 0, which cost a daily its
+# docket pages (2026-09-14) and a conference report its cues (2026-09-16).
+#
+# An entry under 1,000 words with no `v` was read by the parser that dropped the
+# thousands digit ("8, 796 words" as 796; word_count_suspect() in word_count.R),
+# so it is not used: the committed file holds the corrected number, and the
+# caches are laid over that file.
+site_word_counts <- function(path) {
+  none <- tibble(dkt = character(), words = integer())
+  if (!file.exists(path)) return(none)
+  j <- tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(e) NULL)
+  if (!length(j)) return(none)
+  tibble(dkt = names(j), words = vapply(j, function(s) {
+    v <- if (is.list(s)) s$words else NULL
+    v <- if (is.list(v) || length(v) != 1L) NA_integer_ else suppressWarnings(as.integer(v))
+    if (!is.na(v) && v < 1000L && is.null(s$v)) NA_integer_ else v
+  }, integer(1), USE.NAMES = FALSE))
+}
+
 # Merge resolved counts into a petition-signals map (docket -> named list), as
 # `words`, so score_case(signals = ) sees one entry per docket. Dockets not in
 # the map get a fresh entry holding only the count.

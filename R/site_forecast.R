@@ -206,15 +206,7 @@ pending_signals_map <- function(site_dir) {
   # once scored without them (see attach_word_counts()).
   m <- attach_word_counts(m, load_word_counts())
   for (wp in file.path(site_dir, c("dashboards", "conferences"), "word_counts_cache.json")) {
-    if (!file.exists(wp)) next
-    w <- tryCatch(jsonlite::fromJSON(wp, simplifyVector = FALSE), error = function(e) NULL)
-    if (!length(w)) next
-    m <- attach_word_counts(m, data.frame(
-      dkt = names(w),
-      words = vapply(w, function(s) {
-        v <- if (is.list(s)) s$words else NULL
-        if (is.list(v) || length(v) != 1L) NA_integer_ else suppressWarnings(as.integer(v))
-      }, integer(1), USE.NAMES = FALSE), stringsAsFactors = FALSE))
+    m <- attach_word_counts(m, site_word_counts(wp))
   }
   m
 }
