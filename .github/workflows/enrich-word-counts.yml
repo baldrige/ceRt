@@ -32,11 +32,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
+      # One thread per page: tesseract's own threads make OCR several times slower.
+      OMP_THREAD_LIMIT: "1"
       R_PACKAGES: |
         any::tidyverse
         any::httr2
         any::jsonlite
         any::pdftools
+        any::tesseract
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/r-prep

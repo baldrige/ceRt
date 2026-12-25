@@ -246,6 +246,8 @@ jobs:
     # night's refresh was thrown away unpublished. A normal run is ~25 min.
     timeout-minutes: 120
     env:
+      # One thread per page: tesseract's own threads make OCR several times slower.
+      OMP_THREAD_LIMIT: "1"
       R_PACKAGES: |
         any::gt
         any::gtExtras
@@ -253,6 +255,7 @@ jobs:
         any::httr2
         any::jsonlite
         any::pdftools
+        any::tesseract
         any::htmltools
         any::nnet
     steps:
