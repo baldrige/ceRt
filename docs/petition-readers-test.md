@@ -20,6 +20,23 @@ On petitions outside that cache: a random sample, outcomes hidden, read by hand
 for whether the petition argues a split and whether it reports a dissent below.
 Old and new readers are compared with that reading.
 
+**Result (recorded before any forecast result).** 3,140 petitions outside the cache,
+from OT2024, OT2025 and OT2026.
+
+- Split: the new reader finds about 164 more and drops 1 (an intra-circuit conflict,
+  correctly). Of 30 gains read, about 29 were right.
+- Dissent below: the first version found 119 more. Of 30 read, about 5 were wrong,
+  mostly another case's dissent. The rule was tightened for that without looking at
+  outcomes and now keeps 111; 2 or 3 of the 27 or so read gains it keeps still look
+  wrong. It drops 4 the old reader had, all "affirmed by an equally divided court".
+- Still missed: in 40 random petitions where neither reader finds a split, 2 or 3
+  argue one ("conflicts with this Court's and other circuits' precedent"); in 40
+  where neither finds a dissent, 2 had one described without an appendix cite.
+- 5 petitions have almost no body text after the front matter is cut off. Left alone.
+
+The sample that prompted the tightening is not a clean test of the tightened rule.
+The readers are frozen from here.
+
 ## Versions
 
 | Version | Inputs (training and scoring) | Weights |
