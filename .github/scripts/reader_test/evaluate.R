@@ -3,6 +3,7 @@
 #   TABLES  corpus, panel and OT2026 tables as assembled with the old readings
 #   TEXTS   texts*.rds from reader-test.yml (and texts-26.rds)
 #   SIG26, WC26  the site's OT2026 caches (old readings)
+#   OLD_WC  R/word_count.R as on main (the old parser)
 #   CHECK=1 coverage and changes only: no outcome is printed
 suppressPackageStartupMessages({library(tidyverse); library(jsonlite); library(nnet)})
 source("R/cert_funnel.R"); source("R/petition_signals.R"); source("R/word_count.R"); source("R/cert_model.R")
@@ -25,7 +26,13 @@ oldW <- read_j("data-raw/word_counts.json"); w26 <- read_j(E("WC26")); oldW[setd
 # used to fail is not what is being tested... except a scan, which was reached.
 newS <- oldS; k <- intersect(names(new), names(oldS)); newS[k] <- new[k]
 ce <- filter(texts, kind == "cert"); newW <- oldW
-for (i in seq_len(nrow(ce))) newW[[ce$dkt[i]]] <- list(words = parse_word_count(ce$text[i]), v = 2L)
+# Likewise a count: where the old cache has none but the old parser reads the
+# fresh copy, the gain is the download's, not the reader's, and is left out.
+OLD <- new.env(); sys.source(E("OLD_WC"), OLD); skipped <- 0L
+for (i in seq_len(nrow(ce))) { d <- ce$dkt[i]
+  if (is.na(word_count_of(oldW[[d]])) && !is.na(OLD$parse_word_count(ce$text[i]))) { skipped <- skipped + 1L; next }
+  newW[[d]] <- list(words = parse_word_count(ce$text[i]), v = 2L) }
+cat("counts gained only by a fresh download, left out:", skipped, "\n")
 f <- function(x, n) { p <- file.path(tempdir(), n); write_json(x, p, auto_unbox = TRUE, na = "null"); p }
 RD <- list(old = list(sig = load_petition_signals(f(oldS, "os.json")), wc = load_word_counts(f(oldW, "ow.json"))),
            new = list(sig = load_petition_signals(f(newS, "ns.json")), wc = load_word_counts(f(newW, "nw.json"))))

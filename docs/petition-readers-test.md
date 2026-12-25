@@ -37,6 +37,12 @@ from OT2024, OT2025 and OT2026.
 The sample that prompted the tightening is not a clean test of the tightened rule.
 The readers are frozen from here.
 
+## Amendment, before any forecast result
+
+The site's caches hold blank word counts where a download failed (about 100 of 791
+OT2026 paid petitions). A fresh copy fills them, but the old parser reads nearly all
+of those too, so the gain is not the reader's. Such counts stay blank in every version.
+
 ## Versions
 
 | Version | Inputs (training and scoring) | Weights |
