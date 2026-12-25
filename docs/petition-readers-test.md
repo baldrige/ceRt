@@ -1,6 +1,6 @@
 # Test: does reading petitions correctly, and retraining, improve the forecast?
 
-Status: **planned, 2026-12-24.** The rule below was committed before any result.
+Status: **done, 2026-12-24: not adopted.** The rule below was committed before any result.
 Nothing here is used by the live forecast.
 
 ## What was wrong
@@ -68,3 +68,26 @@ required, since this corrects data; intervals are reported.
 All the models read the same readings, so they must move together. The other models
 are retrained with it unless one is worse than current out-of-time with a 95%
 interval clear of zero; in that case recommend nothing until that is understood.
+
+## Result
+
+Log loss, and the change from current with a 95% interval (petitions resampled).
+Lower is better.
+
+| Model, test | n | current | fixed only | fixed + retrained | change, retrained |
+|---|---|---|---|---|---|
+| baseline, OT2026 | 415 | 0.06903 | 0.06831 | 0.06719 | -0.00184 (-0.00532 to 0.00099) |
+| **baseline, out-of-time** | 10,223 | 0.12876 | 0.12939 | 0.12897 | **+0.00021** (-0.00063 to 0.00099) |
+| at-risk, OT2026 | 464 | 0.08505 | 0.08406 | 0.08373 | -0.00131 (-0.00370 to 0.00069) |
+| at-risk, out-of-time | 11,767 | 0.19970 | 0.19979 | 0.19947 | -0.00023 (-0.00168 to 0.00111) |
+| GVR, out-of-time | 11,767 | 0.16727 | 0.16730 | 0.16724 | -0.00003 (-0.00008 to 0.00001) |
+| per-conference grant, out-of-time | 11,716 | 0.09136 | 0.09136 | 0.09135 | -0.00001 |
+| per-conference GVR, out-of-time | 11,716 | 0.06819 | 0.06817 | 0.06812 | -0.00007 (-0.00017 to 0.00001) |
+
+The baseline had to be lower on both tests and is lower on one. **By the rule: no
+change.** No other model is worse with an interval clear of zero. Baseline by Term,
+out-of-time: worse in OT2019-21 and OT2023, better in OT2022, OT2024 and OT2025.
+
+The differences are all small and none of the baseline's is distinguishable from
+zero. The corrected readings are more accurate; they do not make a measurably better
+forecast. Full figures: `data-raw/reader_test/results.csv`.
