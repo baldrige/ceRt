@@ -216,7 +216,7 @@ RX_OWN_APPENDIX <- str_c(
   "\\b\\d{1,3}a\\b|(?i)(\\bpet\\.?\\s*|\\bpetition\\s+)app(endix|x)?\\.?,?\\s*(at\\s+)?\\d{1,3}\\b|",
   "(?i)(?<!\\w\\.\\s)\\bapp(endix|x)?\\.?,?\\s*(infra,?\\s*)?(at\\s+|p\\.\\s*)?\\d{1,3}\\b")
 RX_NOT_BELOW <- str_c(
-  "(?i)\\b(without|no)\\s+(\\w+\\s+){0,2}dissent",
+  "(?i)\\b(without|no)\\s+(\\w+\\s+){0,2}dissent|(?i)\\bwould\\s+have\\s+dissent",
   "|(?i)\\bJustices?\\s+(Alito|Thomas|Scalia|Sotomayor|Kagan|Gorsuch|Kavanaugh|Barrett|Jackson|Breyer|Ginsburg|",
   "Souter|Stevens|Kennedy|O.Connor|Rehnquist|Brennan|Marshall|Blackmun|White|Powell|Stewart|Harlan|Douglas|",
   "Black|Frankfurter|Holmes|Brandeis|Burger|Roberts|Cardozo)\\b|(?i)\\bU\\.\\s*S\\.\\s+(at\\s+)?\\d|(?i)\\bS\\.\\s*Ct\\.")
@@ -225,10 +225,15 @@ RX_DIVIDED_BELOW <- str_c(
   "((three-judge|en\\s+banc|\\w+\\s+Circuit|[\\w.]+\\s+Circuit|circuit)\\s+)?(panel|decision|opinion|court\\s+of\\s+appeals|[\\w.]+\\s+Circuit|[\\w]+\\s+Supreme\\s+Court)\\b",
   "|(?i)\\bover\\s+(the\\s+)?(\\w+\\s+){0,2}(dissents?|dissenting\\s+(votes?|opinions?))\\b",
   "|(?i)\\bover\\s+(the\\s+)?(partial\\s+)?dissents?\\s+(of|by|from)\\b")
+RX_OTHER_CASE <- "\\b\\d+\\s+(F\\.\\s?(2d|3d|4th|App)|U\\.\\s?S\\.(?!\\s?C)|S\\.\\s?Ct\\.|P\\.\\s?[23]d|[NS]\\.\\s?[EW]\\.\\s?[23]d|So\\.\\s?[23]d|A\\.\\s?[23]d)"
 # "An equally divided Court" is this Court's affirmance without opinion.
-RX_EQUALLY_DIVIDED <- "(?i)\\bequally[- ]divided\\b"
+RX_EQUALLY_DIVIDED <- "(?i)\\b(equally|evenly)[- ]divided\\b"
 dissent_told <- function(text) {
-  if (str_detect(text, RX_DIVIDED_BELOW)) return(TRUE)
+  # "In United States v. Bryan, 159 F.4th 1274 (11th Cir. 2025), a divided
+  # Eleventh Circuit rejected ..." is another case's division.
+  div <- str_locate_all(text, RX_DIVIDED_BELOW)[[1]]
+  if (nrow(div) && any(!str_detect(str_sub(text, pmax(1L, div[, 1] - 90L), div[, 1]), RX_OTHER_CASE)))
+    return(TRUE)
   loc <- str_locate_all(text, RX_DISSENT_TOLD)[[1]]
   if (!nrow(loc)) return(FALSE)
   # The appendix cite follows the sentence that reports the dissent, or sits
@@ -236,7 +241,9 @@ dissent_told <- function(text) {
   after <- str_sub(text, loc[, 1], loc[, 2] + 130L)
   near <- str_sub(text, pmax(1L, loc[, 1] - 90L), loc[, 2] + 40L)
   own <- str_detect(after, RX_OWN_APPENDIX)
-  any(own & !str_detect(near, RX_NOT_BELOW))
+  # A citation that closes the sentence before is not this dissent's case.
+  same <- str_remove(near, "^.*\\)\\.\\s+(?=[A-Z])")
+  any(own & !str_detect(near, RX_NOT_BELOW) & !str_detect(same, RX_OTHER_CASE))
 }
 
 # ---- v3: what the petition asks for -------------------------------------------
