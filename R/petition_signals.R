@@ -468,15 +468,41 @@ text_layer_usable <- function(pages) {
   tok <- str_split(txt, " ")[[1]]
   mean(str_detect(tok, "^[A-Za-z]{1,2}$")) < 0.4
 }
-read_petition_pdf <- function(path) {
-  pages <- tryCatch(suppressWarnings(pdf_text(path)), error = function(e) character())
-  if (text_layer_usable(pages) || !requireNamespace("tesseract", quietly = TRUE))
-    return(paste(pages, collapse = "\n"))
-  np <- tryCatch(pdf_info(path)$pages, error = function(e) 0L)
-  ocr <- vapply(seq_len(min(np, PETITION_OCR_MAX_PAGES)), function(i) tryCatch(
-    suppressMessages(suppressWarnings(
-      pdftools::pdf_ocr_text(path, pages = i, dpi = PETITION_OCR_DPI))),
-    error = function(e) ""), "")
+# Each PDF is opened in a child process, for two reasons met on 2026-12-24.
+# Poppler can hang on a file rather than fail (23-11, on Windows), which no
+# tryCatch() ends; and tesseract starts one thread per core, so a few at once
+# take minutes a page unless OMP_THREAD_LIMIT is set before the library loads.
+# A hang costs the time limit and reads as a PDF with no text.
+in_child <- function(fun, args, secs) tryCatch(
+  callr::r(fun, args = args, timeout = secs, stderr = NULL, stdout = NULL,
+           env = c(callr::rcmd_safe_env(), OMP_THREAD_LIMIT = "1")),
+  error = function(e) NULL)
+read_petition_pdf <- function(path, text_secs = 60, ocr_secs = 900) {
+  if (!requireNamespace("callr", quietly = TRUE)) {
+    warning("read_petition_pdf(): package 'callr' is missing; reading without a time limit or OCR")
+    return(tryCatch(paste(suppressWarnings(pdf_text(path)), collapse = "\n"), error = function(e) ""))
+  }
+  path <- normalizePath(path, winslash = "/")
+  t0 <- Sys.time()
+  pages <- in_child(function(p) tryCatch(suppressWarnings(pdftools::pdf_text(p)),
+                                         error = function(e) character()), list(path), text_secs)
+  if (is.null(pages) && difftime(Sys.time(), t0, units = "secs") >= text_secs) return("")
+  pages <- pages %||% character()
+  if (text_layer_usable(pages)) return(paste(pages, collapse = "\n"))
+  # One file per page, so a time limit keeps the pages already read.
+  d <- tempfile("ocr"); dir.create(d); on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  in_child(function(p, d, max_pages, dpi) {
+    for (i in seq_len(min(pdftools::pdf_info(p)$pages, max_pages))) {
+      img <- file.path(d, "page.png")
+      txt <- tryCatch({
+        pdftools::pdf_convert(p, format = "png", pages = i, dpi = dpi, filenames = img, verbose = FALSE)
+        tesseract::ocr(img)
+      }, error = function(e) "")
+      writeLines(enc2utf8(txt), file.path(d, sprintf("%04d.txt", i)), useBytes = TRUE)
+    }
+  }, list(path, d, PETITION_OCR_MAX_PAGES, PETITION_OCR_DPI), ocr_secs)
+  ocr <- vapply(sort(list.files(d, "\\.txt$", full.names = TRUE)), function(f)
+    paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), "", USE.NAMES = FALSE)
   if (text_layer_usable(ocr)) paste(ocr, collapse = "\n") else paste(pages, collapse = "\n")
 }
 fetch_petition_text <- function(url) {
