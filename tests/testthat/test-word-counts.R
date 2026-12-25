@@ -28,6 +28,15 @@ test_that("brackets, spelled-out numbers and word limits are read for what they 
   expect_identical(parse_word_count("(A25-0831) contains . 3,710 \u2014 words, including"), 3710L)
   expect_identical(parse_word_count("the petition word count is 1062, the body"), 1062L)
   expect_identical(parse_word_count("under the 9,000 word limit, as it contains 4577 words, excluding"), 4577L)
+  expect_identical(parse_word_count("are within the 9,000-word word limit, of 6,419 words (not including"), 6419L)
+  expect_identical(parse_word_count("according to the Word 2007 word count tool, the Petition consists of 5,678 words, including"), 5678L)
+  expect_true(is.na(parse_word_count("complies with the rule, which limits a petition for review to 9.000 words.")))
+  expect_identical(parse_word_count("contains fewer than 9000 words (the maximum allowed by Rule 33.1(g)(i)), that is, no more than 6801 words"), 6801L)
+  expect_identical(parse_word_count("in that it contains 4,196 total words which is less than 9,000 words."), 4196L)
+  expect_identical(parse_word_count("Although the limit is 9,000 words, the pertinent portions contain just 3,492, as affirmed"), 3492L)
+  expect_true(is.na(parse_word_count("In no event may the text of the petition exceed 9000 words.")))
+  expect_true(is.na(parse_word_count("prepared on a computer using a Word 2016Word processing system")))
+  expect_identical(parse_word_count("using a Word 2016Word processing system. The total number of words in the brief, inclusive of footnotes and exclusive of pages containing the table of contents, is 1785. Dated"), 1785L)
   expect_true(is.na(parse_word_count("the petition falls below the 9,000 word limit")))
   expect_true(is.na(parse_word_count("the document contains 0,452 words, excluding")))
 })
@@ -48,6 +57,9 @@ test_that("only a short count from the old parser is fetched again", {
   expect_false(word_count_suspect(list(words = 796L, chars = 900L, v = 2L)))
   expect_false(word_count_suspect(list(words = 8796L, chars = 900L)))
   expect_false(word_count_suspect(NULL))
+  expect_true(word_count_suspect(list(words = 9000L, chars = 900L, v = 2L)))
+  expect_true(word_count_suspect(list(words = 1746L, chars = 900L)))
+  expect_false(word_count_suspect(list(words = 9000L, chars = 900L, v = 3L)))
 })
 
 test_that("a failed download leaves the cache alone; an unreadable scan is recorded blank", {
@@ -60,7 +72,7 @@ test_that("a failed download leaves the cache alone; an unreadable scan is recor
   j <- fromJSON(p, simplifyDataFrame = FALSE)
   expect_identical(j[["26-1"]]$words, 796L)      # kept, still suspect, tried again next run
   expect_null(j[["26-1"]]$v)
-  expect_identical(j[["26-4"]]$v, 2L)
+  expect_identical(j[["26-4"]]$v, WC$WORD_COUNT_VERSION)
 })
 
 test_that("scans that cannot be read do not look like throttling", {
@@ -78,4 +90,9 @@ test_that("a suspect or malformed site count does not override the committed one
   m <- attach_word_counts(list("26-1" = list(words = 7764L)), site_word_counts(p))
   expect_identical(m[["26-1"]]$words, 7764L)
   expect_identical(nrow(site_word_counts(tempfile())), 0L)
+  # The two copies of the rule agree.
+  e <- expand.grid(words = c(764L, 1746L, 2007L, 5000L, 9000L), v = 1:3)
+  j <- setNames(lapply(seq_len(nrow(e)), function(i) list(words = e$words[i], v = e$v[i])), paste0("26-", seq_len(nrow(e))))
+  write_json(j, p, auto_unbox = TRUE)
+  expect_identical(is.na(site_word_counts(p)$words), unname(vapply(j, word_count_suspect, logical(1))))
 })

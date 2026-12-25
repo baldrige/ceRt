@@ -77,11 +77,16 @@ RX_WORD_COUNT_TIGHT <- "(?i)(?:^|[a-z]{2})(\\d{1,2}[,.;:]\\d{3}|\\d{3,5})words?"
 # is 1062"; "falls below the 9,000 word limit" (26-719, held as 9,000).
 .tidy_count_text <- function(t) {
   t |>
-    str_remove_all("(?i)\\b\\d[\\d,. ]*[\\s-]*words?[\\s-]+(limit|maximum|cap)\\w*") |>
+    str_remove_all("(?i)\\bword(\\s*perfect)?\\s+(19|20)\\d\\d(?!\\d)") |>
+    str_remove_all("(?i)\\(?\\b\\d[\\d,. ]*\\)?[\\s-]*words?([\\s-]+words?)*[\\s-]+(limit|maximum|cap)\\w*") |>
+    str_remove_all("(?i)\\b(limits?|limited|exceed|(?<!no )(less|fewer) than)\\b[^.;]{0,50}?\\b9[,.]?000\\s+words?\\b") |>
     str_replace_all("[\\[(]\\s*(\\d{1,2}[,. ]*\\d{3})\\s*[\\])](?=\\s*words?\\b)", "\\1") |>
+    str_replace_all("(?i)\\b(contain|comprise)s?\\s+just\\s+(\\d{1,2},?\\d{3})\\b(?!\\s*words?\\b)", "contains \\2 words") |>
+    str_replace_all("(?i)(\\d)\\s+(total|countable)\\s+(?=words\\b)", "\\1 ") |>
     str_replace_all("(?i)(\\d)\\s*\\([a-z][a-z ,-]{5,70}\\)\\s*(?=words?\\b)", "\\1 ") |>
     str_replace_all("(?i)(\\d)\\s*[.,_\u2014\u2013-]+\\s*(?=words?\\b)", "\\1 ") |>
     str_replace_all("(?i)\\bword\\s+count\\s*(?:is|of|:)\\s*(?:about\\s+|approximately\\s+)?(\\d{1,2},?\\d{3})\\b(?!\\s*words?\\b)", "contains \\1 words") |>
+    str_replace_all("(?i)\\btotal\\s+number\\s+of\\s+words\\b.{0,330}?\\bis\\s*:?\\s*(\\d{4}|\\d{1,2},\\d{3})\\b(?!\\s*words?\\b)", "contains \\1 words") |>
     str_replace_all("(?i)\\bnumber\\s+of\\s+words\\s+(?:in|contained\\s+in)\\s+[a-z ]{3,60}?\\s+is\\s*:?\\s*(\\d{1,2},?\\d{3})\\b(?!\\s*words?\\b)", "contains \\1 words")
 }
 parse_word_count <- function(text) {
@@ -183,10 +188,16 @@ warn_no_ocr <- function() if (!requireNamespace("tesseract", quietly = TRUE))
 # An entry the pre-2026-12-24 parser cached at under 1,000 words may be the tail
 # of a longer number (see RX_WORD_COUNT_SPLIT), and carries no `v`; it is
 # fetched again, once.
-WORD_COUNT_VERSION <- 2L
+#
+# v3 (2026-12-25): "contains fewer than 9000 words (...), that is, no more than
+# 6801 words" was read as 9,000, and a certificate citing 28 U.S.C. 1746 or
+# naming "Word 2007" as that number. Entries at such a number are fetched again,
+# once. site_word_counts() in cert_model.R applies the same rule.
+WORD_COUNT_VERSION <- 3L
 word_count_suspect <- function(entry) {
   w <- word_count_of(entry)
-  !is.na(w) && w < 1000L && !isTRUE((entry$v %||% 1L) >= WORD_COUNT_VERSION)
+  v <- as.integer(entry$v %||% 1L)
+  !is.na(w) && ((v < 2L && w < 1000L) || (v < 3L && w %in% c(9000L, 1746L, 2000:2030)))
 }
 resolve_word_counts <- function(dkts, urls, cache_path, max_new = 0L, pace = 0.75,
                                 retry_unparsed = FALSE, max_consecutive_empty = 10L) {

@@ -488,6 +488,12 @@ counts were corrected because they were wrong; the model was not retrained.
 Whether the petition itself is a scan was tried as a feature the same day and
 added nothing (out-of-time 0.12878 against 0.12876).
 
+A second pass that day re-read all 12,546 certificates from the text layer and by
+OCR: 79 more counts corrected (the 9,000 limit, "Word 2016" or a misread digit
+taken for the count), 6 filled, 10 blanked where only a limit is stated. Whether
+the *certificate* is a scan added nothing either (out-of-time 0.12892 against
+0.12886; `docs/certificate-scans-test.md` on branch `test/certificate-scans`).
+
 A text-length flag (under 40k characters of the petition PDF's text) was
 tried first and worked, but the PDF's length counts the appendix whenever it
 is bound into the same file — 2 petitions in 7, and itself a grant-correlated
