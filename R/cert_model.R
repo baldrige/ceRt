@@ -749,7 +749,8 @@ load_word_counts <- function(path = WORD_COUNTS_PATH) {
 # An entry under 1,000 words with no `v` was read by the parser that dropped the
 # thousands digit ("8, 796 words" as 796; word_count_suspect() in word_count.R),
 # so it is not used: the committed file holds the corrected number, and the
-# caches are laid over that file.
+# caches are laid over that file. Nor is one below v3 at a number that is usually
+# something else on the page (the 9,000 limit, 28 U.S.C. 1746, "Word 2007").
 site_word_counts <- function(path) {
   none <- tibble(dkt = character(), words = integer())
   if (!file.exists(path)) return(none)
@@ -758,7 +759,8 @@ site_word_counts <- function(path) {
   tibble(dkt = names(j), words = vapply(j, function(s) {
     v <- if (is.list(s)) s$words else NULL
     v <- if (is.list(v) || length(v) != 1L) NA_integer_ else suppressWarnings(as.integer(v))
-    if (!is.na(v) && v < 1000L && is.null(s$v)) NA_integer_ else v
+    ver <- as.integer(s$v %||% 1L)
+    if (!is.na(v) && ((ver < 2L && v < 1000L) || (ver < 3L && v %in% c(9000L, 1746L, 2000:2030)))) NA_integer_ else v
   }, integer(1), USE.NAMES = FALSE))
 }
 
