@@ -28,7 +28,7 @@ jobs <- bind_rows(sel |> filter(!is.na(url), nzchar(url)) |> transmute(dkt, kind
   mutate(path = file.path("pdf", paste0(dkt, ".", kind, ".pdf")), done = FALSE)
 t0 <- Sys.time()
 for (pass in 1:4) {
-  if (pass > 1) { if (all(jobs$done)) break; cat("pass", pass, "left", sum(!jobs$done), "\n"); Sys.sleep(300) }
+  if (pass > 1) { if (sum(!jobs$done) <= 3) break; cat("pass", pass, "left", sum(!jobs$done), "\n"); Sys.sleep(300) }
   bad <- 0L
   for (i in which(!jobs$done)) {
     jobs$done[i] <- get(jobs$url[i], jobs$path[i]); bad <- if (jobs$done[i]) 0L else bad + 1L
@@ -40,21 +40,25 @@ cat("downloaded", sum(jobs$done), "of", nrow(jobs), "\n")
 read1 <- function(i) {
   p <- jobs$path[i]
   if (jobs$kind[i] == "pet") {
-    pages <- tryCatch(suppressWarnings(pdf_text(p)), error = function(e) character())
+    pages <- in_child(function(p) suppressWarnings(pdftools::pdf_text(p)), list(normalizePath(p)), 60) %||% character()
     ok <- text_layer_usable(pages)
     list(text = if (ok) paste(pages, collapse = "\n") else read_petition_pdf(p), native_ok = ok, pages = length(pages))
   } else {
-    t <- tryCatch(paste(suppressWarnings(pdf_text(p)), collapse = "\n"), error = function(e) "")
+    p <- normalizePath(p)
+    t <- paste(in_child(function(p) suppressWarnings(pdftools::pdf_text(p)), list(p), 60) %||% "", collapse = "\n")
     if (is.na(parse_word_count(t))) {
-      o <- tryCatch(paste(suppressMessages(suppressWarnings(pdf_ocr_text(p, pages = 1))), collapse = "\n"), error = function(e) "")
+      o <- paste(in_child(function(p) pdftools::pdf_ocr_text(p, pages = 1), list(p), 120) %||% "", collapse = "\n")
       if (!is.na(parse_word_count(o)) || nchar(str_squish(t)) < 20) t <- o
     }
     list(text = t, native_ok = NA, pages = NA_integer_)
   }
 }
-Sys.setenv(OMP_THREAD_LIMIT = "1")
-k <- which(jobs$done); r <- mclapply(k, function(i) tryCatch(read1(i), error = function(e) NULL), mc.cores = 4, mc.preschedule = FALSE)
-good <- map_lgl(r, is.list); k <- k[good]; r <- r[good]
-out <- tibble(dkt = jobs$dkt[k], kind = jobs$kind[k], text = map_chr(r, "text"), native_ok = map_lgl(r, "native_ok"), pages = map_int(r, ~ as.integer(.x$pages)))
-saveRDS(list(sel = sel, texts = out, failed = jobs$dkt[!jobs$done]), "texts.rds", compress = "xz")
-cat("read", nrow(out), "| petitions OCR'd", sum(out$kind == "pet" & !out$native_ok), "| still unreadable", sum(out$kind == "pet" & nchar(out$text) < 2000), "| failed downloads", sum(!jobs$done), "\n")
+k <- which(jobs$done); out <- tibble()
+for (ch in split(k, ceiling(seq_along(k) / 200))) {
+  r <- mclapply(ch, function(i) tryCatch(read1(i), error = function(e) NULL), mc.cores = 4, mc.preschedule = FALSE)
+  good <- map_lgl(r, is.list); j <- ch[good]; r <- r[good]
+  out <- bind_rows(out, tibble(dkt = jobs$dkt[j], kind = jobs$kind[j], text = map_chr(r, "text"), native_ok = map_lgl(r, "native_ok"), pages = map_int(r, ~ as.integer(.x$pages))))
+  saveRDS(list(sel = sel, texts = out, failed = jobs$dkt[!jobs$done]), "texts.rds", compress = "xz")
+  cat(format(Sys.time(), "%H:%M"), "read", nrow(out), "of", length(k), "\n")
+}
+cat("DONE", term, "read", nrow(out), "| petitions OCR'd", sum(out$kind == "pet" & !out$native_ok), "| still unreadable", sum(out$kind == "pet" & nchar(out$text) < 2000), "| failed downloads", sum(!jobs$done), "\n")
