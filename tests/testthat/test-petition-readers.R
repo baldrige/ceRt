@@ -48,6 +48,10 @@ test_that("a dissent below is read when the petition tells of it", {
   expect_false(dissent("In Loper Bright, Judge Walker dissented from that reading."))
   expect_false(dissent("The court denied rehearing without noted dissent. Pet. App. 65a."))
   expect_false(dissent("The obligations of a dissenting employee differ. Pet. App. 13a."))
+  expect_false(dissent("In United States v. Bryan, 159 F.4th 1274 (11th Cir. 2025), a divided Eleventh Circuit panel rejected that view."))
+  expect_true(dissent("See Dilworth v. LG Chem, 355 So. 3d 201 (Miss. 2022). Judge Jones dissented. She saw the wrong side of a split. Pet. App. 31a."))
+  expect_true(dissent("Judge Bumatay filed a dissenting opinion, arguing that 8 U.S.C. 1254a precluded review. Pet. App. 351a."))
+  expect_false(dissent("She would have dissented but for precedent. Pet. App. 20a."))
   expect_false(dissent("The judgment was affirmed by an equally divided Court."))
 })
 
