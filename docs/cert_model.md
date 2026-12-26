@@ -381,6 +381,12 @@ caption; `court_below` — 13 circuits, `STATE`, `CAAF`, `USDC_APPEAL`, `FED_SPE
 to docketing, and the flag for a lower court with no judgment date at all (a
 mandamus petition has no lower court and is `court_below OTHER`, not `gap_na`
 — see "Covariance among the cues" below).
+`STATE` includes the D.C. Court of Appeals and Louisiana's numbered circuits.
+Until 2026-12-26 the D.C., Massachusetts, Alabama and Oklahoma intermediate courts
+read as `OTHER` and Louisiana's as the federal First to Fifth (144 decided paid
+petitions, no grants). The labels were corrected without a retrain: a retrain on
+them was tested and not adopted (`docs/court-labels-test.md` on `test/court-labels`),
+and accuracy is unchanged. The next retrain will learn from the corrected labels.
 
 **Petition stage adds:** `counsel_tier` — an expanding-window record of the
 petitioner's counsel of record (`new` / `some` / `vet` / `won`);
