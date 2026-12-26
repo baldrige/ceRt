@@ -1760,7 +1760,13 @@ render_docket_pages <- function(cases, out_dir, models = NULL, qp_map = NULL,
              if (exists("PARTY_DISMISSAL_RX") &&
                  any(str_detect(cx$events[[1]][["Proceedings and Orders"]] %||% character(),
                                 PARTY_DISMISSAL_RX), na.rm = TRUE))
-               list(partial_dismissal = TRUE)))
+               list(partial_dismissal = TRUE),
+             # The forecast and its reasons read court_bucket(), which the key
+             # cannot see: these pages said "no court below" or named a federal
+             # circuit for a state court (corrected 2026-12-26).
+             if (exists("COURT_RELABELLED_RX") &&
+                 any(str_detect(as.character(unlist(cx$lower)), COURT_RELABELLED_RX), na.rm = TRUE))
+               list(court_label = 2L)))
     if (incremental && identical(manifest[[dkt]] %||% "", key) &&
         file.exists(file.path(out_dir, paste0(dkt, ".html")))) {
       new_manifest[[dkt]] <- key; next

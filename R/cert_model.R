@@ -152,12 +152,20 @@ CIRCUIT_WORDS <- c(First="CA1", Second="CA2", Third="CA3", Fourth="CA4",
 # "Appellants") from a true petition for certiorari before judgment (captioned
 # "Petitioners"). Defaulting it would make the split depend on the call site,
 # which is precisely the train/serve asymmetry that killed elite_counsel.
+# The courts whose label was corrected on 2026-12-26 (see the notes inside
+# court_bucket()). The page key reads this, so exactly those pages re-render.
+COURT_RELABELLED_RX <- str_c(
+  "^District of Columbia Court of Appeals$|^Arizona Court of Appeals$|^Appeals Court of Massachusetts",
+  "|^Court of Civil Appeals of |^Court of Appeal of Louisiana, |^(9th )?Circuit Court of ")
+
 court_bucket <- function(lower, caption) {
   lower <- lower %||% ""
   lower[is.na(lower)] <- ""
   out <- rep("OTHER", length(lower))
   for (w in names(CIRCUIT_WORDS)) {
-    hit <- str_detect(lower, str_c("\\b", w, " Circuit\\b"))
+    # Louisiana numbers its own appeals courts by circuit: "Court of Appeal of
+    # Louisiana, Fifth Circuit" was read as the federal Fifth (until 2026-12-26).
+    hit <- str_detect(lower, str_c("\\b", w, " Circuit\\b")) & !str_detect(lower, "Court of Appeals? of (?!the\\b)")
     out[hit] <- CIRCUIT_WORDS[[w]]
   }
   out[str_detect(lower, "District of Columbia Circuit")] <- "CADC"
@@ -168,7 +176,13 @@ court_bucket <- function(lower, caption) {
   is_state <- str_detect(lower, str_c(
     "Supreme (Court|Judicial Court) of |Court of Appeals? of |Court of Criminal Appeals",
     "|Superior Court|Appellate (Court|Division)|Supreme Court, Appellate",
-    "|Court of Special Appeals|Commonwealth Court|District Court of Appeal"))
+    "|Court of Special Appeals|Commonwealth Court|District Court of Appeal",
+    # These four fell through to OTHER, the "no court below" level, until
+    # 2026-12-26: Massachusetts; Alabama and Oklahoma; courts named state-first,
+    # chiefly the District of Columbia Court of Appeals (a state's highest court
+    # for certiorari, 28 U.S.C. 1257(b)); and state trial courts.
+    "|Appeals Court of |Court of Civil Appeals",
+    "|^(?!United States).*\\bCourt of Appeals?$|Circuit Court of (?!Appeals?\\b)"))
   out[out == "OTHER" & is_state] <- "STATE"
   # De-pooled from the old single FED_OTHER level, which pooled three populations
   # that behave nothing alike. A split refit: CAAF +0.97 (SE 0.79 -- statistically
