@@ -115,6 +115,8 @@ p{margin:.5rem 0}
 .panel.wide{grid-column:1/-1}
 .side{font:600 .72rem/1.3 'Newsreader';letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
 .cslot{margin:.2rem 0 .9rem}.cname{font-weight:600}.firm{color:var(--ink-soft);font-size:.94rem}
+.cparty{font-style:italic}.cnote{color:var(--faint);font-size:.86rem}.cside>.cslot:first-child{margin-bottom:.15rem}
+.cmore summary{cursor:pointer;color:var(--link);font-size:.94rem;margin:0 0 .7rem}
 .amic-side{font-size:.86rem;color:var(--faint)}
 .timeline{list-style:none;margin:.4rem 0 0;padding:0;position:relative}
 .timeline::before{content:'';position:absolute;left:7.4rem;top:.3rem;bottom:.3rem;border-left:1px solid var(--rule)}
@@ -835,18 +837,139 @@ docket_side_label <- function(parties, rx, default) {
   paste0("For ", .esc(word))
 }
 
-# Counsel of record + firm for the side matching `rx`, "Name<br><firm>".
-docket_counsel <- function(parties, rx) {
-  if (!is.data.frame(parties) || nrow(parties) == 0 || !all(c("attys", "type") %in% names(parties)))
-    return("&mdash;")
-  s <- parties[str_detect(parties$type %||% "", rx), , drop = FALSE]
-  if (!nrow(s)) return("&mdash;")
-  cor <- s[which(s$counsel_of_record %in% TRUE), , drop = FALSE]
-  row <- if (nrow(cor)) cor[1, ] else s[1, ]
-  nm <- row$attys %||% NA; fm <- row$firm %||% NA
-  if (is.na(nm) || !nzchar(nm)) return("&mdash;")
-  paste0("<span class='cname'>", .esc(nm), "</span>",
-         if (!is.na(fm) && nzchar(fm)) paste0("<br><span class='firm'>", .esc(fm), "</span>") else "")
+# ---- counsel of record ---------------------------------------------------------
+# The Court lists every attorney with the party they appear for. Until 2026-12-28
+# the panel showed a side's first counsel of record and no party: 26-502 (Odom v.
+# Oklahoma) named the child's lawyer, not the State's, and did not say which.
+
+COUNSEL_SHOWN     <- 4L     # entries shown before the rest fold away
+COUNSEL_PARTY_MAX <- 160L   # a party list longer than this is cut (one runs to 542)
+
+# The words that identify a party, for telling one spelling of it from another:
+# not titles, corporate suffixes or the "State of" and "County Board of" that
+# unrelated parties share.
+.PARTY_STOP <- c("et", "al", "the", "of", "and", "in", "his", "her", "their", "its", "for", "as", "on", "by",
+                 "official", "capacity", "petitioner", "petitioners", "respondent", "respondents",
+                 "appellant", "appellants", "appellee", "appellees", "inc", "llc", "corp", "co", "ltd", "lp",
+                 "company", "corporation", "incorporated", "att", "atty", "gen", "attorney", "general", "acting",
+                 "secretary", "sec", "director", "dir", "warden", "superintendent", "governor", "commissioner",
+                 "state", "county", "city", "board", "department", "dept", "university", "univ")
+.party_tokens <- function(x) {
+  t <- str_split(str_squish(str_replace_all(str_to_lower(x %||% ""), "[^a-z0-9]+", " ")), " ")[[1]]
+  setdiff(t[nchar(t) > 1], .PARTY_STOP)
+}
+# Do two names share more than half of the shorter one's identifying words?
+# Initials have none ("D. V. D."), so those are compared letter for letter.
+.counsel_same_party <- function(a, b) {
+  bare <- function(x) str_remove_all(str_to_lower(str_remove(x %||% "", regex(",? et al\\b.*$", ignore_case = TRUE))), "[^a-z0-9]")
+  if (nzchar(bare(a)) && bare(a) == bare(b)) return(TRUE)
+  ta <- .party_tokens(a); tb <- .party_tokens(b)
+  # The Court's short form of an officer, "Bonta, Att'y Gen. of CA".
+  short <- function(x) str_to_lower(str_match(x %||% "", "^\\s*([A-Za-z'-]{3,}),")[1, 2])
+  if (short(a) %in% tb || short(b) %in% ta) return(TRUE)
+  length(ta) > 0 && length(tb) > 0 && length(intersect(ta, tb)) / min(length(ta), length(tb)) > 0.5
+}
+
+#' One side's lead counsel, a row per attorney: attys, firm, party (every party
+#' the attorney is listed for), of_record. The party the caption names comes
+#' first; otherwise the Court's order stands. A party with no counsel of record
+#' is represented by its first attorney, of_record FALSE -- unless it is a
+#' second spelling of a party already listed, or the attorney is a colleague of
+#' one, which is how the Court's list carries co-counsel. A side with no counsel
+#' of record at all (a pro se petitioner) keeps its first row.
+side_counsel <- function(parties, rx, caption_party = NA_character_) {
+  none <- tibble(attys = character(), firm = character(), party = character(), of_record = logical())
+  if (!is.data.frame(parties) || nrow(parties) == 0 || !all(c("attys", "type") %in% names(parties))) return(none)
+  s <- parties[which(str_detect(parties$type, rx)), , drop = FALSE]
+  if (!nrow(s)) return(none)
+  chr <- function(nm) { x <- if (nm %in% names(s)) as.character(s[[nm]]) else rep(NA_character_, nrow(s)); str_squish(coalesce(x, "")) }
+  s <- tibble(attys = chr("attys"), firm = chr("firm"), party = str_replace(chr("names"), regex("(,? et al\\.?)+$", ignore_case = TRUE), ", et al."),
+              of_record = if ("counsel_of_record" %in% names(s)) s$counsel_of_record %in% TRUE else FALSE)
+  s <- s[nzchar(s$attys), , drop = FALSE]
+  if (!nrow(s)) return(none)
+  cor <- s[s$of_record, , drop = FALSE]
+  if (nrow(cor)) {
+    rest <- s[!s$of_record & nzchar(s$party), , drop = FALSE]
+    for (i in seq_len(nrow(rest))) {
+      known <- rest$attys[i] %in% cor$attys || (nzchar(rest$firm[i]) && rest$firm[i] %in% cor$firm) ||
+        any(vapply(cor$party, function(p) .counsel_same_party(p, rest$party[i]), logical(1)))
+      if (!known) cor <- rbind(cor, rest[i, ])
+    }
+    s <- cor
+  } else s <- s[1, , drop = FALSE]
+  out <- do.call(rbind, lapply(unique(s$attys), function(a) {
+    r <- s[s$attys == a, , drop = FALSE]
+    pn <- r$party[nzchar(r$party)]; pn <- pn[!duplicated(str_to_lower(pn))]
+    tibble(attys = a, firm = c(r$firm[nzchar(r$firm)], "")[1], party = paste(pn, collapse = "; "), of_record = any(r$of_record))
+  }))
+  lead <- str_remove(caption_party %||% NA_character_, regex(",? et al\\.?.*$", ignore_case = TRUE))
+  if (nrow(out) > 1 && !is.na(lead) && nzchar(lead)) {
+    named <- vapply(out$party, function(p) .counsel_same_party(p, lead), logical(1))
+    out <- out[order(!named), , drop = FALSE]
+  }
+  out
+}
+
+# The two sides of a caption; NA where there is no " v. " ("In re ...").
+.caption_side <- function(caption, side = c("moving", "opposing")) {
+  x <- str_split_fixed(as.character(caption %||% ""), " v\\. ", 2)[1, ]
+  if (!nzchar(x[2])) return(NA_character_)
+  str_squish(if (match.arg(side) == "moving") x[1] else x[2])
+}
+
+# Whether the party of a side's only listed party needs saying: the caption does
+# not already say it, because it names someone else (the child in "Odom v.
+# Oklahoma") or names others too ("Scutari, et al." where counsel appears for
+# Scutari alone). With one named respondent the Solicitor General's client is no
+# mystery ("SEC", "CIR"), and a bare title ("Warden") says nothing.
+.party_needs_saying <- function(party, caption_party, firm = "") {
+  if (is.na(caption_party) || !length(.party_tokens(party))) return(FALSE)
+  several <- str_detect(caption_party, "et al\\b")
+  if (!.counsel_same_party(party, caption_party)) return(several || !any(str_detect(firm, "^(Acting )?Solicitor General$")))
+  several && !str_detect(party, regex("et al\\b|respondents|appellees|defendants", ignore_case = TRUE))
+}
+
+#' The counsel slot for one side: "" when it lists nobody. `label` is
+#' docket_side_label()'s "For respondent". Where several parties have counsel
+#' each entry is headed by its party; where one does, it is named only when
+#' `name_lone` and the caption leaves it unclear.
+docket_counsel_html <- function(cn, label, caption_party = NA_character_, name_lone = FALSE) {
+  if (!nrow(cn)) return("")
+  one <- function(i) {
+    fm <- cn$firm[i]
+    paste0("<span class='cname'>", .esc(cn$attys[i]), "</span>",
+           if (nzchar(fm) && fm != cn$attys[i]) paste0("<br><span class='firm'>", .esc(fm), "</span>") else "",
+           # A party appearing for itself has no counsel to be of record.
+           if (nrow(cn) > 1 && !cn$of_record[i] && !.counsel_same_party(cn$attys[i], cn$party[i]))
+             "<br><span class='cnote'>Not listed as counsel of record</span>" else "")
+  }
+  party <- function(p) {
+    if (!nzchar(p)) return("")
+    if (nchar(p) <= COUNSEL_PARTY_MAX) return(paste0("<span class='cparty'>", .esc(p), "</span><br>"))
+    cut <- str_remove(str_sub(p, 1, COUNSEL_PARTY_MAX), "[,;]?\\s+\\S*$")
+    paste0("<span class='cparty' title='", gsub("'", "&#39;", .esc(p), fixed = TRUE), "'>", .esc(cut), " &hellip;</span><br>")
+  }
+  # Two counsel for the same party share its heading.
+  grp <- match(cn$party, unique(cn$party))
+  who <- function(g) paste(vapply(which(grp == g), one, ""), collapse = "<br>")
+  if (max(grp) == 1L) {
+    p <- if (name_lone && .party_needs_saying(cn$party[1], caption_party, cn$firm)) party(cn$party[1]) else ""
+    return(paste0("<p class='cslot'><span class='side'>", label, "</span><br>", p, who(1L), "</p>"))
+  }
+  items <- vapply(unique(grp), function(g) paste0("<p class='cslot'>", party(cn$party[match(g, grp)]), who(g), "</p>"), "")
+  if (length(items) > COUNSEL_SHOWN + 1L)
+    items <- c(items[seq_len(COUNSEL_SHOWN)],
+               sprintf("<details class='cmore'><summary>%d more</summary>", length(items) - COUNSEL_SHOWN),
+               items[-seq_len(COUNSEL_SHOWN)], "</details>")
+  paste0("<div class='cside'><p class='cslot'><span class='side'>", str_replace(label, "s?$", "s"), "</span></p>",
+         paste(items, collapse = ""), "</div>")
+}
+
+#' Both sides' counsel, as the Counsel of record panel prints them.
+docket_counsel_sides <- function(parties, caption, labels) {
+  cp <- .caption_side(caption, "moving"); co <- .caption_side(caption, "opposing")
+  paste0(docket_counsel_html(side_counsel(parties, .SIDE_MOVING_RX, cp), labels[1], cp),
+         docket_counsel_html(side_counsel(parties, .SIDE_OPPOSING_RX, co), labels[2], co, name_lone = TRUE))
 }
 
 # Proceedings timeline, newest first (by parsed date, so a bad source date can't
@@ -1419,18 +1542,15 @@ docket_page <- function(cx, out_dir, models = NULL, cls_row = NULL,
   # for the respondent and a dash for the plaintiffs. The label under the
   # heading follows the same word, so an original action says "For plaintiff"
   # and an application "For applicant".
-  pc <- docket_counsel(par, .SIDE_MOVING_RX)
-  rc <- docket_counsel(par, .SIDE_OPPOSING_RX)
   # An original action has plaintiffs and defendants. The Court's JSON heads
   # the second side "Attorneys for Respondent" even there, so on that docket
   # the labels follow the posture, not the JSON.
   side_labels <- if (is_orig) c("For plaintiff", "For defendant") else
     c(docket_side_label(par, .SIDE_MOVING_RX, "petitioner"),
       docket_side_label(par, .SIDE_OPPOSING_RX, "respondent"))
-  counsel_panel <- if (pc != "&mdash;" || rc != "&mdash;")
-    paste0("<div class='panel'><h3>Counsel of record</h3>",
-      "<p class='cslot'><span class='side'>", side_labels[1], "</span><br>", pc, "</p>",
-      "<p class='cslot'><span class='side'>", side_labels[2], "</span><br>", rc, "</p></div>") else ""
+  counsel <- docket_counsel_sides(par, cx$caption %||% "", side_labels)
+  counsel_panel <- if (nzchar(counsel))
+    paste0("<div class='panel'><h3>Counsel of record</h3>", counsel, "</div>") else ""
   # Amicus tally -- shown only when the case drew at least one amicus. The stage
   # segments (cert / merits) and, under the merits, the Rule 37 side split mirror
   # the timeline's cream / light-green / dark-green dots; each segment appears only
@@ -1766,7 +1886,12 @@ render_docket_pages <- function(cases, out_dir, models = NULL, qp_map = NULL,
              # circuit for a state court (corrected 2026-12-26).
              if (exists("COURT_RELABELLED_RX") &&
                  any(str_detect(as.character(unlist(cx$lower)), COURT_RELABELLED_RX), na.rm = TRUE))
-               list(court_label = 2L)))
+               list(court_label = 2L),
+             # The counsel panel changed (2026-12-28) only where a side lists
+             # several counsel or the caption leaves a lone one's client unclear.
+             if (str_detect(docket_counsel_sides(cx$parties[[1]], cx$caption %||% "", c("", "")),
+                            "class='cparty|</span><br><span class='cname'>[^<]*</span>(<br><span class='firm'>[^<]*</span>)?<br><span class='cname'>"))
+               list(counsel_parties = 1L)))
     if (incremental && identical(manifest[[dkt]] %||% "", key) &&
         file.exists(file.path(out_dir, paste0(dkt, ".html")))) {
       new_manifest[[dkt]] <- key; next
