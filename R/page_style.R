@@ -1087,10 +1087,11 @@ arguments_panel <- function(site_dir, heading = "Recent arguments", n = 6L,
 
 # "Kannon K. Shanmugam (pet.) · Sarah M. Harris (amicus) · Kevin K. Russell
 # (resp.)": a case's arguing counsel on `date`, in the Day Call's order, which
-# is the order they rise. NA when the Day Call has no row for it.
+# is the order they rise. NA when the Day Call has no row for it. `dkt` may be
+# several dockets heard as one.
 .live_counsel <- function(daycalls, date, dkt) {
   if (is.null(daycalls) || !is.data.frame(daycalls) || !nrow(daycalls)) return(NA_character_)
-  r <- daycalls[as.Date(daycalls$date) == as.Date(date) & daycalls$dkt == dkt & !is.na(daycalls$name), , drop = FALSE]
+  r <- daycalls[as.Date(daycalls$date) == as.Date(date) & daycalls$dkt %in% dkt & !is.na(daycalls$name), , drop = FALSE]
   if (!nrow(r)) return(NA_character_)
   tag <- ifelse(is.na(r$side), "",
          ifelse(r$side == "petitioner", " (pet.)",
@@ -1126,13 +1127,19 @@ live_argument_panel <- function(site_dir, as_of = Sys.Date(), days = 21L, daycal
   caps <- if (exists(".ord_captions")) get(".ord_captions")(site_dir) else list()
   ords <- c("First", "Second", "Third", "Fourth")
   lists <- lapply(split(cal, cal$date), function(g) {
+    # Cases heard as one share a slot: one ordinal between them, and their
+    # counsel together on the first row, since a Day Call files the petitioners'
+    # lawyers under one docket and the respondents' under the other.
+    slot <- if (is.null(g$slot)) rep(NA, nrow(g)) else g$slot
+    slot <- ifelse(is.na(slot), paste0("row", seq_len(nrow(g))), as.character(slot))
+    nth  <- match(slot, unique(slot))
     tags$ol(class = "cal", `data-day` = format(g$date[1]), hidden = NA,
       lapply(seq_len(nrow(g)), function(i) {
         dkt <- g$dkt[i]
         cap <- caps[[dkt]] %||% stringr::str_to_title(g$caption[i] %||% dkt)
-        counsel <- .live_counsel(daycalls, g$date[1], dkt)
+        counsel <- if (duplicated(slot)[i]) NA_character_ else .live_counsel(daycalls, g$date[1], g$dkt[slot == slot[i]])
         tags$li(tags$div(class = "crow",
-          tags$span(class = "cwhen", tags$span(class = "cdow", dkt), if (i <= length(ords)) ords[i] else as.character(i)),
+          tags$span(class = "cwhen", tags$span(class = "cdow", dkt), if (nth[i] <= length(ords)) ords[nth[i]] else as.character(nth[i])),
           tags$span(class = "ctx",
             tags$span(class = "ckind", tags$a(href = paste0("cases/", dkt, ".html"), smarten(cap))),
             if (!is.na(counsel)) tags$span(class = "cdet", counsel))))

@@ -19,6 +19,12 @@ second weekday. "Monday, March 2" sits at column 52 on the header line while
 the right column's "24-1234" sits at 41, and cutting on the header merged the
 right column's dockets into the left column's captions.
 
+**Consolidated cases** are bracketed, "25-238)" over "25-566)", under one slot
+marker. Each gets its own row with that slot. Until 28 December 2026 the
+bracket was not read: the two dockets ran into the caption of the case above,
+and 2 December 2026 had no row, so the landing page had no live panel that day.
+The panel gives such a pair one ordinal and lists their counsel together.
+
 **What it does.** `build_argument_table()` takes the calendar. A granted case
 with no "SET FOR ARGUMENT" entry yet but a place on a published calendar is
 Scheduled for that day. Where the docket and the calendar both give a date
