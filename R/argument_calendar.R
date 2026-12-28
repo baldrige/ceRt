@@ -95,13 +95,18 @@ fetch_calendar_index <- function() {
 .arg_cal_df <- function() data.frame(session = as.Date(character()), date = as.Date(character()), slot = integer(),
                                  dkt = character(), caption = character(), stringsAsFactors = FALSE)
 .WEEKDAY_RX <- "(Monday|Tuesday|Wednesday|Thursday|Friday), ([A-Z][a-z]+ \\d{1,2})"
-.DOCKET_RX  <- "^\\s*(\\d{2}-\\d{1,5}|\\d{2}A\\d{1,4}|22O\\d{1,4})\\s+(\\S.*)$"
+# Cases heard as one are bracketed, "25-238)" over "25-566)" (also "25-250 )"),
+# under one slot marker; each is a row of its own with that slot. Until
+# 2026-12-28 the bracket was not read, and the pair's dockets ran into the
+# caption of the case above: 2 December 2026 had no row at all.
+.DOCKET_RX  <- "^\\s*(\\d{2}-\\d{1,5}|\\d{2}A\\d{1,4}|22O\\d{1,4})(?:\\s*\\))?\\s+(\\S.*)$"
 
 # One column's lines -> rows. `year_of(month_name)` resolves the calendar year.
 .cal_column <- function(lines, year_of, session) {
   out <- list(); date <- as.Date(NA); slot <- NA_integer_; cur <- 0L
   for (ln in lines) {
-    t <- str_squish(ln)
+    # A wrapped caption can carry the bracket on: ")   CORP. LTD.".
+    t <- str_remove(str_squish(ln), "^\\)\\s*")
     if (!nzchar(t)) next
     wd <- str_match(t, paste0("^", .WEEKDAY_RX, "$"))
     if (!is.na(wd[1, 1])) {
