@@ -122,8 +122,17 @@ JUDGMENT_ENTRY_RX <- regex(paste0(
 # only." came months before "Judgment REVERSED", and 24-813's "... dismissed
 # under Rule 46 only as to petitioner Burlington ..." before "Judgment
 # VACATED"; the first read left both cases without a judgment.
-PARTIAL_DISMISSAL_RX <- regex("dismissed\\b[^.]{0,120}?(\\bonly as to\\b|\\bas to\\b[^.]{0,80}\\bonly\\b)",
-                              ignore_case = TRUE)
+#
+# The gaps may cross a period followed by a digit -- the decimal of a rule
+# number -- but no other: 25-238's "Case dismissed under Rule 46.2 only as to
+# petitioner Cutberto Viramontes" stopped at "46." and was read as the whole
+# case's judgment, so its argument page called the case Dismissed before it
+# was argued. A sentence end is still a stop, so this never reaches past the
+# entry's own sentence into a later one.
+PARTIAL_DISMISSAL_RX <- regex(paste0(
+  "dismissed\\b(?:[^.]|\\.(?=\\d)){0,120}?",
+  "(\\bonly as to\\b|\\bas to\\b(?:[^.]|\\.(?=\\d)){0,80}\\bonly\\b)"),
+  ignore_case = TRUE)
 # An argued application's disposition. Only on an application's own docket: a
 # petition docket can carry an earlier stay ruling in these words (19-715's
 # "Application (19A545) granted by the Court"), which is not its judgment.
